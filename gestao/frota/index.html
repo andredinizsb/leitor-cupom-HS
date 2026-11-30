@@ -69,6 +69,7 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:28px 0 12px}
         <label>CNPJ do fornecedor<input name="cnpj" id="cnpj" inputmode="numeric" placeholder="00.000.000/0000-00" maxlength="18"><small class="dica" id="cnpjInfo"></small></label>
         <label>Documento<select name="doc_tipo"><option>Nota fiscal</option><option>Orçamento</option><option>O.S.</option></select></label>
         <label>Nº do documento<input name="nf" placeholder="Número da nota, orçamento ou O.S."></label>
+        <label>Nº do pedido de compra<input name="pedido" inputmode="numeric" maxlength="30" placeholder="Ex.: 231126901 (se houver)"></label>
         <div class="larga tot" id="totais"></div>
         <div class="larga"><b class="rot">Observação automática</b><div class="auto" id="resumoAuto"></div></div>
         <label class="larga">Complemento da observação (opcional)<textarea name="obs" placeholder="Algo a mais que a observação automática não disse"></textarea></label>
@@ -180,7 +181,7 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:28px 0 12px}
     var mats = M.map(function (l) { return l.descricao; }).filter(Boolean);
     if (mats.length) p.push("houve troca de peças (" + mats.map(function (x) { return minus(x, 1); }).join(", ") + ")");
     if (tot) p.push("total " + rs(tot));
-    var f = [fm.oficina.value.trim(), docTxt()].filter(Boolean).join(", ");
+    var ped = fm.pedido.value.trim(), f = [fm.oficina.value.trim(), docTxt(), ped ? "pedido " + ped : ""].filter(Boolean).join(", ");
     return p.join("; ") + (f ? " — " + f : "") + ".";
   }
   function atualizar() {
@@ -188,7 +189,7 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:28px 0 12px}
     $("totais").innerHTML = "<span>Serviços: <b>" + rs(s) + "</b></span><span>Peças: <b>" + rs(m) + "</b></span><span>Valor total: <b>" + rs(s + m) + "</b></span>";
     var r = resumo(), a = $("resumoAuto"); a.textContent = r || "A observação é montada sozinha conforme você preenche."; a.className = "auto" + (r ? "" : " vz");
   }
-  ["item", "veiculo", "km", "oficina", "nf", "doc_tipo"].forEach(function (k) { var e = fm.elements.namedItem(k); e.addEventListener("input", atualizar); e.addEventListener("change", atualizar); });
+  ["item", "veiculo", "km", "oficina", "nf", "doc_tipo", "pedido"].forEach(function (k) { var e = fm.elements.namedItem(k); e.addEventListener("input", atualizar); e.addEventListener("change", atualizar); });
   limparLinhas(); atualizar();
   function reduzir(file) {
     return new Promise(function (ok, falha) {
@@ -221,7 +222,7 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:28px 0 12px}
   });
   fm.addEventListener("submit", function (ev) {
     ev.preventDefault();
-    var d = {}; ["data", "veiculo", "km", "tipo", "item", "oficina", "nf", "doc_tipo"].forEach(function (k) { d[k] = fm.elements.namedItem(k).value; });
+    var d = {}; ["data", "veiculo", "km", "tipo", "item", "oficina", "nf", "doc_tipo", "pedido"].forEach(function (k) { d[k] = fm.elements.namedItem(k).value; });
     d.cnpj = cnpjDig(); d.servicos = coletar(bS); d.materiais = coletar(bM);
     var falta = d.servicos.concat(d.materiais).filter(function (l) { return !l.descricao; }).length;
     var ob = resumo(), comp = fm.obs.value.trim(); d.obs = ob + (ob && comp ? "\n" : "") + comp;
@@ -261,6 +262,7 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:28px 0 12px}
     if (M.length) h += '<dt>Materiais</dt><dd>' + M.map(lin).join("\n") + '</dd>';
     if (m.oficina || m.cnpj) h += '<dt>Oficina</dt><dd>' + esc(m.oficina || "") + (m.cnpj ? " · CNPJ " + esc(String(m.cnpj).replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5")) : "") + '</dd>';
     if (m.nf) h += '<dt>' + esc(m.doc_tipo === "Orçamento" ? "Orçamento" : m.doc_tipo === "O.S." ? "O.S." : "Nº NF") + '</dt><dd>' + esc(m.nf) + '</dd>';
+    if (m.pedido) h += '<dt>Pedido</dt><dd>' + esc(m.pedido) + '</dd>';
     if (m.valor_pecas != null) h += '<dt>Peças</dt><dd>' + rs(m.valor_pecas) + '</dd>';
     if (m.valor_servico != null) h += '<dt>Serviço (R$)</dt><dd>' + rs(m.valor_servico) + '</dd>';
     if (m.valor_total != null) h += '<dt>Total</dt><dd>' + rs(m.valor_total) + '</dd>';
