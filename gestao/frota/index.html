@@ -121,7 +121,7 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:28px 0 12px}
   fetch("/api/opcoes").then(function (r) { return r.json(); }).then(function (j) {
     var L = (j && j.placa) || [];
     $("veiculo").innerHTML = '<option value="">Escolha…</option>' + L.map(function (p) { return '<option>' + esc(p) + '</option>'; }).join("");
-  }).catch(function () { $("veiculo").outerHTML = '<input name="veiculo" id="veiculo" required placeholder="81000 BNK8D82">'; });
+  }).catch(function () { $("veiculo").outerHTML = '<input name="veiculo" id="veiculo" required placeholder="064 BNK8D82">'; });
 
   // formulário
   var fm = $("fm"), arquivo = null;
@@ -174,7 +174,7 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:28px 0 12px}
   function docTxt() { var n = fm.nf.value.trim(), t = fm.doc_tipo.value; return n ? (t === "Nota fiscal" ? "NF" : t) + " " + n : ""; }
   function resumo() {
     var S = coletar(bS), M = coletar(bM), oq = juntar(S.map(function (l) { return l.descricao; }).filter(Boolean)) || fm.item.value.trim();
-    var vt = String(fm.veiculo.value || "").toUpperCase().split(/\s+/), fr = vt.filter(function (x) { return /^8\d{4}$/.test(x); })[0], pl = vt.filter(function (x) { return /^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(x); })[0];
+    var vt = String(fm.veiculo.value || "").toUpperCase().split(/\s+/), fr = vt.filter(function (x) { return /^\d{3}$/.test(x); })[0], pl = vt.filter(function (x) { return /^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(x); })[0];
     var km = fm.km.value.replace(/\D/g, ""), tot = soma(S) + soma(M);
     if (!oq && !fr) return "";
     var p = [(oq ? oq.charAt(0).toUpperCase() + oq.slice(1) : "Manutenção") + (fr ? " no " + fr + (pl ? " (" + pl + ")" : "") : "") + (km ? ", km " + Number(km).toLocaleString("pt-BR") : "")];

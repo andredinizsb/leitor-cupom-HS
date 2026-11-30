@@ -39,7 +39,7 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:0 0 12px}
   <form class="card" id="fd" autocomplete="off" hidden style="margin-bottom:14px">
     <h2 id="tituloForm">Novo documento</h2>
     <div class="form">
-      <label>Veículo<input name="veiculo" id="veiculo" list="placas" placeholder="81000 BNK8D82 ou nome do equipamento" required><datalist id="placas"></datalist></label>
+      <label>Veículo<input name="veiculo" id="veiculo" list="placas" placeholder="064 BNK8D82 ou nome do equipamento" required><datalist id="placas"></datalist></label>
       <label>Documento<input name="documento" list="tiposDoc" required maxlength="120" placeholder="Escolha da lista ou digite um nome novo"><datalist id="tiposDoc"></datalist></label>
       <label>Número / apólice<input name="numero"></label>
       <label>Emissão<input type="date" name="emissao"></label>
@@ -96,8 +96,8 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:0 0 12px}
       [cont["VENCIDO"] ? cont["VENCIDO"] + " documento(s) vencido(s)" : "", cont["VENCE EM 30 DIAS"] ? cont["VENCE EM 30 DIAS"] + " vencem nos próximos 30 dias" : ""].filter(Boolean).join(" e ") + '.</div>' : "";
     $("resumo").innerHTML = "<span><b>" + DOCS.length + "</b> documentos</span><span><b>" + cont["VENCIDO"] + "</b> vencidos</span><span><b>" + cont["VENCE EM 30 DIAS"] + "</b> vencem em 30 dias</span><span><b>" + cont["Em dia"] + "</b> em dia</span><span><b>" + cont["Sem data"] + "</b> sem data</span>" + (cont["Sem vencimento"] ? "<span><b>" + cont["Sem vencimento"] + "</b> sem vencimento</span>" : "");
     var L = DOCS.filter(function (d) { return !f || situacao(d) === f; })
-      // veículo escolhido da lista ("81000 BNK8D82 Munck") = todos os documentos daquela frota
-      .filter(function (d) { var fq = /^(8\d{4})\b/.exec(q); return !q || (fq ? String(d.frota || "") === fq[1] : [d.frota, d.veiculo, d.documento, d.numero, d.responsavel, d.obs].join(" ").toLowerCase().indexOf(q) >= 0); })
+      // veículo escolhido da lista ("064 BNK8D82 Munck") = todos os documentos daquela frota
+      .filter(function (d) { var fq = /^(\d{3})\b/.exec(q); return !q || (fq ? String(d.frota || "") === fq[1] : [d.frota, d.veiculo, d.documento, d.numero, d.responsavel, d.obs].join(" ").toLowerCase().indexOf(q) >= 0); })
       .sort(function (a, b) { return (ORDEM[situacao(a)] - ORDEM[situacao(b)]) || String(a.vencimento || "").localeCompare(String(b.vencimento || "")); });
     $("lista").innerHTML = L.length ? L.map(function (d) {
       var s = situacao(d), n = diasPara(d), cls = s === "VENCIDO" ? " pb" : s === "VENCE EM 30 DIAS" ? " at" : s === "Sem data" ? " cz" : "";
@@ -169,7 +169,7 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:0 0 12px}
     ev.preventDefault();
     var d = { id: editando ? editando.id : null };
     ["veiculo", "documento", "numero", "emissao", "vencimento", "responsavel", "obs"].forEach(function (k) { d[k] = fd.elements.namedItem(k).value; });
-    var m = /^(8\d{4})\b/.exec(d.veiculo.trim()); d.frota = editando && d.veiculo === editando.veiculo ? (editando.frota || "") : m ? m[1] : "";
+    var m = /^(\d{3})\b/.exec(d.veiculo.trim()); d.frota = editando && d.veiculo === editando.veiculo ? (editando.frota || "") : m ? m[1] : "";
     d.sem_vencimento = $("semVenc").checked; if (d.sem_vencimento) d.vencimento = "";
     $("btnSalvar").disabled = true;
     api("/api/gestao/frota-docs", d).then(function (j) { editando = Object.assign({}, editando || {}, { id: j.id }); return enviarArquivo(j.id); })
