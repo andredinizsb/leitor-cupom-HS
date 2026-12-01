@@ -97,34 +97,115 @@
     ".edR{position:fixed;inset:0;z-index:9990;background:var(--overlay);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px}" +
     ".edR form{background:var(--surface);color:var(--text);width:100%;max-width:560px;border-radius:var(--r-lg);padding:20px;display:grid;gap:12px;box-shadow:var(--shadow-md)}" +
     ".edR label{display:grid;gap:6px;font-size:14px;font-weight:500}.edR input,.edR textarea,.edR select{min-height:44px;padding:8px 12px}" +
-    ".edR textarea{min-height:90px}.edR .dois{display:grid;grid-template-columns:1fr 1fr;gap:12px}.edR .bts{display:flex;gap:8px;justify-content:flex-end;padding-top:4px}.edR .err{color:var(--danger-text);font-size:14px;min-height:18px}";
+    ".edR textarea{min-height:90px}.edR .dois{display:grid;grid-template-columns:1fr 1fr;gap:12px}.edR .bts{display:flex;gap:8px;justify-content:flex-end;padding-top:4px}.edR .err{color:var(--danger-text);font-size:14px;min-height:18px}" +
+    ".edR form{max-width:720px}.edR .cab{display:flex;align-items:center;gap:8px;justify-content:space-between}.edR h4{margin:8px 0 0;padding-top:12px;border-top:1px solid var(--border);font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted)}" +
+    ".edR .cks{max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:var(--r-md)}.edR .ck{display:flex;align-items:center;gap:10px;min-height:38px;padding:4px 12px;border-bottom:1px solid var(--border);font-weight:500;cursor:pointer}.edR .ck:last-child{border-bottom:0}" +
+    ".edR .ck input{width:18px;min-height:18px;flex:none}.edR .segs{display:flex;flex-wrap:wrap;gap:4px 16px}.edR .segs .ck{border:0;padding:0}.edR .hide{display:none}" +
+    ".edR .mat{display:grid;grid-template-columns:1fr 80px 70px 44px;gap:6px;margin-bottom:6px}.edR .mat .btn{min-height:44px;padding:0}" +
+    ".edR .fed{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.edR .fe{display:grid;gap:6px}.edR .fe .th{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--r-sm);background:#000;display:block}" +
+    ".edR .fe .arqv{display:grid;place-items:center;background:var(--surface-2,#eee);color:var(--text-muted);font-size:12px}.edR .fe select,.edR .fe input{min-height:38px;padding:4px 8px;font-size:14px}" +
+    "@media (max-width:560px){.edR .dois{grid-template-columns:1fr}.edR .mat{grid-template-columns:1fr 64px 56px 40px}}";
   document.head.appendChild(st);
   function acao(corpo) {
     return fetch("/api/gestao/rdo-acao", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) })
       .then(function (r) { return r.json().catch(function () { return { ok: false, msg: "Erro " + r.status }; }); });
   }
   function opcoes(v) { return '<option value="">—</option>' + CLIMAS.map(function (c) { return '<option' + (c === v ? " selected" : "") + ">" + esc(c) + "</option>"; }).join(""); }
+  // listas para a edição: colaboradores e veículos (as mesmas do app de campo) e obras (obras.json da planilha)
+  var OPC = null, OBRAS = [];
+  function listas() {
+    if (OPC) return Promise.resolve(OPC);
+    if (window.HSObras) HSObras.carregar().then(function (l) { OBRAS = l || []; }).catch(function () {});
+    return fetch("/api/opcoes").then(function (x) { return x.json(); }).then(function (j) {
+      OPC = { colabs: (j && j.colaboradores || []).map(function (c) { return String(c).replace(/\s+/g, " ").trim(); }), placas: (j && j.placa || []).map(function (p) { return String(p).replace(/\s+/g, " ").trim(); }) };
+      return OPC;
+    }).catch(function () { OPC = { colabs: [], placas: [] }; return OPC; });
+  }
+  function uniao(a, b) { var s = {}, o = []; a.concat(b).forEach(function (x) { if (x && !s[x]) { s[x] = 1; o.push(x); } }); return o; }
+  function sel(nome, lista, v, primeira) { return '<select name="' + nome + '">' + (primeira ? '<option value="">' + esc(primeira) + '</option>' : "") + uniao(v ? [v] : [], lista).map(function (p) { return '<option' + (p === v ? " selected" : "") + ">" + esc(p) + "</option>"; }).join("") + "</select>"; }
+  function linhaMat(m) { m = m || {}; return '<div class="mat"><input class="mD" placeholder="Descrição do material" value="' + esc(m.descricao) + '"><input class="mQ" inputmode="decimal" placeholder="Qtd" value="' + esc(m.qtd == null ? "" : String(m.qtd).replace(".", ",")) + '"><input class="mU" placeholder="Un." value="' + esc(m.unidade) + '"><button type="button" class="btn ghost" data-delmat="1">✕</button></div>'; }
+  function numBR(s) { s = String(s || "").trim(); if (!s) return null; if (s.indexOf(",") >= 0) s = s.replace(/\./g, "").replace(",", "."); var n = Number(s.replace(/[^0-9.\-]/g, "")); return isFinite(n) ? n : null; }
+
   function editar(r) {
+    listas().then(function (o) { abrirEditor(r, o); });
+  }
+  function abrirEditor(r, o) {
+    var s = r.seguranca || {}, todos = uniao(r.colaboradores || [], o.colabs), ETAPAS = ["Antes", "Durante", "Depois"];
     var d = document.createElement("div"); d.className = "edR";
-    d.innerHTML = '<form><h3 style="margin:0">Editar ' + esc(r.numero) + '</h3>' +
+    var h = '<form novalidate><div class="cab"><h3 style="margin:0">Editar ' + esc(r.numero) + '</h3><button class="btn ghost" type="button" data-x="1">Fechar</button></div>';
+    h += '<h4>Identificação</h4>' +
+      '<div class="dois"><label>Empresa<select name="empresa"><option' + (r.empresa === "HS" ? " selected" : "") + '>HS</option><option' + (r.empresa === "MC" ? " selected" : "") + '>MC</option></select></label>' +
+      '<label>Nº da obra<input name="obra" list="edObras" value="' + esc(r.obra || "") + '"></label></div>' +
+      '<datalist id="edObras">' + OBRAS.map(function (x) { return '<option value="' + esc(x.n) + '">' + esc([x.e, x.c, x.d].filter(Boolean).join(" · ")) + '</option>'; }).join("") + '</datalist>' +
+      '<label>Descrição da obra<input name="obra_desc" value="' + esc(r.obra_desc || "") + '"></label>' +
       '<label>Cliente<input name="cliente" value="' + esc(r.cliente) + '"></label>' +
-      '<label>Colaboradores (um por linha)<textarea name="colaboradores">' + esc((r.colaboradores || []).join("\n")) + '</textarea></label>' +
-      '<label>Atividades executadas<textarea name="descricao">' + esc(r.descricao) + '</textarea></label>' +
-      '<label>Ocorrências<textarea name="ocorrencias">' + esc(r.ocorrencias || "") + '</textarea></label>' +
-      '<div class="dois"><label>Clima manhã<select name="clima_manha">' + opcoes(r.clima_manha) + '</select></label><label>Clima tarde<select name="clima_tarde">' + opcoes(r.clima_tarde) + '</select></label></div>' +
+      '<div class="dois"><label>Início<input name="data_inicio" type="datetime-local" value="' + esc(r.data_inicio) + '"></label><label>Fim<input name="data_fim" type="datetime-local" value="' + esc(r.data_fim) + '"></label></div>' +
+      '<label>Responsável pelo lançamento<input name="responsavel" value="' + esc(r.responsavel) + '"></label>';
+    h += '<h4>Equipe <span class="meta" data-conta="1"></span></h4><input class="fil" placeholder="Filtrar nomes…" data-fil="1"><div class="cks">' + todos.map(function (c) {
+      return '<label class="ck"><input type="checkbox" value="' + esc(c) + '"' + ((r.colaboradores || []).indexOf(c) >= 0 ? " checked" : "") + '> ' + esc(c) + '</label>'; }).join("") + '</div>' +
+      '<label>Outros nomes (fora da lista, separados por vírgula)<input name="colab_extra"></label>';
+    h += '<h4>Atividades</h4><label>Atividades executadas<textarea name="descricao">' + esc(r.descricao) + '</textarea></label>';
+    h += '<h4>Veículos</h4><label>Veículo do deslocamento' + sel("frota", o.placas, r.frota, "Selecione…") + '</label>' +
       '<div class="dois"><label>Km inicial<input name="km_inicial" inputmode="numeric" value="' + esc(r.km_inicial) + '"></label><label>Km final<input name="km_final" inputmode="numeric" value="' + esc(r.km_final) + '"></label></div>' +
-      '<label>Responsável<input name="responsavel" value="' + esc(r.responsavel) + '"></label><div class="err"></div>' +
-      '<div class="bts"><button class="btn ghost" type="button" data-x="1">Cancelar</button><button class="btn" type="submit">Salvar alterações</button></div></form>';
-    document.body.appendChild(d);
-    var f = d.querySelector("form");
-    d.querySelector("[data-x]").addEventListener("click", function () { d.remove(); });
+      '<label>O veículo da execução foi o mesmo do deslocamento?<select name="mesma_frota"><option value="1"' + (r.mesma_frota ? " selected" : "") + '>Sim</option><option value="0"' + (r.mesma_frota ? "" : " selected") + '>Não</option></select></label>' +
+      '<div data-exec="1"><label>Veículo da execução' + sel("frota_exec", ["Sem veículo"].concat(o.placas), r.frota_exec || "Sem veículo") + '</label>' +
+      '<div class="dois" data-kmexec="1"><label>Km inicial (execução)<input name="km_exec_inicial" inputmode="numeric" value="' + esc(r.km_exec_inicial == null ? "" : r.km_exec_inicial) + '"></label><label>Km final (execução)<input name="km_exec_final" inputmode="numeric" value="' + esc(r.km_exec_final == null ? "" : r.km_exec_final) + '"></label></div></div>';
+    h += '<h4>Material</h4><label>Houve aplicação de material?<select name="houve_material"><option value="1"' + (r.houve_material ? " selected" : "") + '>Sim</option><option value="0"' + (r.houve_material ? "" : " selected") + '>Não</option></select></label>' +
+      '<div data-mats="1"><div class="mats">' + (r.materiais || []).map(linhaMat).join("") + '</div><button class="btn ghost" type="button" data-addmat="1">+ Adicionar material</button></div>';
+    h += '<h4>Condições e segurança</h4><div class="dois"><label>Clima manhã<select name="clima_manha">' + opcoes(r.clima_manha) + '</select></label><label>Clima tarde<select name="clima_tarde">' + opcoes(r.clima_tarde) + '</select></label></div>' +
+      '<div class="segs"><label class="ck"><input type="checkbox" name="dds"' + (s.dds ? " checked" : "") + '> DDS realizado</label><label class="ck"><input type="checkbox" name="apr"' + (s.apr ? " checked" : "") + '> APR feita</label><label class="ck"><input type="checkbox" name="pt"' + (s.pt ? " checked" : "") + '> PT emitida</label></div>' +
+      '<label>Ocorrências<textarea name="ocorrencias">' + esc(r.ocorrencias || "") + '</textarea></label>';
+    if ((r.fotos || []).length) h += '<h4>Fotos</h4><div class="fed">' + r.fotos.map(function (f) {
+      return '<div class="fe" data-foto="' + f.id + '">' + (f.arquivo ? '<div class="th arqv">no servidor</div>' : '<img class="th" loading="lazy" src="/api/gestao/rdo-foto?id=' + f.id + '" alt="">') +
+        '<select class="fEt">' + ETAPAS.map(function (e) { return "<option" + (e === f.etapa ? " selected" : "") + ">" + e + "</option>"; }).join("") + '</select><input class="fLeg" placeholder="Legenda" value="' + esc(f.legenda || "") + '"></div>'; }).join("") + '</div>';
+    h += '<div class="err"></div><div class="bts"><button class="btn ghost" type="button" data-x="1">Cancelar</button><button class="btn" type="submit">Salvar alterações</button></div></form>';
+    d.innerHTML = h; document.body.appendChild(d); document.body.style.overflow = "hidden";
+    var f = d.querySelector("form"), E = f.elements;
+    function fechar() { d.remove(); document.body.style.overflow = ""; }
+    function vis() {
+      d.querySelector("[data-exec]").classList.toggle("hide", E.mesma_frota.value === "1");
+      d.querySelector("[data-kmexec]").classList.toggle("hide", E.frota_exec.value === "Sem veículo");
+      d.querySelector("[data-mats]").classList.toggle("hide", E.houve_material.value !== "1");
+      if (E.houve_material.value === "1" && !d.querySelector(".mat")) d.querySelector(".mats").insertAdjacentHTML("beforeend", linhaMat());
+      var n = d.querySelectorAll(".cks input:checked").length; d.querySelector("[data-conta]").textContent = "· " + n + " marcado" + (n === 1 ? "" : "s");
+    }
+    vis();
+    f.addEventListener("change", vis);
+    d.querySelectorAll("[data-x]").forEach(function (b) { b.addEventListener("click", fechar); });
+    d.querySelector("[data-fil]").addEventListener("input", function (e) {
+      var q = e.target.value.trim().toLowerCase();
+      d.querySelectorAll(".cks .ck").forEach(function (l) { var inp = l.querySelector("input"); l.classList.toggle("hide", !!q && !inp.checked && inp.value.toLowerCase().indexOf(q) < 0); });
+    });
+    E.obra.addEventListener("change", function () {
+      var x = OBRAS.filter(function (b) { return String(b.n) === E.obra.value.trim(); })[0];
+      if (x) { E.obra_desc.value = x.d || E.obra_desc.value; if (!E.cliente.value.trim()) E.cliente.value = x.c || ""; if (x.e === "HS" || x.e === "MC") E.empresa.value = x.e; }
+    });
+    d.addEventListener("click", function (e) {
+      if (e.target.getAttribute("data-addmat")) d.querySelector(".mats").insertAdjacentHTML("beforeend", linhaMat());
+      if (e.target.getAttribute("data-delmat")) e.target.closest(".mat").remove();
+    });
     f.addEventListener("submit", function (e) {
       e.preventDefault();
-      var c = {}; ["cliente", "colaboradores", "descricao", "ocorrencias", "clima_manha", "clima_tarde", "km_inicial", "km_final", "responsavel"].forEach(function (n) { c[n] = f.elements[n].value; });
-      f.querySelector("[type=submit]").disabled = true;
-      acao({ numero: r.numero, acao: "editar", campos: c }).then(function (j) {
-        if (!j.ok) { d.querySelector(".err").textContent = j.msg || "Não foi possível salvar."; f.querySelector("[type=submit]").disabled = false; return; }
-        d.remove(); buscar();
+      var colabs = Array.prototype.map.call(d.querySelectorAll(".cks input:checked"), function (i) { return i.value; })
+        .concat(E.colab_extra.value.split(",").map(function (x) { return x.trim(); }).filter(Boolean));
+      var c = {
+        empresa: E.empresa.value, obra: E.obra.value.trim(), obra_desc: E.obra_desc.value.trim(), cliente: E.cliente.value.trim(),
+        data_inicio: E.data_inicio.value, data_fim: E.data_fim.value, responsavel: E.responsavel.value.trim(), colaboradores: colabs,
+        descricao: E.descricao.value.trim(), frota: E.frota.value, km_inicial: E.km_inicial.value, km_final: E.km_final.value,
+        mesma_frota: E.mesma_frota.value === "1", frota_exec: E.frota_exec.value, km_exec_inicial: E.km_exec_inicial.value, km_exec_final: E.km_exec_final.value,
+        houve_material: E.houve_material.value === "1",
+        materiais: Array.prototype.map.call(d.querySelectorAll(".mat"), function (m) { return { descricao: m.querySelector(".mD").value.trim(), qtd: numBR(m.querySelector(".mQ").value), unidade: m.querySelector(".mU").value.trim() }; }).filter(function (m) { return m.descricao; }),
+        clima_manha: E.clima_manha.value, clima_tarde: E.clima_tarde.value, ocorrencias: E.ocorrencias.value.trim(),
+        seguranca: { dds: E.dds.checked, apr: E.apr.checked, pt: E.pt.checked }
+      };
+      var fts = Array.prototype.map.call(d.querySelectorAll("[data-foto]"), function (x) { return { id: Number(x.getAttribute("data-foto")), etapa: x.querySelector(".fEt").value, legenda: x.querySelector(".fLeg").value.trim() }; });
+      var err = d.querySelector(".err"), bt = f.querySelector("[type=submit]");
+      if (!colabs.length) { err.textContent = "Marque pelo menos um colaborador."; return; }
+      if (c.data_inicio && c.data_fim && c.data_fim < c.data_inicio) { err.textContent = "O fim não pode ser antes do início."; return; }
+      bt.disabled = true; err.textContent = "";
+      acao({ numero: r.numero, acao: "editar", campos: c, fotos: fts }).then(function (j) {
+        if (!j.ok) { err.textContent = j.msg || "Não foi possível salvar."; bt.disabled = false; return; }
+        fechar(); buscar();
       });
     });
   }
@@ -143,6 +224,7 @@
   buscar();
 })();
 </script>
+<script src="/obras.js"></script>
 <script src="/icons/assinatura.js?v=3"></script>
 <script src="/gestao/aviso-limites.js?v=3" defer></script>
 <script src="/icons/abertura.js?v=4" data-app="gestao"></script>

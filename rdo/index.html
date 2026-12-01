@@ -37,6 +37,19 @@ textarea{min-height:96px;resize:vertical}
 .hide{display:none}.meta{color:var(--mut);font-size:14px}.num{font-weight:800;font-size:17px}.vazio{color:var(--mut);text-align:center;padding:24px 8px}
 .chk{display:flex;gap:8px;align-items:center;font-weight:500;margin:8px 0}.chk input{width:22px;min-height:22px}
 .envio{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:12px 0 8px}
+/* prévia do RDO: folha branca como o relatório */
+.pv{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:12px 12px 90px}
+.pv-top,.pv-doc{max-width:640px;margin:0 auto}.pv-top{padding:2px 2px 10px}.pv-top b{font-size:17px}
+.pv-doc{background:#fff;color:#1b1f24;border-radius:12px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.pv-hd{display:flex;gap:12px;align-items:center;border-bottom:2px solid #1b1f24;padding-bottom:10px}
+.pv-emp{font-weight:800;font-size:20px;border:2px solid #1b1f24;border-radius:8px;padding:4px 10px}.pv-sub{color:#5f6670;font-size:13px}
+.pv-s{margin-top:14px}.pv-s h4{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#5f6670;margin:0 0 6px;padding-bottom:4px;border-bottom:1px solid #dde1e6}
+.pv-c{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:0}.pv-c .l2{grid-column:1/-1}.pv-c dt{font-size:11px;color:#5f6670}.pv-c dd{margin:0;font-weight:600;font-size:14px;overflow-wrap:anywhere}
+.pv-t{margin:0;font-size:14px;line-height:1.45;overflow-wrap:anywhere}.pv-eq{margin:0;padding-left:18px;columns:2;font-size:14px}
+.pv-tb{width:100%;border-collapse:collapse;font-size:13px}.pv-tb th,.pv-tb td{border-bottom:1px solid #e6e8eb;padding:4px;text-align:left}
+.pv-g{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.pv-g figure{margin:0}.pv-g img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;display:block}.pv-g figcaption{font-size:12px;color:#5f6670;margin-top:2px}
+.pv-ass{margin-top:16px;padding-top:8px;border-top:1px dashed #c4c9cf;color:#5f6670;font-size:13px}
+.pv-bt{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--bd)}.pv-bt .btn{flex:1}
 </style>
 </head>
 <body>
@@ -55,10 +68,8 @@ textarea{min-height:96px;resize:vertical}
       <input id="obra" placeholder="Toque para ver a lista ou digite o nº / cliente">
       <div id="obraInfo" class="meta" style="margin-top:4px"></div>
       <label for="cliente">Nome do cliente</label><input id="cliente" required placeholder="Preenche sozinho ao escolher a obra">
-      <div class="row">
-        <div><label for="ini">Início</label><input id="ini" type="datetime-local" required></div>
-        <div><label for="fim">Fim</label><input id="fim" type="datetime-local" required></div>
-      </div>
+      <label for="ini">Início do serviço</label><input id="ini" type="datetime-local" required>
+      <div class="meta" style="margin-top:4px">O horário de fim fica no final do formulário.</div>
     </div>
 
     <div class="card">
@@ -134,7 +145,11 @@ textarea{min-height:96px;resize:vertical}
     </div>
 
     <div class="card">
-      <label for="resp" style="margin-top:0">Nome do responsável pelo lançamento</label><input id="resp" required>
+      <h3>Encerramento do dia</h3>
+      <label for="fim">Fim do serviço <span class="opt">(hora em que a equipe terminou)</span></label>
+      <div class="row"><input id="fim" type="datetime-local" required><button class="btn ghost sm" type="button" id="btnAgora" style="flex:none">Agora</button></div>
+      <div id="durInfo" class="meta" style="margin-top:4px"></div>
+      <label for="resp">Nome do responsável pelo lançamento</label><input id="resp" required>
       <div id="msgRdo"></div>
     </div>
     <div class="envio"><button class="btn" type="submit" id="btnEnviar">Enviar RDO</button></div>
@@ -310,20 +325,67 @@ textarea{min-height:96px;resize:vertical}
     var r = lsGet(LS_RASC, null);
     if (!r) {
       var h = new Date(); h.setHours(7, 0, 0, 0); if (!$("ini").value) $("ini").value = localISO(h);
-      var a = new Date(); a.setSeconds(0, 0); if (!$("fim").value) $("fim").value = localISO(a);
+      // fim fica vazio de propósito: a equipe preenche no final do formulário (ou toca em "Agora")
       if (!$("resp").value) $("resp").value = lsGet(LS_RESP, "");
-      desenharColabs(lsGet(LS_COLAB, []));
+      desenharColabs(lsGet(LS_COLAB, [])); infoDur();
       return;
     }
     CAMPOS.forEach(function (id) { if (r[id] != null && (listas || ["frota", "frotaExec"].indexOf(id) < 0)) $(id).value = r[id]; });
     setEmpresa(r.empresa || "HS"); setMesma(r.mesma || "SIM");
     $("itens").innerHTML = ""; (r.itens || []).forEach(novoItem); setMat(r.material || "NÃO");
     var s = r.s || []; $("sDds").checked = !!s[0]; $("sApr").checked = !!s[1]; $("sPt").checked = !!s[2];
-    desenharColabs(r.colabs || []); infoKm(); infoObra(false);
+    desenharColabs(r.colabs || []); infoKm(); infoObra(false); infoDur();
     $("kmExecRow").classList.toggle("hide", $("frotaExec").value === "Sem veículo");
     salvar();
   }
   $("fRdo").addEventListener("input", salvar); $("fRdo").addEventListener("change", salvar);
+
+  // ---- horário: fim no final do formulário ----
+  function minutos(a, b) { if (!a || !b) return null; return Math.round((new Date(b) - new Date(a)) / 60000); }
+  function duracao(m) { return m == null || m <= 0 ? "" : Math.floor(m / 60) + "h" + pad(m % 60); }
+  function infoDur() {
+    var m = minutos($("ini").value, $("fim").value), el = $("durInfo");
+    if (!$("fim").value) { el.textContent = "Preencha a hora em que o serviço terminou (ou toque em Agora)."; return; }
+    el.textContent = m == null ? "" : m <= 0 ? "O fim está antes do início (" + br($("ini").value) + ")." : "Duração: " + duracao(m) + " · início " + br($("ini").value);
+  }
+  ["ini", "fim"].forEach(function (id) { $(id).addEventListener("input", infoDur); $(id).addEventListener("change", infoDur); });
+  $("btnAgora").addEventListener("click", function () { var a = new Date(); a.setSeconds(0, 0); $("fim").value = localISO(a); infoDur(); salvar(); });
+
+  // ---- prévia do RDO (como vai chegar no escritório) ----
+  function pvCampos(l) {
+    return '<dl class="pv-c">' + l.filter(function (x) { return x[1] != null && x[1] !== ""; }).map(function (x) {
+      return '<div' + (x[2] ? ' class="l2"' : '') + '><dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd></div>';
+    }).join("") + '</dl>';
+  }
+  function pvSec(t, h) { return h ? '<section class="pv-s"><h4>' + esc(t) + '</h4>' + h + '</section>' : ""; }
+  function pvTexto(s) { return s ? '<p class="pv-t">' + esc(s).replace(/\n/g, "<br>") + '</p>' : ""; }
+  function mostrarPrevia(c, seguir) {
+    var km = Number(c.km_final) - Number(c.km_inicial), sim = function (v) { return v ? "Sim" : "Não"; };
+    var exec = c.mesma_frota ? "O mesmo do deslocamento" : (c.frota_exec || "") + (c.frota_exec !== "Sem veículo" && c.km_exec_inicial ? " · km " + c.km_exec_inicial + " → " + c.km_exec_final : "");
+    var h = '<div class="pv-top"><b>Prévia do RDO</b><div class="meta">Confira tudo: é assim que o relatório vai chegar no escritório. Para mudar algo, toque em Voltar e editar.</div></div><div class="pv-doc">';
+    h += '<div class="pv-hd"><div class="pv-emp">' + esc(c.empresa) + '</div><div><b>Relatório Diário de Obra</b><div class="pv-sub">' + esc(br(c.data_inicio).slice(0, 10)) + ' · Obra ' + esc(c.obra || "-") + '</div></div></div>';
+    h += pvSec("Identificação", pvCampos([["Obra", [c.obra, c.obra_desc].filter(Boolean).join(" — "), 1], ["Cliente", c.cliente, 1], ["Empresa", c.empresa],
+      ["Responsável pelo lançamento", c.responsavel], ["Início", br(c.data_inicio)], ["Fim", br(c.data_fim)], ["Duração", duracao(minutos(c.data_inicio, c.data_fim))]]));
+    h += pvSec("Equipe (" + c.colaboradores.length + ")", '<ul class="pv-eq">' + c.colaboradores.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>");
+    h += pvSec("Atividades executadas", pvTexto(c.descricao));
+    h += pvSec("Condições e segurança", pvCampos([["Clima — manhã", c.clima_manha || "—"], ["Clima — tarde", c.clima_tarde || "—"],
+      ["DDS", sim(c.seguranca.dds)], ["APR", sim(c.seguranca.apr)], ["PT", sim(c.seguranca.pt)]]));
+    h += pvSec("Veículos", pvCampos([["Deslocamento", c.frota + " · km " + c.km_inicial + " → " + c.km_final + " (" + km.toLocaleString("pt-BR") + " km)", 1], ["Execução", exec, 1]]));
+    if (c.materiais.length) h += pvSec("Materiais aplicados", '<table class="pv-tb"><thead><tr><th>Qtd</th><th>Un.</th><th>Descrição</th></tr></thead><tbody>' +
+      c.materiais.map(function (m) { return "<tr><td>" + esc(m.qtd == null ? "" : String(m.qtd).replace(".", ",")) + "</td><td>" + esc(m.unidade || "") + "</td><td>" + esc(m.descricao) + "</td></tr>"; }).join("") + "</tbody></table>");
+    h += pvSec("Ocorrências", pvTexto(c.ocorrencias));
+    if (c.lat != null) h += pvSec("Localização", '<p class="pv-t">Registrada (±' + esc(c.precisao) + ' m)</p>');
+    h += pvSec("Registro fotográfico (" + c.fotos.length + ")", c.fotos.length ? '<div class="pv-g">' + c.fotos.map(function (f) {
+      return '<figure><img src="' + f.dados + '" alt=""><figcaption>' + esc(f.etapa) + (f.legenda ? " · " + esc(f.legenda) : "") + '</figcaption></figure>';
+    }).join("") + '</div>' : '<p class="pv-t pv-sub">Sem fotos.</p>');
+    h += '<div class="pv-ass">Assinatura do responsável: na próxima tela.</div></div>';
+    h += '<div class="pv-bt"><button type="button" class="btn ghost" id="pvVoltar">Voltar e editar</button><button type="button" class="btn" id="pvOk">Confirmar e assinar</button></div>';
+    var d = document.createElement("div"); d.className = "pv"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Prévia do RDO"); d.innerHTML = h;
+    document.body.appendChild(d); document.body.style.overflow = "hidden"; d.scrollTop = 0;
+    var fechar = function () { d.remove(); document.body.style.overflow = ""; };
+    d.querySelector("#pvVoltar").addEventListener("click", fechar);
+    d.querySelector("#pvOk").addEventListener("click", function () { fechar(); seguir(); });
+  }
 
   // ---- enviar ----
   $("fRdo").addEventListener("submit", function (ev) {
@@ -331,8 +393,9 @@ textarea{min-height:96px;resize:vertical}
     var kmI = soDig($("kmI").value), kmF = soDig($("kmF").value), colabs = marcados(), itens = lerItens();
     var faltas = [];
     if (!$("cliente").value.trim()) faltas.push("cliente");
-    if (!$("ini").value || !$("fim").value) faltas.push("início e fim");
-    else if ($("fim").value < $("ini").value) { msg("O fim não pode ser antes do início."); return; }
+    if (!$("ini").value) faltas.push("início do serviço");
+    if (!$("fim").value) faltas.push("fim do serviço (no final do formulário)");
+    else if ($("ini").value && $("fim").value <= $("ini").value) { msg("O fim do serviço precisa ser depois do início (" + br($("ini").value) + ")."); $("fim").focus(); return; }
     if (!colabs.length) faltas.push("colaboradores");
     if (!$("desc").value.trim()) faltas.push("descrição das atividades");
     if (!$("frota").value) faltas.push("veículo");
@@ -343,6 +406,8 @@ textarea{min-height:96px;resize:vertical}
     if (faltas.length) { msg("Falta preencher: " + faltas.join(", ") + "."); return; }
     if (Number(kmF) < Number(kmI)) { msg("O km final não pode ser menor que o inicial."); return; }
     if (Number(kmF) - Number(kmI) > 1500 && !confirm("Foram " + (Number(kmF) - Number(kmI)) + " km neste dia. Está certo?")) return;
+    var minDia = minutos($("ini").value, $("fim").value);
+    if (minDia > 16 * 60 && !confirm("O RDO ficou com " + duracao(minDia) + " de serviço (" + br($("ini").value) + " até " + br($("fim").value) + "). Está certo?")) return;
     if (!fotos.length && !confirm("Enviar o RDO sem nenhuma foto?")) return;
     var o = obraAtual();
     var corpo = {
@@ -376,16 +441,16 @@ textarea{min-height:96px;resize:vertical}
     };
     // assinatura do responsável = confirmação do RDO (pode voltar e editar antes de assinar)
     if (!window.hsAssinar) { msg("Atualize o app (feche e abra de novo) para assinar o RDO."); return; }
-    hsAssinar({ app: "rdo", titulo: "Assine para confirmar o RDO", sub: "Confira o resumo. Para mudar algo, toque em Voltar e editar.", nome: corpo.responsavel,
+    mostrarPrevia(corpo, function () { hsAssinar({ app: "rdo", titulo: "Assine para confirmar o RDO", sub: "Confira o resumo. Para mudar algo, toque em Voltar e editar.", nome: corpo.responsavel,
       linhas: [["Obra", [corpo.obra, corpo.obra_desc].filter(Boolean).join(" · ")], ["Cliente", corpo.cliente], ["Início", corpo.data_inicio], ["Fim", corpo.data_fim],
         ["Colaboradores", colabs.length], ["Veículo", corpo.frota + " · " + (Number(kmF) - Number(kmI)) + " km"], ["Fotos", fotos.length]],
-      confirmar: "Assinar e enviar RDO", ok: function (png) { corpo.assinatura_resp = png; postar(); } });
+      confirmar: "Assinar e enviar RDO", ok: function (png) { corpo.assinatura_resp = png; postar(); } }); });
   });
   function limpar() {
     ["obra", "cliente", "desc", "kmI", "kmF", "kmEI", "kmEF", "ocor", "climaM", "climaT"].forEach(function (id) { $(id).value = ""; });
     $("frota").value = ""; $("frotaExec").value = "Sem veículo"; $("obraInfo").textContent = ""; $("kmInfo").textContent = ""; $("gpsInfo").textContent = "";
     $("sDds").checked = $("sApr").checked = $("sPt").checked = false; $("itens").innerHTML = ""; fotos = []; gps = null; desenharFotos();
-    setMesma("SIM"); setMat("NÃO"); var h = new Date(); h.setHours(7, 0, 0, 0); $("ini").value = localISO(h); var a = new Date(); a.setSeconds(0, 0); $("fim").value = localISO(a);
+    setMesma("SIM"); setMat("NÃO"); var h = new Date(); h.setHours(7, 0, 0, 0); $("ini").value = localISO(h); $("fim").value = ""; infoDur();
     desenharColabs(lsGet(LS_COLAB, [])); $("cliente").removeAttribute("data-auto");
   }
 
