@@ -82,9 +82,13 @@
     if (r.fotos.length) h += '<div class="fts">' + r.fotos.map(function (f) { var u = "/api/gestao/rdo-foto?id=" + f.id; if (f.arquivo) return '<a class="arqv" title="' + esc(f.arquivo) + '"><span>' + esc(f.etapa || "Foto") + ' · no servidor</span></a>'; return '<a href="' + u + '" target="_blank" rel="noopener" title="' + esc([f.etapa, f.legenda].filter(Boolean).join(" - ")) + '"><img loading="lazy" src="' + u + '" alt="' + esc(f.legenda || f.etapa || "foto") + '">' + (f.etapa ? '<span>' + esc(f.etapa) + '</span>' : '') + '</a>'; }).join("") + '</div>';
     RDOS[r.numero] = r;
     var fin = r.status === "Finalizado";
-    h += '<div class="stt ' + (fin ? "fin" : "pen") + '">' + (fin ? "✔ Finalizado · assinado por " + esc(r.assinado_gestao_por || "") + " em " + esc(new Date(r.assinado_gestao_em).toLocaleString("pt-BR"))
+    var quandoFin = r.assinado_gestao_em ? new Date(r.assinado_gestao_em).toLocaleString("pt-BR") : "";
+    h += '<div class="stt ' + (fin ? "fin" : "pen") + '">' + (fin ? (r.assinado_gestao === false ? "✔ Finalizado · assinatura da gestão à mão (no papel) · finalizado por " : "✔ Finalizado · assinado por ") + esc(r.assinado_gestao_por || "") + " em " + esc(quandoFin)
       : "Aguardando a gestão · " + (r.assinado_resp ? "assinado pelo responsável" : "sem assinatura do responsável") + (r.editado_em ? " · editado por " + esc(r.editado_por) : "")) + '</div>';
-    if (!fin) h += '<div class="acoesR"><button class="btn ghost" type="button" data-editar="' + esc(r.numero) + '">Editar</button><button class="btn" type="button" data-finalizar="' + esc(r.numero) + '">Assinar e finalizar</button></div>';
+    if (!fin) h += '<div class="acoesR"><button class="btn ghost" type="button" data-editar="' + esc(r.numero) + '">Editar</button><button class="btn" type="button" data-finalizar="' + esc(r.numero) + '">Assinar e finalizar</button></div>' +
+      '<button class="btn ghost mao" type="button" data-manual="' + esc(r.numero) + '" title="Para o RDO que foi impresso e assinado à mão pelo gestor">Finalizar sem assinar aqui (assinado à mão)</button>';
+    else h += (r.editado_em && r.assinado_gestao_em && r.editado_em > r.assinado_gestao_em ? '<div class="meta" style="margin-top:6px">Corrigido depois de finalizado por ' + esc(r.editado_por || "") + ' em ' + esc(new Date(r.editado_em).toLocaleString("pt-BR")) + '</div>' : "") +
+      '<button class="btn ghost mao" type="button" data-editar="' + esc(r.numero) + '" title="Corrigir algo que ficou errado ou esquecido">Editar RDO finalizado</button>';   // 01/12
     return h + '<div class="meta" style="margin-top:8px">Enviado em ' + esc(new Date(r.criado_em).toLocaleString("pt-BR")) + '</div></div>';
   }
   $("btnBuscar").addEventListener("click", buscar);
@@ -93,7 +97,7 @@
   var CLIMAS = ["Bom", "Nublado", "Chuva fraca", "Chuva forte (parou o serviço)"];
   var st = document.createElement("style");
   st.textContent = ".stt{margin-top:12px;padding:8px 12px;border-radius:var(--r-md);font-size:13px;font-weight:600}.stt.pen{background:var(--warning-subtle);color:var(--warning-text)}.stt.fin{background:var(--success-subtle);color:var(--success-text)}" +
-    ".acoesR{display:flex;gap:8px;margin-top:12px}.acoesR .btn{flex:1}" +
+    ".acoesR{display:flex;gap:8px;margin-top:12px}.acoesR .btn{flex:1}.btn.mao{width:100%;margin-top:8px;min-height:36px;font-size:13px}" +
     ".edR{position:fixed;inset:0;z-index:9990;background:var(--overlay);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px}" +
     ".edR form{background:var(--surface);color:var(--text);width:100%;max-width:560px;border-radius:var(--r-lg);padding:20px;display:grid;gap:12px;box-shadow:var(--shadow-md)}" +
     ".edR label{display:grid;gap:6px;font-size:14px;font-weight:500}.edR input,.edR textarea,.edR select{min-height:44px;padding:8px 12px}" +
@@ -132,7 +136,9 @@
   function abrirEditor(r, o) {
     var s = r.seguranca || {}, todos = uniao(r.colaboradores || [], o.colabs), ETAPAS = ["Antes", "Durante", "Depois"];
     var d = document.createElement("div"); d.className = "edR";
-    var h = '<form novalidate><div class="cab"><h3 style="margin:0">Editar ' + esc(r.numero) + '</h3><button class="btn ghost" type="button" data-x="1">Fechar</button></div>';
+    var finalizado = r.status === "Finalizado";
+    var h = '<form novalidate><div class="cab"><h3 style="margin:0">Editar ' + esc(r.numero) + '</h3><button class="btn ghost" type="button" data-x="1">Fechar</button></div>' +
+      (finalizado ? '<div class="msg warn" style="margin:0">Este RDO já está finalizado. As assinaturas continuam valendo e o relatório no servidor é refeito com as correções no próximo <b>Atualizar tudo</b> da planilha.</div>' : "");
     h += '<h4>Identificação</h4>' +
       '<div class="dois"><label>Empresa<select name="empresa"><option' + (r.empresa === "HS" ? " selected" : "") + '>HS</option><option' + (r.empresa === "MC" ? " selected" : "") + '>MC</option></select></label>' +
       '<label>Nº da obra<input name="obra" list="edObras" value="' + esc(r.obra || "") + '"></label></div>' +
@@ -206,6 +212,7 @@
       acao({ numero: r.numero, acao: "editar", campos: c, fotos: fts }).then(function (j) {
         if (!j.ok) { err.textContent = j.msg || "Não foi possível salvar."; bt.disabled = false; return; }
         fechar(); buscar();
+        if (j.refazer_relatorio) $("aviso").innerHTML = '<div class="msg ok">' + esc(r.numero) + ' corrigido. O relatório no servidor será refeito no próximo Atualizar tudo da planilha.</div>';
       });
     });
   }
@@ -216,10 +223,15 @@
       confirmar: "Assinar e finalizar", voltar: "Cancelar",
       ok: function (png) { acao({ numero: r.numero, acao: "finalizar", assinatura: png }).then(function (j) { if (!j.ok) window.alert(j.msg || "Não foi possível finalizar."); buscar(); }); } });
   }
+  function finalizarManual(r) {
+    if (!window.confirm("Finalizar o " + r.numero + " sem assinatura digital da gestão?\n\nUse quando o RDO foi impresso e o gestor assinou à mão. O relatório final sai com o campo da gestão em branco, para a assinatura no papel. Depois de finalizado, o RDO não pode mais ser editado.")) return;
+    acao({ numero: r.numero, acao: "finalizar", manual: true }).then(function (j) { if (!j.ok) window.alert(j.msg || "Não foi possível finalizar."); buscar(); });
+  }
   $("lista").addEventListener("click", function (e) {
-    var ed = e.target.getAttribute("data-editar"), fi = e.target.getAttribute("data-finalizar");
+    var ed = e.target.getAttribute("data-editar"), fi = e.target.getAttribute("data-finalizar"), ma = e.target.getAttribute("data-manual");
     if (ed && RDOS[ed]) editar(RDOS[ed]);
     if (fi && RDOS[fi]) finalizar(RDOS[fi]);
+    if (ma && RDOS[ma]) finalizarManual(RDOS[ma]);
   });
   buscar();
 })();

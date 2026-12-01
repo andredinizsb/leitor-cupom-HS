@@ -187,7 +187,9 @@ export async function onRequest({ request, env, params }) {
     const d = await dadosRelatorio(env, tipo, txt(q.get("numero"), 30));
     if (!d) return resp({ ok: false, erro: "nao_encontrado" }, 404);
     const fotos = [];
-    for (const f of d.fotos) fotos.push({ titulo: f.titulo, tipo: f.tipo, arquivo: f.arquivo, src: f.tem ? (/^image\//.test(f.tipo) ? await dataUri(env, f) : "anexo") : null });
+    // foto já arquivada no servidor (relatório refeito depois de editar): "hsarq:<pasta>|<ordem>" -> a planilha troca pelo arquivo da pasta (01/12)
+    for (const f of d.fotos) fotos.push({ titulo: f.titulo, tipo: f.tipo, arquivo: f.arquivo,
+      src: f.tem ? (/^image\//.test(f.tipo) ? await dataUri(env, f) : "anexo") : (f.arquivo && f.ordem != null && /^image\//.test(f.tipo || "") ? "hsarq:" + f.arquivo + "|" + String(f.ordem).padStart(2, "0") : null) });
     return new Response(relatorioHtml(tipo, d.reg, { fotos: fotos, base: u.origin, itens: ITENS }), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
   }
   if (acao === "uso") {

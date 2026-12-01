@@ -4,6 +4,8 @@
 //             mesma_frota, frota_exec, km_exec_inicial, km_exec_final, houve_material, materiais, clima_manha, clima_tarde,
 //             ocorrencias, seguranca {dds, apr, pt}, responsavel   (01/12/2026: todos os campos; os que não vierem ficam como estão)
 //   { numero, acao: "finalizar", assinatura: "data:image/png;base64,..." }  -> assinatura da gestão + status Finalizado (aí sai o relatório final)
+//   { numero, acao: "finalizar", manual: true }  -> finalizado sem assinatura digital (RDO impresso e assinado à mão)
+//   editar também vale para RDO finalizado (01/12): mantém status e assinaturas e marca o relatório para ser refeito no servidor
 import { resp, semBanco, ERRO_BANCO, txt, num, agora, assinaturaValida } from "../../../lib/aut.js";
 import { CLIMAS, ETAPAS, SEM_VEICULO, inteiro, dataHora, bool, lista, objeto } from "../../../lib/rdo.js";
 
@@ -14,7 +16,9 @@ export async function onRequestPost({ request, env, data }) {
   const db = env.DB, numero = txt(d.numero, 30), quem = (data && data.quem) || "gestao";
   const r = numero && await db.prepare("SELECT * FROM rdo WHERE numero = ?1").bind(numero).first();
   if (!r) return resp({ ok: false, erro: "nao_encontrado", msg: "RDO não encontrado." }, 404);
-  if (r.status === "Finalizado") return resp({ ok: false, erro: "finalizado", msg: "Este RDO já foi finalizado." }, 409);
+  const fin = r.status === "Finalizado";
+  // 01/12: RDO finalizado também pode ser editado (correções depois); só não pode ser finalizado de novo
+  if (fin && d.acao !== "editar") return resp({ ok: false, erro: "finalizado", msg: "Este RDO já foi finalizado." }, 409);
 
   if (d.acao === "editar") {
     const c = d.campos || {}, tem = function (k) { return Object.prototype.hasOwnProperty.call(c, k); };
@@ -73,10 +77,17 @@ export async function onRequestPost({ request, env, data }) {
       const id = inteiro(f && f.id); if (!id) return;
       stmts.push(db.prepare("UPDATE rdo_fotos SET etapa = ?3, legenda = ?4 WHERE id = ?1 AND numero = ?2").bind(id, numero, ETAPAS.includes(f.etapa) ? f.etapa : null, txt(f.legenda, 200)));
     });
+    // finalizado: apaga a marca de "relatório salvo" -> o Atualizar tudo da planilha refaz o PDF no servidor (com as fotos que já estão lá)
+    if (fin) stmts.push(db.prepare("DELETE FROM relatorios WHERE tipo = 'rdo' AND numero = ?1").bind(numero));
     await db.batch(stmts);
-    return resp({ ok: true, numero: numero });
+    return resp({ ok: true, numero: numero, refazer_relatorio: fin });
   }
 
+  if (d.acao === "finalizar" && d.manual === true) {   // 01/12: impresso e assinado à mão pelo gestor -> finaliza sem assinatura digital
+    await db.prepare("UPDATE rdo SET assinatura_gestao = NULL, assinado_gestao_por = ?2, assinado_gestao_em = ?3, status = 'Finalizado' WHERE numero = ?1")
+      .bind(numero, quem, agora()).run();
+    return resp({ ok: true, numero: numero, status: "Finalizado", manual: true });
+  }
   if (d.acao === "finalizar") {
     if (!assinaturaValida(d.assinatura)) return resp({ ok: false, erro: "sem_assinatura", msg: "Assine para finalizar o RDO." }, 400);
     await db.prepare("UPDATE rdo SET assinatura_gestao = ?2, assinado_gestao_por = ?3, assinado_gestao_em = ?4, status = 'Finalizado' WHERE numero = ?1")
