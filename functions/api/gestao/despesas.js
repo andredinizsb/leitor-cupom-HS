@@ -35,7 +35,9 @@ function numero(x) {
 }
 function lista(x) {
   if (Array.isArray(x)) return x.map(texto).filter(Boolean);
-  const s = texto(x); return s ? s.split(/\r?\n|<br\s*\/?>/i).map(function (y) { return y.trim(); }).filter(Boolean) : [];
+  const s = texto(x);
+  if (/^\[.*\]$/.test(s)) { try { const j = JSON.parse(s); if (Array.isArray(j)) return j.map(texto).filter(Boolean); } catch (e) {} }
+  return s ? s.split(/\r?\n|<br\s*\/?>/i).map(function (y) { return y.trim(); }).filter(Boolean) : [];
 }
 function dois(n) { return ("0" + n).slice(-2); }
 function dataDe(s) {
@@ -131,6 +133,11 @@ export async function onRequestGet({ request, env, data }) {
 // ---- edição ----
 const CAMPOS = { obra: "8", obra_desc: "10", tipo: "12", frota: "13", litros: "14", descricao: "15", valor: "16", obs: "19", qtd: "20", fornecedor: "21", cnpj: "24", nf: "26" };
 function limpa(v, n) { return String(v == null ? "" : v).replace(/[\x00-\x09\x0b-\x1f]/g, "").trim().slice(0, n || 300); }
+// mesma lista de colaboradores? (sem ligar para ordem, espaços repetidos ou maiúsculas)
+function mesmos(a, b) {
+  const n = function (L) { return L.map(function (x) { return String(x).replace(/\s+/g, " ").trim().toUpperCase(); }).filter(Boolean).sort().join("|"); };
+  return n(a || []) === n(b || []);
+}
 function corpo(pares) { return pares.map(function (p) { return encodeURIComponent(p[0]) + "=" + encodeURIComponent(p[1]); }).join("&"); }
 
 export async function onRequestPost({ request, env, data }) {
@@ -157,22 +164,35 @@ export async function onRequestPost({ request, env, data }) {
   let colab = null;
   if (Array.isArray(c.colaboradores)) {
     colab = c.colaboradores.map(function (x) { return limpa(x, 120); }).filter(Boolean);
-    if (colab.join("\n") !== antes.colaboradores.join("\n")) { novo.colaboradores = colab; colab.forEach(function (x, i) { pares.push(["submission[11][" + i + "]", x]); }); if (!colab.length) pares.push(["submission[11]", ""]); }
+    if (!mesmos(colab, antes.colaboradores)) novo.colaboradores = colab; // gravado à parte (ver tentativas abaixo)
     else colab = null;
   }
-  if (!pares.length) return resp({ ok: true, sem_mudanca: true, despesa: antes });
+  if (!pares.length && !colab) return resp({ ok: true, sem_mudanca: true, despesa: antes });
   if (novo.tipo) {
     try { const op = lerOpcoes(await lerFormulario()); if (op.tipo.length && op.tipo.indexOf(novo.tipo) < 0) return resp({ ok: false, erro: "tipo", msg: "Tipo de despesa não existe no formulário." }, 400); } catch (e) {}
   }
-  try { await jf(env, "/submission/" + id, "POST", corpo(pares)); }
-  catch (e) { return resp({ ok: false, erro: e.message, msg: e.message === "sem_permissao" ? SEM_PERMISSAO : "O Jotform não aceitou a alteração. Tente de novo." }, e.message === "sem_permissao" ? 403 : 502); }
-  // confere o que ficou gravado; colaboradores em outro formato se o Jotform não entendeu o primeiro
-  let depois = item(await jf(env, "/submission/" + id), obras, sem);
-  if (colab && depois.colaboradores.join("\n") !== colab.join("\n")) {
-    try { await jf(env, "/submission/" + id, "POST", corpo([["submission[11]", colab.join("\n")]])); depois = item(await jf(env, "/submission/" + id), obras, sem); } catch (e) {}
+  if (pares.length) {
+    try { await jf(env, "/submission/" + id, "POST", corpo(pares)); }
+    catch (e) { return resp({ ok: false, erro: e.message, msg: e.message === "sem_permissao" ? SEM_PERMISSAO : "O Jotform não aceitou a alteração. Tente de novo." }, e.message === "sem_permissao" ? 403 : 502); }
+  }
+  let depois = item(await jf(env, "/submission/" + id), obras, sem), formato = "";
+  // 02/12: colaboradores (caixas de seleção) — o Jotform não documenta o formato na edição; tenta um por um e confere o que ficou gravado
+  if (colab) {
+    const tentativas = [
+      ["array", colab.length ? colab.map(function (x) { return ["submission[11][]", x]; }) : [["submission[11]", ""]]],
+      ["indice", colab.length ? colab.map(function (x, i) { return ["submission[11][" + i + "]", x]; }) : [["submission[11]", ""]]],
+      ["linhas", [["submission[11]", colab.join("\n")]]],
+      ["json", [["submission[11]", JSON.stringify(colab)]]],
+      ["br", [["submission[11]", colab.join("<br>")]]]
+    ];
+    for (const t of tentativas) {
+      try { await jf(env, "/submission/" + id, "POST", corpo(t[1])); depois = item(await jf(env, "/submission/" + id), obras, sem); }
+      catch (e) { if (e.message === "sem_permissao") return resp({ ok: false, erro: e.message, msg: SEM_PERMISSAO }, 403); continue; }
+      if (mesmos(depois.colaboradores, colab)) { formato = t[0]; break; }
+    }
   }
   const falhou = Object.keys(novo).filter(function (k) {
-    if (k === "colaboradores") return depois.colaboradores.join("\n") !== novo.colaboradores.join("\n");
+    if (k === "colaboradores") return !mesmos(depois.colaboradores, novo.colaboradores);
     if (k === "valor") return depois.valor !== numero(novo.valor);
     return String(depois[k] || "") !== String(novo[k]);
   });
@@ -185,6 +205,6 @@ export async function onRequestPost({ request, env, data }) {
     } catch (e) {}
   }
   depois.editado_por = quem; depois.editado_em = em;
-  return resp({ ok: !falhou.length, despesa: depois, alterados: Object.keys(novo), nao_gravou: falhou,
+  return resp({ ok: !falhou.length, despesa: depois, alterados: Object.keys(novo), nao_gravou: falhou, formato_colab: formato,
     msg: falhou.length ? "O Jotform não gravou: " + falhou.join(", ") + "." : "Despesa atualizada. A planilha pega a mudança no próximo “Atualizar tudo”." });
 }
