@@ -196,7 +196,7 @@ textarea{min-height:96px;resize:vertical}
   document.querySelectorAll("[data-mat]").forEach(function (b) { b.addEventListener("click", function () { setMat(b.getAttribute("data-mat")); }); });
   CLIMAS.forEach(function (c) { ["climaM", "climaT"].forEach(function (id) { var o = document.createElement("option"); o.textContent = c; $(id).appendChild(o); }); });
 
-  // ---- obras (cadastro oficial: obras.json gerado pela planilha) ----
+  // ---- obras (cadastro oficial: /api/obras enviado pela planilha; reserva: obras.json) ----
   HSObras.carregar().then(function (j) { OBRAS = j; infoObra(false); religarAuto(); });
   HSObras.ligar($("obra"));
   function obraAtual() { var v = $("obra").value.trim(); return OBRAS.filter(function (x) { return String(x.n) === v; })[0]; }

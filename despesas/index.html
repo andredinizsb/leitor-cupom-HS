@@ -475,7 +475,7 @@
     statusEl.innerHTML = msg ? ((cls === "err" ? ic("alert", 16) : cls === "ok" ? ic("check", 16) : "") + "<span>" + esc(msg) + "</span>") : "";
   }
   function esc(s) { return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-// Fase 4.3: cadastro oficial de obras (obras.json gerado pela planilha, aba CadObras) vira sugestão no Nº da obra
+// Fase 4.3: cadastro oficial de obras (/api/obras, enviado pela planilha da aba CadObras; reserva: obras.json) vira sugestão no Nº da obra
 // lista suspensa de obras (obras.js): toca e escolhe, ou digita obra nova
 function ligarObras(inp, desc) {
   if (!inp || !window.HSObras) return;

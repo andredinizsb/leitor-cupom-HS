@@ -236,7 +236,7 @@ video{width:100%;border-radius:10px;background:#000;max-height:46vh;object-fit:c
     var f = FROTA.filter(function (x) { return (x.placa && v.indexOf(String(x.placa).toUpperCase()) >= 0) || (x.frota && v.split(/\s+/)[0] === String(x.frota)); })[0];
     $("marca").value = f ? [f.marca, f.modelo].filter(Boolean).join(" ") : "";
   });
-  // Fase 4.3: obras do cadastro oficial (obras.json gerado pela planilha) como sugestão; ao escolher, acerta a empresa
+  // Fase 4.3: obras do cadastro oficial (/api/obras, enviado pela planilha; reserva: obras.json) como sugestão; ao escolher, acerta a empresa
   var OBRAS = [];
   HSObras.carregar().then(function (j) { OBRAS = j; });
   HSObras.ligar($("obra"));

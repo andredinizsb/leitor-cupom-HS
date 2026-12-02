@@ -115,7 +115,7 @@
       .then(function (r) { return r.json().catch(function () { return { ok: false, msg: "Erro " + r.status }; }); });
   }
   function opcoes(v) { return '<option value="">—</option>' + CLIMAS.map(function (c) { return '<option' + (c === v ? " selected" : "") + ">" + esc(c) + "</option>"; }).join(""); }
-  // listas para a edição: colaboradores e veículos (as mesmas do app de campo) e obras (obras.json da planilha)
+  // listas para a edição: colaboradores e veículos (as mesmas do app de campo) e obras (/api/obras da planilha; reserva: obras.json)
   var OPC = null, OBRAS = [];
   function listas() {
     if (OPC) return Promise.resolve(OPC);

@@ -1,11 +1,15 @@
-// HS Gestão · campo "Obra" com lista suspensa (cadastro oficial obras.json, gerado pela planilha) que também aceita digitar obra nova.
+// HS Gestão · campo "Obra" com lista suspensa (cadastro oficial da planilha, aba CadObras) que também aceita digitar obra nova.
+// 02/12: a lista vem do banco (/api/obras, enviada pela planilha no "Atualizar tudo"); se falhar, usa o arquivo /obras.json de reserva.
 // Uso: HSObras.ligar(input, function (obraOuNull) { ... })  ·  HSObras.carregar().then(function (lista) { ... })
 (function () {
   "use strict";
   var cache = null, temCss = false;
+  function pegar(url) {
+    return fetch(url, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (j) { if (!Array.isArray(j) || !j.length) throw new Error("vazia"); return j; });
+  }
   function carregar() {
-    if (!cache) cache = fetch("/obras.json", { cache: "no-cache" }).then(function (r) { return r.json(); })
-      .then(function (j) { return Array.isArray(j) ? j : []; }).catch(function () { return []; });
+    if (!cache) cache = pegar("/api/obras").catch(function () { return pegar("/obras.json"); }).catch(function () { return []; });
     return cache;
   }
   function norm(s) { return String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }

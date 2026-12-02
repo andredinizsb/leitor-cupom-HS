@@ -6,6 +6,7 @@
 import { resp, origemOk } from "../../../lib/aut.js";
 import { FORM_ID, lerFormulario, lerOpcoes } from "../../../lib/jotform.js";
 import { relatorioHtml } from "../../../lib/relatorio.js";
+import { obrasDoBanco, obrasDoArquivo } from "../../../lib/obras.js";
 
 const SEM_CHAVE = { ok: false, erro: "sem_chave", msg: "Falta a chave do Jotform (JOTFORM_API_KEY) no Cloudflare Pages." };
 const SEM_PERMISSAO = "A chave do Jotform é só de leitura. Crie uma chave com “Acesso total” no Jotform e troque a JOTFORM_API_KEY no Cloudflare.";
@@ -69,12 +70,10 @@ async function todas(env) {
   }
   return out;
 }
+// 02/12: cadastro de obras do banco (todas, inclusive fechadas, para as despesas antigas); sem banco, o /obras.json de reserva
 async function lerObras(env, request) {
-  try {
-    const u = new URL("/obras.json", request.url);
-    const r = env.ASSETS ? await env.ASSETS.fetch(new Request(u)) : await fetch(u);
-    const m = {}; (await r.json()).forEach(function (o) { m[String(o.n)] = o; }); return m;
-  } catch (e) { return {}; }
+  const L = (await obrasDoBanco(env, true)) || (await obrasDoArquivo(env, request));
+  const m = {}; L.forEach(function (o) { m[String(o.n)] = o; }); return m;
 }
 async function edicoes(env) {
   const m = {};
