@@ -164,23 +164,33 @@ export async function onRequestPost({ request, env, data }) {
   let colab = null;
   if (Array.isArray(c.colaboradores)) {
     colab = c.colaboradores.map(function (x) { return limpa(x, 120); }).filter(Boolean);
-    if (!mesmos(colab, antes.colaboradores)) {
-      // 02/12 (testado na API): caixas de seleção só gravam posição por posição, "submission[11_N]". [11][] / [11][N] / texto só
-      // trocam posições que já existem e nunca aumentam a lista; e não há como apagar uma posição — a que sobrar fica " " (em branco;
-      // o app e a planilha ignoram itens em branco).
-      novo.colaboradores = colab;
-      const a = bruto(s, "11"), qtdAntes = Array.isArray(a) ? a.length : (texto(a) ? 1 : 0);
-      for (let i = 0; i < Math.max(colab.length, qtdAntes); i++) pares.push(["submission[11_" + i + "]", i < colab.length ? colab[i] : " "]);
-    } else colab = null;
+    if (!mesmos(colab, antes.colaboradores)) novo.colaboradores = colab; // gravado à parte (ver tentativas abaixo)
+    else colab = null;
   }
-  if (!pares.length) return resp({ ok: true, sem_mudanca: true, despesa: antes });
+  if (!pares.length && !colab) return resp({ ok: true, sem_mudanca: true, despesa: antes });
   if (novo.tipo) {
     try { const op = lerOpcoes(await lerFormulario()); if (op.tipo.length && op.tipo.indexOf(novo.tipo) < 0) return resp({ ok: false, erro: "tipo", msg: "Tipo de despesa não existe no formulário." }, 400); } catch (e) {}
   }
-  try { await jf(env, "/submission/" + id, "POST", corpo(pares)); }
-  catch (e) { return resp({ ok: false, erro: e.message, msg: e.message === "sem_permissao" ? SEM_PERMISSAO : "O Jotform não aceitou a alteração. Tente de novo." }, e.message === "sem_permissao" ? 403 : 502); }
-  // confere o que ficou gravado
-  const depois = item(await jf(env, "/submission/" + id), obras, sem);
+  if (pares.length) {
+    try { await jf(env, "/submission/" + id, "POST", corpo(pares)); }
+    catch (e) { return resp({ ok: false, erro: e.message, msg: e.message === "sem_permissao" ? SEM_PERMISSAO : "O Jotform não aceitou a alteração. Tente de novo." }, e.message === "sem_permissao" ? 403 : 502); }
+  }
+  let depois = item(await jf(env, "/submission/" + id), obras, sem), formato = "";
+  // 02/12: colaboradores (caixas de seleção) — o Jotform não documenta o formato na edição; tenta um por um e confere o que ficou gravado
+  if (colab) {
+    const tentativas = [
+      ["array", colab.length ? colab.map(function (x) { return ["submission[11][]", x]; }) : [["submission[11]", ""]]],
+      ["indice", colab.length ? colab.map(function (x, i) { return ["submission[11][" + i + "]", x]; }) : [["submission[11]", ""]]],
+      ["linhas", [["submission[11]", colab.join("\n")]]],
+      ["json", [["submission[11]", JSON.stringify(colab)]]],
+      ["br", [["submission[11]", colab.join("<br>")]]]
+    ];
+    for (const t of tentativas) {
+      try { await jf(env, "/submission/" + id, "POST", corpo(t[1])); depois = item(await jf(env, "/submission/" + id), obras, sem); }
+      catch (e) { if (e.message === "sem_permissao") return resp({ ok: false, erro: e.message, msg: SEM_PERMISSAO }, 403); continue; }
+      if (mesmos(depois.colaboradores, colab)) { formato = t[0]; break; }
+    }
+  }
   const falhou = Object.keys(novo).filter(function (k) {
     if (k === "colaboradores") return !mesmos(depois.colaboradores, novo.colaboradores);
     if (k === "valor") return depois.valor !== numero(novo.valor);
@@ -195,6 +205,6 @@ export async function onRequestPost({ request, env, data }) {
     } catch (e) {}
   }
   depois.editado_por = quem; depois.editado_em = em;
-  return resp({ ok: !falhou.length, despesa: depois, alterados: Object.keys(novo), nao_gravou: falhou,
+  return resp({ ok: !falhou.length, despesa: depois, alterados: Object.keys(novo), nao_gravou: falhou, formato_colab: formato,
     msg: falhou.length ? "O Jotform não gravou: " + falhou.join(", ") + "." : "Despesa atualizada. A planilha pega a mudança no próximo “Atualizar tudo”." });
 }
