@@ -150,6 +150,19 @@ export async function onRequestPost({ request, env, data }) {
   let s;
   try { s = await jf(env, "/submission/" + id); } catch (e) { return resp({ ok: false, erro: "nao_encontrada", msg: "Despesa não encontrada no Jotform." }, 404); }
   if (String(s.form_id) !== FORM_ID) return resp({ ok: false, erro: "nao_encontrada" }, 404);
+  // TEMPORÁRIO (02/12): diagnóstico do campo colaboradores (qid 11) — mostra a resposta crua do Jotform. Remover depois.
+  if (d.diag) {
+    const out = { antes: s.answers && s.answers["11"], tentativas: [] };
+    for (const p of (Array.isArray(d.pares) ? d.pares : []).slice(0, 5)) {
+      const L = (Array.isArray(p) ? p : []).filter(function (x) { return Array.isArray(x) && /^submission\[11\]/.test(String(x[0])); }).map(function (x) { return [String(x[0]), String(x[1])]; });
+      if (!L.length) continue;
+      const r = await fetch(base(env) + "/submission/" + id, { method: "POST", headers: { APIKEY: env.JOTFORM_API_KEY, "Content-Type": "application/x-www-form-urlencoded; charset=utf-8" }, body: corpo(L) });
+      const txt = (await r.text()).slice(0, 600);
+      const s2 = await jf(env, "/submission/" + id);
+      out.tentativas.push({ enviado: corpo(L), status: r.status, resposta: txt, depois: s2.answers && s2.answers["11"] });
+    }
+    return resp(out);
+  }
   const antes = item(s, obras, sem), novo = {}, pares = [];
   // validação
   if (c.obra != null && !/^\d{1,6}$/.test(String(c.obra).trim())) return resp({ ok: false, erro: "obra", msg: "Nº da obra: só números." }, 400);
