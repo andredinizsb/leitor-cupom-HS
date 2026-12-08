@@ -549,7 +549,7 @@ function ligarObras(inp, desc) {
   }
   // Categorias dos tipos (planilha "Base de Dados FX - HS", aba DeParaDespesas, coluna D).
   // A lista de tipos vem do Jotform; aqui só se agrupa. Tipo novo sem categoria cai em "Outros".
-  var CAT_ORDEM = ["Combustíveis", "Alimentação", "Serviço", "Manutenção", "Material Aplicado", "Locação"];
+  var CAT_ORDEM = ["Combustíveis", "Alimentação", "Serviço", "Manutenção", "Material Aplicado", "Locação", "Hospedagem"];
   var CAT_TIPO = {
     "combustivel - gasolina": "Combustíveis", "combustivel - etanol": "Combustíveis", "combustivel - diesel s-10": "Combustíveis",
     "combustivel - diesel s-500": "Combustíveis", "arla": "Combustíveis",
@@ -559,7 +559,8 @@ function ligarObras(inp, desc) {
     "servico de conserto": "Serviço", "servicos administrativos": "Serviço", "exames ocupacionais": "Serviço",
     "m.o. ajudante (diaria)": "Serviço", "m.o. eletrico terceirizado": "Serviço", "lavagem de caminhao": "Serviço",
     "lavagem de carro": "Serviço", "farmacia": "Serviço",
-    "fluido de freio": "Manutenção", "material aplicado": "Material Aplicado", "locacao de equipamentos": "Locação"
+    "fluido de freio": "Manutenção", "material aplicado": "Material Aplicado", "locacao de equipamentos": "Locação",
+    "hospedagem": "Hospedagem"
   };
   function catTipo(t) { return CAT_TIPO[noAcc(String(t || "").replace(/\s+/g, " ").trim())] || "Outros"; }
   function optHtml(v, sel) { return '<option value="' + esc(v) + '"' + (v === sel ? " selected" : "") + '>' + esc(v.replace(/\s+/g," ").trim()) + '</option>'; }

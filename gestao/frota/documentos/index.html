@@ -76,8 +76,14 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:0 0 12px}
   var TIPOS_BASE = ["ANTT (RNTRC)", "CRLV / Licenciamento", "Seguro", "Aferição do tacógrafo (INMETRO)", "Laudo elétrico (NR-10)", "Laudo mecânico (NR-12) + ART", "Laudo linha de vida dos Muncks + ART", "Laudo cinta de içamento", "Autorização especial de trânsito (AET)"];
   var MAX_ARQ = 25 * 1048576;
 
+  // nome completo da frota ("011 FUB1B28 Saveiro", coluna I da BaseFrota) pelo número de 3 dígitos
+  var NOME = {};
+  function nomeFrota(d) { return NOME[String(d.frota || "")] || d.frota || "Equipamento"; }
   fetch("/api/opcoes").then(function (r) { return r.json(); }).then(function (j) {
-    $("placas").innerHTML = ((j && j.placa) || []).map(function (p) { return '<option value="' + esc(p) + '">'; }).join("");
+    var L = (j && j.placa) || [];
+    L.forEach(function (p) { var m = /^(\d{3})\b/.exec(String(p).trim()); if (m) NOME[m[1]] = String(p).replace(/\s+/g, " ").trim(); });
+    $("placas").innerHTML = L.map(function (p) { return '<option value="' + esc(p) + '">'; }).join("");
+    if (DOCS.length) desenhar();
   }).catch(function () {});
 
   function carregar() {
@@ -97,12 +103,13 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:0 0 12px}
     $("resumo").innerHTML = "<span><b>" + DOCS.length + "</b> documentos</span><span><b>" + cont["VENCIDO"] + "</b> vencidos</span><span><b>" + cont["VENCE EM 30 DIAS"] + "</b> vencem em 30 dias</span><span><b>" + cont["Em dia"] + "</b> em dia</span><span><b>" + cont["Sem data"] + "</b> sem data</span>" + (cont["Sem vencimento"] ? "<span><b>" + cont["Sem vencimento"] + "</b> sem vencimento</span>" : "");
     var L = DOCS.filter(function (d) { return !f || situacao(d) === f; })
       // veículo escolhido da lista ("064 BNK8D82 Munck") = todos os documentos daquela frota
-      .filter(function (d) { var fq = /^(\d{3})\b/.exec(q); return !q || (fq ? String(d.frota || "") === fq[1] : [d.frota, d.veiculo, d.documento, d.numero, d.responsavel, d.obs].join(" ").toLowerCase().indexOf(q) >= 0); })
+      .filter(function (d) { var fq = /^(\d{3})\b/.exec(q); return !q || (fq ? String(d.frota || "") === fq[1] : [nomeFrota(d), d.veiculo, d.documento, d.numero, d.responsavel, d.obs].join(" ").toLowerCase().indexOf(q) >= 0); })
       .sort(function (a, b) { return (ORDEM[situacao(a)] - ORDEM[situacao(b)]) || String(a.vencimento || "").localeCompare(String(b.vencimento || "")); });
     $("lista").innerHTML = L.length ? L.map(function (d) {
       var s = situacao(d), n = diasPara(d), cls = s === "VENCIDO" ? " pb" : s === "VENCE EM 30 DIAS" ? " at" : s === "Sem data" ? " cz" : "";
-      var h = '<div class="card"><div class="topo"><span class="num">' + esc(d.frota || "Equipamento") + '</span><span class="badge' + cls + '">' + esc(s) + '</span></div>';
-      h += '<div class="meta">' + esc(d.veiculo || "") + '</div><dl><dt>Documento</dt><dd>' + esc(d.documento) + '</dd>';
+      var nm = nomeFrota(d), vei = String(d.veiculo || "").replace(/\s+/g, " ").trim();
+      var h = '<div class="card"><div class="topo"><span class="num">' + esc(nm) + '</span><span class="badge' + cls + '">' + esc(s) + '</span></div>';
+      h += '<div class="meta">' + esc(vei && vei !== nm ? vei : "") + '</div><dl><dt>Documento</dt><dd>' + esc(d.documento) + '</dd>';
       if (d.numero) h += '<dt>Número</dt><dd>' + esc(d.numero) + '</dd>';
       if (d.emissao) h += '<dt>Emissão</dt><dd>' + esc(brd(d.emissao)) + '</dd>';
       h += '<dt>Vencimento</dt><dd>' + (d.sem_vencimento ? "Sem vencimento" : d.vencimento ? esc(brd(d.vencimento)) + (n != null ? ' (' + (n < 0 ? "venceu há " + (-n) + " dia(s)" : n === 0 ? "vence hoje" : "faltam " + n + " dia(s)") + ')' : "") : "—") + '</dd>';
