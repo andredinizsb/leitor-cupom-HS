@@ -39,6 +39,7 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:28px 0 12px}
 .linhas .item label{font-size:12px;font-weight:500;color:var(--text-muted);gap:4px}.form .linhas .item input{min-height:40px;padding:6px 10px}
 @media (max-width:640px){.linhas .item{grid-template-columns:1fr 1fr 1fr}.linhas .item .lDesc{grid-column:1/-1}.linhas .item .iDel{grid-column:1/-1}}
 .tot{display:flex;gap:8px 20px;flex-wrap:wrap;font-size:14px;padding:10px 12px;background:var(--surface-muted);border-radius:var(--r-md)}
+.ia-box{display:grid;gap:6px;justify-items:start}.ia-box .msg{margin:4px 0 0}
 .auto{margin-top:6px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);font-size:14px;color:var(--text)}.auto.vz{color:var(--text-muted)}
 </style>
 </head>
@@ -74,6 +75,9 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:28px 0 12px}
         <div class="larga"><b class="rot">Observação automática</b><div class="auto" id="resumoAuto"></div></div>
         <label class="larga">Complemento da observação (opcional)<textarea name="obs" placeholder="Algo a mais que a observação automática não disse"></textarea></label>
         <label class="larga">Foto ou PDF do documento (nota, orçamento ou O.S.)<input type="file" id="arq" accept="image/*,application/pdf"></label>
+        <div class="larga ia-box"><button class="btn ghost" type="button" id="iaFrotaBtn">✨ Preencher com o Claude</button>
+          <span class="dica">O Claude lê a foto ou o PDF da nota/O.S. e preenche o formulário para você conferir. Roda no computador do escritório (1 a 3 minutos). Nada é salvo sozinho.</span>
+          <div id="iaFrotaEst" style="width:100%"></div></div>
       </div>
       <div class="acoes"><button class="btn" type="submit" id="btnSalvar">Salvar lançamento</button><span class="arq" id="arqInfo"></span></div>
       <div id="avisoForm"></div>
@@ -106,7 +110,7 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:28px 0 12px}
   function api(url, corpo) {
     return fetch(url, corpo ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) } : {})
       .then(function (r) { return r.json().catch(function () { throw new Error("Resposta inválida do servidor (" + r.status + ")"); }); })
-      .then(function (j) { if (!j.ok) throw new Error(j.msg || j.erro || "erro"); if (j.quem) $("quem").textContent = j.quem; return j; });
+      .then(function (j) { if (!j.ok) { var e = new Error(j.msg || j.erro || "erro"); e.j = j; throw e; } if (j.quem) $("quem").textContent = j.quem; return j; });
   }
 
   // abas
@@ -231,12 +235,102 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:28px 0 12px}
     if (d.cnpj && !cnpjOk(d.cnpj)) { $("avisoForm").innerHTML = '<div class="msg">CNPJ do fornecedor inválido. Confira os 14 números ou deixe em branco.</div>'; return; }
     if (arquivo) d.arquivo = arquivo;
     $("btnSalvar").disabled = true;
-    api("/api/gestao/frota", d).then(function (j) {
-      $("avisoForm").innerHTML = '<div class="msg ok">Lançamento ' + esc(j.numero) + ' salvo' + (j.arquivo ? " com o documento anexado" : "") + '.</div>';
-      var manter = { data: fm.data.value }; fm.reset(); fm.data.value = manter.data; arquivo = null; $("arqInfo").textContent = ""; $("cnpjInfo").textContent = ""; limparLinhas(); atualizar(); buscar();
-    }).catch(function (e) { $("avisoForm").innerHTML = '<div class="msg">' + esc(e.message) + '</div>'; })
-      .then(function () { $("btnSalvar").disabled = false; });
+    // registro único: se já existe lançamento parecido (mesmo veículo, data ±3 dias, mesma NF ou mesmo valor), pergunta antes de gravar duas vezes
+    function gravar(dd) {
+      return api("/api/gestao/frota", dd).then(function (j) {
+        $("avisoForm").innerHTML = '<div class="msg ok">Lançamento ' + esc(j.numero) + ' salvo' + (j.arquivo ? " com o documento anexado" : "") + '.</div>';
+        var manter = { data: fm.data.value }; fm.reset(); fm.data.value = manter.data; arquivo = null; $("arqInfo").textContent = ""; $("cnpjInfo").textContent = ""; limparLinhas(); atualizar(); buscar(); iaFrotaLimpar();
+      }).catch(function (e) {
+        var g = e.j && e.j.erro === "gemeo" ? e.j.gemeos || [] : null;
+        if (g && g.length) {
+          var quais = g.map(function (x) { return x.numero + " (" + brd(x.data) + (x.nf ? ", NF " + x.nf : "") + (x.valor_total != null ? ", " + rs(x.valor_total) : "") + ")"; }).join("; ");
+          if (confirm("Já existe lançamento parecido: " + quais + ".\n\nSe for a MESMA manutenção, clique em Cancelar para não lançar duas vezes.\nSe for outra, clique em OK para salvar mesmo assim (os dois números ficam ligados).")) { dd.ligar_a = g[0].numero; return gravar(dd); }
+          $("avisoForm").innerHTML = '<div class="msg">Não salvei: já existe ' + esc(g.map(function (x) { return x.numero; }).join(", ")) + '.</div>'; return;
+        }
+        $("avisoForm").innerHTML = '<div class="msg">' + esc(e.message) + '</div>';
+      });
+    }
+    gravar(d).then(function () { $("btnSalvar").disabled = false; });
   });
+
+  // ---- ✨ Claude lê a nota / O.S. (fila: o computador do escritório responde; o resultado só preenche o formulário — você confere e salva) ----
+  var iaJob = null, iaT = null, iaRes = null, CH = "hs_ia_frota_job";
+  var ITENS_PADRAO = ["Troca de Óleo", "Inspeção mensal", "Revisão trimestral", "Revisão semestral", "Revisão anual", "Revisão de Freios", "Rodízio de Pneus", "Alinhamento/Balanc.", "Revisão da empilhadeira", "Manutenção em Tacógrafo"];
+  function iaEst(h) { $("iaFrotaEst").innerHTML = h || ""; }
+  function iaFrotaLimpar() { clearTimeout(iaT); iaJob = null; iaRes = null; try { sessionStorage.removeItem(CH); } catch (e) {} iaEst(""); }
+  function semSinal(rb) {
+    if (rb && rb.visto_em && Date.now() - Date.parse(rb.visto_em) <= 5 * 60000) return "";
+    return '<br><span class="dica">O computador do escritório está sem contato' + (rb && rb.visto_em ? " desde " + esc(brd(rb.visto_em)) : "") + ': a resposta chega quando ele ligar.</span>';
+  }
+  function iaAcompanhar() {
+    clearTimeout(iaT); if (!iaJob) return;
+    api("/api/gestao/ia-fila?id=" + iaJob).then(function (r) {
+      var j = r.job;
+      if (j.status === "pendente" || j.status === "processando") {
+        iaEst('<div class="msg info">' + (j.status === "pendente" ? "Na fila — o computador do escritório vai responder." : "O Claude está lendo o documento…") + ' (1 a 3 minutos) <button class="link" type="button" data-iaf="cancelar">Cancelar</button>' + semSinal(r.robo) + "</div>");
+        iaT = setTimeout(iaAcompanhar, 10000);
+      } else if (j.status === "feito") {
+        iaRes = j.resultado || {};
+        iaEst('<div class="msg ok">✨ O Claude terminou de ler' + (j.resumo ? ": " + esc(j.resumo) : ".") + ' <button class="btn pq" type="button" data-iaf="usar">Preencher o formulário</button></div>');
+      } else if (j.status === "erro") {
+        iaEst('<div class="msg">✨ O Claude não conseguiu ler: ' + esc(j.erro || "erro") + ' <button class="btn pq" type="button" data-iaf="repetir">Tentar de novo</button></div>');
+      } else iaFrotaLimpar();
+    }).catch(function (e) { iaEst('<div class="msg">' + esc(e.message) + "</div>"); try { sessionStorage.removeItem(CH); } catch (x) {} iaJob = null; });
+  }
+  function iaIniciar(b) {
+    if (!arquivo) { iaEst('<div class="msg">Escolha antes a foto ou o PDF da nota, orçamento ou O.S.</div>'); return; }
+    if (b) b.disabled = true; iaEst("");
+    var its = []; Array.prototype.forEach.call($("itens").options, function (o) { its.push(o.value); });
+    var vt = String($("veiculo").value || "").toUpperCase().split(/\s+/), fr = vt.filter(function (x) { return /^\d{3}$/.test(x); })[0] || "", pl = vt.filter(function (x) { return /^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(x); })[0] || "";
+    api("/api/gestao/ia-fila", { acao: "criar", receita: "ler_nota_os", entrada: { frota: fr, placa: pl, itens_plano: its.length ? its : ITENS_PADRAO, texto: "" }, arquivos: [arquivo] })
+      .then(function (j) { iaJob = j.id; try { sessionStorage.setItem(CH, String(j.id)); } catch (e) {} iaAcompanhar(); })
+      .catch(function (e) { iaEst('<div class="msg">' + esc(e.message) + "</div>"); })
+      .then(function () { if (b) b.disabled = false; });
+  }
+  // preenche o formulário com o que o Claude leu (nada é salvo até "Salvar lançamento")
+  function iaPreencher(r) {
+    var av = [], set = function (k, v) { var e = fm.elements.namedItem(k); if (e && v != null && v !== "") { e.value = v; e.dispatchEvent(new Event("input")); e.dispatchEvent(new Event("change")); } };
+    var dm = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(r.data || "").trim()), dt = dm ? dm[3] + "-" + ("0" + dm[2]).slice(-2) + "-" + ("0" + dm[1]).slice(-2) : String(r.data || "").trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dt)) set("data", dt); else av.push("data");
+    var fr = String(r.frota || "").trim(), pl = String(r.placa || "").toUpperCase().replace(/[^A-Z0-9]/g, ""), ops = $("veiculo").options ? Array.prototype.slice.call($("veiculo").options) : [];
+    var o = ops.filter(function (x) { return x.value && ((fr && x.text.split(/\s+/).indexOf(fr) >= 0) || (pl && x.text.toUpperCase().replace(/[^A-Z0-9 ]/g, "").indexOf(pl) >= 0)); })[0];
+    if (o) { $("veiculo").value = o.value; $("veiculo").dispatchEvent(new Event("change")); } else av.push("veículo" + (r.veiculo_texto || fr || pl ? " (" + (r.veiculo_texto || fr || pl) + ")" : ""));
+    set("km", String(r.km == null ? "" : r.km).replace(/\D/g, ""));
+    if (r.tipo === "Preventiva" || r.tipo === "Corretiva") set("tipo", r.tipo); else av.push("tipo");
+    var item = Array.isArray(r.itens_plano_atendidos) ? r.itens_plano_atendidos[0] : ""; if (item) set("item", item); else av.push("item do plano");
+    set("oficina", r.oficina);
+    var cn = String(r.cnpj || "").replace(/\D/g, ""); if (cn) { fm.cnpj.value = cn; fm.cnpj.dispatchEvent(new Event("input")); }
+    set("nf", r.nf);
+    function linhasDe(box, tipo, L) {
+      box.innerHTML = "";
+      (Array.isArray(L) ? L : []).slice(0, 40).forEach(function (l) {
+        var d = novaLinha(box, tipo), q = num(l.qtd), u = num(l.unitario), t = num(l.total);
+        d.querySelector(".iDesc").value = l.descricao || "";
+        if (q != null) d.querySelector(".iQtd").value = String(q).replace(".", ",");
+        if (u != null) { d.querySelector(".iUn").value = v2(u); d.querySelector(".iUn").dispatchEvent(new Event("input")); }
+        if (t != null) { var it = d.querySelector(".iTot"); it.value = v2(t); it.setAttribute("data-manual", "1"); }
+      });
+      if (!box.children.length) novaLinha(box, tipo);
+    }
+    // o Claude devolve peças {desc, qtd, valor = total da linha} e serviços {desc, valor}
+    var pecas = (Array.isArray(r.pecas) ? r.pecas : []).map(function (x) { var q = Number(x.qtd) > 0 ? Number(x.qtd) : null, v = Number(x.valor) || 0; return { descricao: x.desc, qtd: q, unitario: q && v ? Math.round(v / q * 100) / 100 : null, total: v || null }; });
+    var servs = (Array.isArray(r.servicos) ? r.servicos : []).map(function (x) { var v = Number(x.valor) || 0; return { descricao: x.desc, qtd: null, unitario: null, total: v || null }; });
+    linhasDe(bS, "serviço", servs); linhasDe(bM, "material", pecas);
+    if (!servs.length && !pecas.length) av.push("serviços e peças");
+    if (r.observacao) fm.obs.value = String(r.observacao).slice(0, 1500);
+    atualizar();
+    iaEst('<div class="msg ok">✨ Formulário preenchido pelo Claude' + (av.length ? ". Não consegui preencher: <b>" + esc(av.join(", ")) + "</b>" : "") + '. Confira tudo (valores, itens, veículo) e clique em “Salvar lançamento”.</div>');
+    fm.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  $("iaFrotaBtn").addEventListener("click", function () { iaIniciar(this); });
+  $("iaFrotaEst").addEventListener("click", function (ev) {
+    var a = ev.target.getAttribute && ev.target.getAttribute("data-iaf"); if (!a) return;
+    if (a === "usar") iaPreencher(iaRes || {});
+    else if (a === "cancelar") api("/api/gestao/ia-fila", { acao: "cancelar", id: iaJob }).then(iaFrotaLimpar).catch(function (e) { iaEst('<div class="msg">' + esc(e.message) + "</div>"); });
+    else if (a === "repetir") api("/api/gestao/ia-fila", { acao: "repetir", id: iaJob }).then(function (j) { iaJob = j.id; try { sessionStorage.setItem(CH, String(j.id)); } catch (e) {} iaAcompanhar(); }).catch(function (e) { iaEst('<div class="msg">' + esc(e.message) + "</div>"); });
+  });
+  try { iaJob = parseInt(sessionStorage.getItem(CH), 10) || null; } catch (e) { iaJob = null; }
+  if (iaJob) iaAcompanhar();
 
   // lista de manutenções
   $("de").value = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10); $("ate").value = hojeLocal();

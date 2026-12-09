@@ -8,7 +8,7 @@
 //     remover    {cot_id}
 //     escolher   {escolhas:[{item, cot_id, preco_negociado?, justificativa?}], excecao?}  regras: 2 cotações ou exceção; justificar se não for o menor custo
 import { resp, origemOk, semBanco, ERRO_BANCO, txt, num, agora, soDigitos } from "../../../lib/aut.js";
-import { garantir, evento, carregarReq, dia } from "../../../lib/compras.js";
+import { garantir, evento, carregarReq, dia, numeroCot } from "../../../lib/compras.js";
 
 async function cotacoes(db, numero) {
   const [c, i] = await db.batch([
@@ -70,6 +70,7 @@ export async function onRequestPost({ request, env, data }) {
     if (cnpj && await db.prepare("SELECT 1 FROM compras_cot WHERE numero = ?1 AND cnpj = ?2").bind(r.numero, cnpj).first()) return resp({ ok: false, erro: "repetido", msg: "Esse fornecedor já está na cotação." }, 409);
     ops.push(db.prepare("INSERT INTO compras_cot (numero, cnpj, fornecedor, contato, telefone, email, criado_por, criado_em) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)")
       .bind(r.numero, cnpj, nome, txt(d.contato, 80) || (f && f.contato), txt(d.telefone, 40) || (f && f.telefone), txt(d.email, 120) || (f && f.email), quem, agora()));
+    ops.push(numeroCot(db));   // COT-AAAA-#### (origem do app); a coluna origem já nasce 'app'
     if (r.status === "Nova") {
       ops.push(db.prepare("UPDATE compras_req SET status = 'Em cotação', comprador = coalesce(comprador, ?2), atualizado_em = ?3, atualizado_por = ?2 WHERE numero = ?1").bind(r.numero, quem, agora()));
       ops.push(evento(db, r.numero, quem, "Nova", "Em cotação", "cotação iniciada"));

@@ -33,7 +33,13 @@
 .comp tfoot td{background:var(--surface-muted);font-weight:600}
 .just{display:grid;gap:4px;margin-top:6px}.just input{min-height:36px;padding:4px 8px;font-size:14px}
 .fim{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:16px}.fim label{display:grid;gap:4px;font-size:14px;font-weight:500;flex:1 1 300px}.fim input{min-height:44px;padding:8px 12px}
-@media (max-width:640px){.resp{grid-template-columns:1fr}.cots{grid-template-columns:1fr}}
+.ia .linha{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}.ia label{display:grid;gap:4px;font-size:13px;font-weight:500}.ia :is(input,select){min-height:40px;padding:6px 10px;width:100%;font-size:15px}
+.ia>.acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}.ia .nota{margin:10px 0 0;font-size:13px;color:var(--text-muted)}
+.ia-job{margin-top:12px}.ia-job .m{margin-top:2px}.ia-job pre{white-space:pre-wrap;word-break:break-word;font:inherit;font-size:14px;background:var(--surface-muted);border:1px solid var(--border);border-radius:var(--r-md);padding:10px 12px;margin:10px 0}
+.ia-job select{min-height:36px;padding:4px 8px;max-width:260px;font-size:14px}.ia-job .tabela td,.ia-job .tabela th{vertical-align:top}.ia-job .sug{margin:10px 0 0}
+.ia-msg{margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:grid;gap:8px}.ia-msg input{min-height:40px;padding:6px 10px;width:100%;font-size:15px}
+.forn-ia{display:grid;gap:8px;margin-top:10px}.forn-ia .it{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md)}.forn-ia .it small{grid-column:1/-1;color:var(--text-muted);font-size:13px}
+@media (max-width:640px){.resp{grid-template-columns:1fr}.cots{grid-template-columns:1fr}.ia .linha{grid-template-columns:1fr}}
 </style>
 </head>
 <body data-mod="compras">
@@ -45,6 +51,32 @@
 
   <div class="passo"><span class="n">1</span><h2>Itens</h2><span class="m">Ligue cada item ao cadastro do FX para ver o histórico de preço e os fornecedores que já venderam.</span></div>
   <div class="wrap"><table class="tabela"><thead><tr><th>#</th><th>Item pedido</th><th class="q">Qtd</th><th>Cadastro do FX · último preço</th></tr></thead><tbody id="itens"></tbody></table></div>
+
+  <div class="passo"><span class="n">✨</span><h2>Ajuda do Claude</h2><span class="sp"></span><span id="iaRobo"></span></div>
+  <div class="card ia" id="iaPainel">
+    <div class="linha">
+      <label>Orçamento do fornecedor (foto ou PDF)<input type="file" id="iaArq" accept="image/*,application/pdf"></label>
+      <label>ou um anexo desta requisição<select id="iaAnexo"><option value="">— nenhum —</option></select></label>
+      <label>O que é o documento<select id="iaTipo"><option value="orcamento">Orçamento / cotação do fornecedor</option><option value="resposta">Resposta (WhatsApp, e-mail, print)</option></select></label>
+    </div>
+    <div class="linha">
+      <label class="larga">ou cole aqui o texto da resposta do fornecedor (WhatsApp / e-mail)<textarea id="iaTexto" rows="3" maxlength="15000" placeholder="Cole o texto aqui, se não tiver arquivo"></textarea></label>
+    </div>
+    <div class="linha">
+      <label>Cidade-base da busca (opcional)<input id="iaCidade" maxlength="60" placeholder="padrão do escritório"></label>
+      <label>Raio (km)<input id="iaRaio" inputmode="numeric" maxlength="4" placeholder="padrão"></label>
+      <label>Qual orçamento avaliar<select id="iaAvalDe"><option value="">— nenhum orçamento ainda —</option></select></label>
+      <label>Pesquisar preços na internet ao avaliar<select id="iaNet"><option value="1">Sim (mais lento, 1 a 3 min)</option><option value="0">Não — só o histórico da HS</option></select></label>
+    </div>
+    <div class="acoes">
+      <button class="btn" type="button" id="iaLer" data-ia="ler">✨ Ler orçamento</button>
+      <button class="btn ghost" type="button" id="iaAval" data-ia="avaliar">✨ Avaliar orçamento</button>
+      <button class="btn ghost" type="button" id="iaForn" data-ia="buscar">✨ Buscar fornecedores</button>
+      <span class="m" id="iaArqInfo"></span>
+    </div>
+    <p class="nota">O Claude roda no computador do escritório: o pedido entra na fila e a resposta aparece aqui em 1 a 3 minutos. Ele só lê e sugere — nada é gravado nem enviado sem o seu clique.</p>
+    <div id="iaMsg"></div><div id="iaJobs"></div>
+  </div>
 
   <div class="passo"><span class="n">2</span><h2>Fornecedores consultados</h2><span class="sp"></span><span class="m" id="regra"></span></div>
   <div class="sug" id="sug"></div>
@@ -72,7 +104,7 @@
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); }, I = window.HSIcone || function () { return ""; };
-  var N = new URLSearchParams(location.search).get("n") || "", D = null, esc_ = {}, abertaResp = null;
+  var N = new URLSearchParams(location.search).get("n") || "", D = null, esc_ = {}, abertaResp = null, PREF = null, abertaMsg = null;
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function rs(v) { return v == null || v === "" ? "—" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); }
   function br(d) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ""); return m ? m[3] + "/" + m[2] + "/" + m[1] : ""; }
@@ -87,7 +119,7 @@
       if (!j.ok) throw new Error(j.msg || j.erro || "erro");
       if (j.quem) $("quem").textContent = j.quem;
       D = j; esc_ = {}; D.requisicao.itens.forEach(function (x) { if (x.escolha_cot) esc_[x.item] = x.escolha_cot; });
-      desenhar(); pedidos();
+      desenhar(); pedidos(); iaCarregar();
     }).catch(function (e) { aviso(e.message); });
   }
   function custo(x) { return x && x.disponivel && x.preco != null ? Number(x.preco) + Number(x.impostos || 0) : null; }
@@ -115,7 +147,7 @@
     var resp = D.cotacoes.filter(function (c) { return c.respondida_em; }).length;
     $("regra").innerHTML = '<span class="badge ' + (resp >= 2 ? "s-ok" : "s-warn") + '">' + resp + " resposta(s) · a IT 1.6 pede no mínimo 2</span>";
     $("cots").innerHTML = D.cotacoes.length ? D.cotacoes.map(cartao).join("") : '<div class="vazio">Nenhum fornecedor na cotação ainda. Use as sugestões, a busca ou “Fornecedor novo”.</div>';
-    comparativo();
+    comparativo(); iaPainel();
   }
   function cartao(c) {
     var st = c.respondida_em ? '<span class="badge s-ok">Respondida</span>' : c.enviada_em ? '<span class="badge s-info">Enviada ' + br(c.enviada_em.slice(0, 10)) + "</span>" : '<span class="badge">A enviar</span>';
@@ -125,7 +157,9 @@
     h += '<div class="acoes">' + (c.telefone ? '<a class="btn ghost pq" target="_blank" rel="noopener" data-zap="' + c.id + '" href="' + zap(c) + '">WhatsApp</a>' : "") +
       (c.email ? '<a class="btn ghost pq" data-zap="' + c.id + '" href="mailto:' + esc(c.email) + "?subject=" + encodeURIComponent("Cotação HS Eletricidade · " + D.requisicao.numero) + "&body=" + encodeURIComponent(mensagem(c)) + '">E-mail</a>' : "") +
       '<button class="btn ghost pq" type="button" data-copiar="' + c.id + '">Copiar mensagem</button><button class="btn pq" type="button" data-resp="' + c.id + '">' + (c.respondida_em ? "Editar resposta" : "Lançar resposta") + "</button>" +
+      '<button class="btn ghost pq" type="button" data-ia="msgmenu" data-cot="' + c.id + '">✨ Mensagem</button>' +
       '<button class="btn ghost pq" type="button" data-rem="' + c.id + '" aria-label="Tirar da cotação">Tirar</button></div>';
+    if (abertaMsg === c.id) h += menuMsg(c);
     if (abertaResp === c.id) h += formResp(c);
     return h + "</div>";
   }
@@ -138,13 +172,17 @@
   function zap(c) { var t = String(c.telefone || "").replace(/\D/g, ""); if (t.length >= 10 && t.length <= 11) t = "55" + t; return "https://wa.me/" + t + "?text=" + encodeURIComponent(mensagem(c)); }
   function formResp(c) {
     var P = {}; c.itens.forEach(function (x) { P[x.item] = x; });
-    return '<form class="resp" data-form="' + c.id + '"><label>Prazo de entrega (dias)<input name="prazo" inputmode="numeric" value="' + esc(c.prazo_dias == null ? "" : c.prazo_dias) + '"></label>' +
-      '<label>Condição de pagamento<input name="pagto" value="' + esc(c.cond_pagto || "") + '" placeholder="28 dias, à vista…"></label>' +
-      '<label>Frete<select name="frete"><option value="">—</option><option' + (c.frete_tipo === "CIF" ? " selected" : "") + '>CIF</option><option' + (c.frete_tipo === "FOB" ? " selected" : "") + ">FOB</option></select></label>" +
-      '<label>Valor do frete FOB (R$)<input name="fretev" inputmode="decimal" value="' + esc(c.frete_valor == null ? "" : q(c.frete_valor)) + '"></label>' +
-      '<label>Validade da proposta<input type="date" name="val" value="' + esc(c.validade || "") + '"></label><label>Observação<input name="obs" value="' + esc(c.obs || "") + '"></label>' +
+    // PREF = o que o Claude leu do orçamento (✨): preenche o formulário, mas nada é gravado até o clique em "Salvar resposta"
+    var X = PREF && PREF.cotId === c.id ? PREF.d : null, pf = function (k, v) { return X && X[k] != null && X[k] !== "" ? X[k] : v; };
+    var frT = pf("frete", c.frete_tipo);
+    return '<form class="resp" data-form="' + c.id + '">' + (X ? '<div class="larga msg info" style="margin:0">✨ Preenchido pelo Claude a partir do orçamento lido. Confira tudo e clique em “Salvar resposta”.</div>' : "") +
+      '<label>Prazo de entrega (dias)<input name="prazo" inputmode="numeric" value="' + esc(pf("prazo", c.prazo_dias == null ? "" : c.prazo_dias)) + '"></label>' +
+      '<label>Condição de pagamento<input name="pagto" value="' + esc(pf("pagto", c.cond_pagto || "")) + '" placeholder="28 dias, à vista…"></label>' +
+      '<label>Frete<select name="frete"><option value="">—</option><option' + (frT === "CIF" ? " selected" : "") + '>CIF</option><option' + (frT === "FOB" ? " selected" : "") + ">FOB</option></select></label>" +
+      '<label>Valor do frete FOB (R$)<input name="fretev" inputmode="decimal" value="' + esc(X && X.fretev != null && X.fretev !== "" ? q(X.fretev) : (c.frete_valor == null ? "" : q(c.frete_valor))) + '"></label>' +
+      '<label>Validade da proposta<input type="date" name="val" value="' + esc(pf("val", c.validade || "")) + '"></label><label>Observação<input name="obs" value="' + esc(pf("obs", c.obs || "")) + '"></label>' +
       '<div class="larga"><table><thead><tr><th>Item</th><th>Preço unit. (R$)</th><th>Impostos não incl. (R$/un)</th><th>Tem?</th></tr></thead><tbody>' +
-      D.requisicao.itens.map(function (x) { var p = P[x.item] || {}; var tem = p.disponivel !== 0;
+      D.requisicao.itens.map(function (x) { var p = P[x.item] || {}, xi = X && X.itens && X.itens[x.item]; if (xi) p = { preco: xi.preco, impostos: xi.impostos != null ? xi.impostos : p.impostos, disponivel: 1 }; var tem = p.disponivel !== 0;
         return "<tr><td>" + x.item + ". " + esc(x.descricao) + '</td><td><input data-p="' + x.item + '" inputmode="decimal" value="' + esc(p.preco == null ? "" : q(p.preco)) + '"></td><td><input data-i="' + x.item + '" inputmode="decimal" value="' + esc(p.impostos == null ? "" : q(p.impostos)) + '"></td><td><input type="checkbox" data-d="' + x.item + '"' + (tem ? " checked" : "") + "></td></tr>"; }).join("") +
       '</tbody></table></div><div class="larga" style="display:flex;gap:8px;justify-content:flex-end"><button class="btn ghost" type="button" data-fechar="1">Cancelar</button><button class="btn" type="submit">Salvar resposta</button></div></form>';
   }
@@ -180,7 +218,7 @@
     else if (t.hasAttribute("data-copiar")) { var c = cot(t.getAttribute("data-copiar")); (navigator.clipboard ? navigator.clipboard.writeText(mensagem(c)) : Promise.reject()).then(function () { t.textContent = "Copiada"; marcarEnviada(c); }, function () { prompt("Copie a mensagem:", mensagem(c)); }); }
     else if (t.hasAttribute("data-zap")) marcarEnviada(cot(t.getAttribute("data-zap")));
     else if (t.hasAttribute("data-resp")) { abertaResp = +t.getAttribute("data-resp"); desenhar(); }
-    else if (t.hasAttribute("data-fechar")) { abertaResp = null; desenhar(); }
+    else if (t.hasAttribute("data-fechar")) { abertaResp = null; PREF = null; desenhar(); }
     else if (t.hasAttribute("data-rem")) { if (confirm("Tirar este fornecedor da cotação? A resposta dele, se houver, também sai.")) api({ acao: "remover", cot_id: +t.getAttribute("data-rem") }).then(carregar).catch(function (x) { aviso(x.message); }); }
     else if (t.hasAttribute("data-esc")) { var s = t.getAttribute("data-esc").split(":"); esc_[s[0]] = +s[1]; comparativo(); }
   });
@@ -212,7 +250,7 @@
     var f = e.target.closest("[data-form]"); if (!f) return; e.preventDefault();
     var it = D.requisicao.itens.map(function (x) { return { item: x.item, preco: f.querySelector('[data-p="' + x.item + '"]').value, impostos: f.querySelector('[data-i="' + x.item + '"]').value, disponivel: f.querySelector('[data-d="' + x.item + '"]').checked }; });
     api({ acao: "resposta", cot_id: +f.getAttribute("data-form"), prazo_dias: f.prazo.value, cond_pagto: f.pagto.value, frete_tipo: f.frete.value, frete_valor: f.fretev.value, validade: f.val.value || null, obs: f.obs.value, itens: it })
-      .then(function () { abertaResp = null; aviso("Resposta salva.", "ok"); return carregar(); }).catch(function (x) { aviso(x.message); });
+      .then(function () { abertaResp = null; PREF = null; aviso("Resposta salva.", "ok"); return carregar(); }).catch(function (x) { aviso(x.message); });
   });
   $("btnEsc").addEventListener("click", function () {
     var es = D.requisicao.itens.filter(function (x) { return esc_[x.item]; }).map(function (x) {
@@ -243,6 +281,274 @@
         $("msgPc").innerHTML = '<div class="msg ok">' + j.pedidos.length + " pedido(s) gerado(s): " + esc(j.pedidos.map(function (p) { return p.numero + " · " + p.fornecedor + " · " + rs(p.total); }).join(" | ")) + "</div>";
         return carregar();
       }).catch(function (e) { $("msgPc").innerHTML = '<div class="msg">' + esc(e.message) + "</div>"; }).then(function () { b.disabled = false; });
+  });
+  // ---- ✨ Claude: pedidos na fila (o Claude roda no computador do escritório; o resultado só preenche e sugere — nada é gravado ou enviado sem clique) ----
+  var JOBS = [], ROBO = null, tIa = null, arqIa = null, SIG = "";
+  var TIPOS_MSG = { pedir_cotacao: "Pedir cotação", contraproposta: "Contraproposta", cobranca: "Cobrar entrega" };
+  function hojeIso() { return new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
+  function hora(iso) { var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); }
+  function digs(s) { return String(s == null ? "" : s).replace(/\D/g, ""); }
+  function toks(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(function (w) { return w.length >= 2; }); }
+  function linkOk(s) { s = String(s || "").trim(); return /^https?:\/\//i.test(s) ? s : ""; }
+  function iaAviso(t, tipo) { $("iaMsg").innerHTML = t ? '<div class="msg ' + (tipo || "") + '">' + esc(t) + "</div>" : ""; }
+  function iaApi(corpo) {
+    return fetch("/api/gestao/ia-fila", corpo ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) } : undefined)
+      .then(function (r) { return r.json().catch(function () { throw new Error("Resposta inválida do servidor (" + r.status + ")"); }); })
+      .then(function (j) { if (!j.ok) { var e = new Error(j.msg || j.erro || "erro"); e.j = j; throw e; } return j; });
+  }
+  function iaRoboTxt() {
+    if (!ROBO || !ROBO.visto_em) return { t: "Computador do escritório: ainda sem sinal", cls: "s-warn" };
+    var min = Math.max(0, Math.round((Date.now() - Date.parse(ROBO.visto_em)) / 60000));
+    return min <= 5 ? { t: "Computador do escritório: online", cls: "s-ok" } : { t: "Computador do escritório sem contato há " + (min < 90 ? min + " min" : Math.round(min / 60) + " h") + " — a resposta chega quando ele ligar", cls: "s-warn" };
+  }
+  function iaCarregar() {
+    return fetch("/api/gestao/ia-fila?ref=" + encodeURIComponent(N)).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.ok) throw new Error(j.msg || j.erro || "erro");
+      var antes = {}; JOBS.forEach(function (x) { antes[x.id] = x.status; });
+      JOBS = j.jobs || []; ROBO = j.robo || null;
+      JOBS.forEach(function (x) {
+        if (antes[x.id] && antes[x.id] !== x.status && x.status === "feito") iaAviso("✨ O Claude terminou: " + x.titulo + ". Veja o resultado abaixo.", "ok");
+        else if (antes[x.id] && antes[x.id] !== x.status && x.status === "erro") iaAviso("✨ " + x.titulo + ": o Claude não conseguiu. " + (x.erro || ""), "err");
+      });
+      var rb = iaRoboTxt(); $("iaRobo").innerHTML = '<span class="badge ' + rb.cls + '">' + esc(rb.t) + "</span>";
+      var sig = JOBS.map(function (x) { return x.id + ":" + x.status + ":" + (x.feito_em || ""); }).join("|");
+      if (sig !== SIG) { SIG = sig; iaJobs(); }
+      clearTimeout(tIa);
+      if (JOBS.some(function (x) { return x.status === "pendente" || x.status === "processando"; })) tIa = setTimeout(function () { if (document.hidden) { tIa = setTimeout(iaCarregar, 10000); } else iaCarregar(); }, 10000);
+    }).catch(function (e) { $("iaJobs").innerHTML = '<div class="msg err">' + esc(e.message) + "</div>"; });
+  }
+  function iaPainel() {
+    var sel = $("iaAnexo"), v = sel.value, L = (D.requisicao.anexos || []).filter(function (a) { return a.tem && /^(image\/|application\/pdf)/.test(a.tipo || ""); });
+    sel.innerHTML = '<option value="">— nenhum —</option>' + L.map(function (a) { return '<option value="' + a.id + '">' + esc(a.nome || "anexo " + a.id) + "</option>"; }).join("");
+    sel.value = v; iaJobs();
+  }
+  function iaJobs() { $("iaJobs").innerHTML = JOBS.map(iaCartao).join(""); iaFontesSel(); }
+  function jobPor(id) { return JOBS.filter(function (x) { return x.id === +id; })[0]; }
+  function iaCartao(j) {
+    var E = j.entrada || {}, st = ({ pendente: ["na fila", "s-info"], processando: ["Claude trabalhando", "s-info"], feito: ["pronto", "s-ok"], erro: ["erro", "s-danger"], cancelado: ["cancelado", "s-neutral"] })[j.status] || [j.status, "s-neutral"];
+    var det = j.receita === "escrever_mensagem" ? " · " + esc(typeof E.fornecedor === "string" ? E.fornecedor : "") + " · " + esc(TIPOS_MSG[E.tipo] || "") : "";
+    var h = '<div class="card ia-job"><div class="topo"><b>✨ ' + esc(j.titulo) + det + '</b><span class="badge ' + st[1] + '">' + st[0] + "</span></div>";
+    h += '<div class="m">pedido por ' + esc(String(j.pedido_por || "").split("@")[0]) + " · " + esc(hora(j.criado_em)) + (j.status === "feito" && j.modelo ? " · " + esc(j.modelo) : "") + "</div>";
+    var bt = "";
+    if (j.status === "pendente") { h += '<div class="msg info">Na fila — o computador do escritório vai responder.</div>'; bt = '<button class="btn ghost pq" type="button" data-ia="cancelar" data-id="' + j.id + '">Cancelar</button>'; }
+    else if (j.status === "processando") { h += '<div class="msg info">O Claude está trabalhando nisso… (1 a 3 minutos)</div>'; bt = '<button class="btn ghost pq" type="button" data-ia="cancelar" data-id="' + j.id + '">Cancelar</button>'; }
+    else if (j.status === "erro" || j.status === "cancelado") {
+      if (j.status === "erro") h += '<div class="msg err">' + esc(j.erro || "O Claude não conseguiu fazer este pedido.") + "</div>";
+      bt = '<button class="btn pq" type="button" data-ia="repetir" data-id="' + j.id + '">Tentar de novo</button><button class="btn ghost pq" type="button" data-ia="dispensar" data-id="' + j.id + '">Tirar da lista</button>';
+    } else {
+      if (j.resumo) h += '<div class="m">' + esc(j.resumo) + "</div>";
+      var r = ({ ler_documento: iaLerR, avaliar_orcamento: iaAvalR, buscar_fornecedores: iaFornR, escrever_mensagem: iaMsgR }[j.receita] || function () { return ['<pre>' + esc(JSON.stringify(j.resultado, null, 2)) + "</pre>", ""]; })(j);
+      h += r[0]; bt = r[1] + '<button class="btn ghost pq" type="button" data-ia="dispensar" data-id="' + j.id + '">Tirar da lista</button>';
+    }
+    return h + '<div class="acoes">' + bt + "</div></div>";
+  }
+  // casa cada linha do orçamento lido com um item da requisição: 1º pelo código do FX (igual), 2º por palavras em comum; o comprador confere nos menus
+  function iaMapa(L) {
+    var R = D.requisicao.itens, usados = {}, out = [];
+    L.forEach(function (x, i) {
+      out[i] = null; if (!x.codigo_fx) return;
+      var y = R.filter(function (r) { return r.codigo_fx && String(r.codigo_fx) === String(x.codigo_fx) && !usados[r.item]; })[0];
+      if (y) { usados[y.item] = 1; out[i] = y.item; }
+    });
+    L.forEach(function (x, i) {
+      if (out[i]) return;
+      var a = toks((x.desc || x.descricao || "") + " " + (x.codigo_fx || "")), best = 0, bk = null;
+      R.forEach(function (y) { if (usados[y.item]) return; var b = toks(y.descricao + " " + (y.codigo_fx || "")), c = 0; a.forEach(function (w) { if (b.indexOf(w) >= 0) c++; }); var s = c / Math.max(1, Math.min(a.length, b.length)); if (s > best) { best = s; bk = y.item; } });
+      if (bk && best >= 0.5) { usados[bk] = 1; out[i] = bk; }
+    });
+    return out;
+  }
+  function iaLerR(j) {
+    var r = j.resultado || {}, f = r.fornecedor || {}, L = Array.isArray(r.itens) ? r.itens : [], mapa = iaMapa(L);
+    var h = '<div class="m" style="margin:8px 0">' + esc([f.nome, f.cnpj && "CNPJ " + f.cnpj, f.telefone, f.contato, r.numero_orcamento && "orçamento " + r.numero_orcamento, r.cond_pagto, r.frete && "frete " + r.frete + (r.valor_frete ? " " + rs(r.valor_frete) : ""), r.prazo_entrega && "prazo " + r.prazo_entrega, r.validade && "validade " + r.validade].filter(Boolean).join(" · ")) + "</div>";
+    if (r.observacoes) h += '<div class="m">' + esc(r.observacoes) + "</div>";
+    if (!L.length) return [h + '<div class="msg warn">O Claude não encontrou itens no documento.</div>', ""];
+    var ops = '<option value="">— não usar —</option>' + D.requisicao.itens.map(function (y) { return '<option value="' + y.item + '">' + y.item + ". " + esc(String(y.descricao).slice(0, 40)) + "</option>"; }).join("");
+    var SIT = { VERDE: ["no cadastro", "s-ok"], AMARELO: ["confira", "s-warn"], NOVO: ["material novo", "s-info"] };
+    h += '<div class="wrap"><table class="tabela"><thead><tr><th>Item lido no orçamento</th><th class="q">Qtd</th><th class="q">Preço unit.</th><th class="q">Impostos fora</th><th>Item da requisição</th></tr></thead><tbody>' + L.map(function (x, i) {
+      var s = SIT[x.situacao];
+      return "<tr><td>" + esc(x.desc || x.descricao || "") + (x.cod_fornecedor ? ' <span class="m">cód. ' + esc(x.cod_fornecedor) + "</span>" : "") +
+        (x.codigo_fx ? '<div class="m"><span class="fx">FX ' + esc(x.codigo_fx) + "</span> " + esc(x.desc_fx || "") + (s ? ' <span class="badge ' + s[1] + '">' + s[0] + "</span>" : "") + "</div>" : (s ? '<div><span class="badge ' + s[1] + '">' + s[0] + "</span></div>" : "")) +
+        '</td><td class="q">' + esc(q(x.qtd)) + " " + esc(x.unid || "") + '</td><td class="q">' + (x.vu ? rs(x.vu) : '<span class="m">sem preço</span>') + '</td><td class="q">' + (x.impostos_fora ? rs(x.impostos_fora) : "") +
+        '</td><td><select data-iamap="' + j.id + ":" + i + '">' + ops.replace('value="' + (mapa[i] || "-") + '"', 'value="' + (mapa[i] || "-") + '" selected') + "</select></td></tr>";
+    }).join("") + "</tbody></table></div>";
+    return [h, '<button class="btn pq" type="button" data-ia="usarler" data-id="' + j.id + '">Usar: preencher a resposta de ' + esc(f.nome || "fornecedor") + "</button>"];
+  }
+  function iaAvalR(j) {
+    var r = j.resultado || {}, L = Array.isArray(r.itens) ? r.itens : [];
+    var h = (r.recomendacao ? '<div class="msg info">' + esc(r.recomendacao) + "</div>" : "");
+    if (L.length) h += '<div class="wrap"><table class="tabela"><thead><tr><th>Item</th><th class="q">Orçado</th><th>HS já pagou</th><th>Internet (com link)</th><th>Veredito</th></tr></thead><tbody>' + L.map(function (x) {
+      var ints = Array.isArray(x.precos_internet) ? x.precos_internet : [], v = ({ ok: ["preço bom", "s-ok"], renegociar: ["renegociar", "s-warn"], buscar_outros: ["buscar outros", "s-danger"] })[x.veredito];
+      var hs = x.hs_ultima_vu > 0 ? rs(x.hs_ultima_vu) + '<div class="m">' + esc([x.hs_ultima_forn, x.hs_ultima_data, x.hs_ultima_nf && "NF " + x.hs_ultima_nf, x.hs_menor_vu > 0 && x.hs_menor_vu !== x.hs_ultima_vu && "menor " + rs(x.hs_menor_vu)].filter(Boolean).join(" · ")) + "</div>" : '<span class="m">sem histórico</span>';
+      var net = ints.length ? ints.slice(0, 4).map(function (i) { var u = linkOk(i.link); return (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(i.loja || "loja") + "</a>" : esc(i.loja || "")) + " " + rs(i.preco); }).join("<br>") : '<span class="m">' + esc(x.faixa_internet || "não encontrado") + "</span>";
+      return "<tr><td>" + esc((x.n != null ? x.n + ". " : "") + (x.desc || "")) + (x.motivo ? '<div class="m">' + esc(x.motivo) + "</div>" : "") + '</td><td class="q">' + rs(x.orcado) + "</td><td>" + hs + "</td><td>" + net + "</td><td>" +
+        (v ? '<span class="badge ' + v[1] + '">' + v[0] + "</span>" : "") + (x.preco_alvo > 0 ? '<div class="m">alvo ' + rs(x.preco_alvo) + "</div>" : "") + "</td></tr>";
+    }).join("") + "</tbody></table></div>";
+    if (r.contraproposta) h += '<div class="m" style="margin-top:10px">Sugestão de contraproposta (você revisa e envia)</div><pre>' + esc(r.contraproposta) + "</pre>";
+    return [h, r.contraproposta ? '<button class="btn ghost pq" type="button" data-ia="copiar" data-id="' + j.id + '" data-campo="contraproposta">Copiar contraproposta</button>' : ""];
+  }
+  function nomeN(s) { return toks(s).join(" "); }
+  function fornNaCot(f) { var c14 = digs(f.cnpj).length === 14 ? digs(f.cnpj) : ""; return D.cotacoes.some(function (c) { return (c14 && digs(c.cnpj) === c14) || (nomeN(c.fornecedor) && nomeN(c.fornecedor) === nomeN(f.nome)); }); }
+  function iaFornR(j) {
+    var r = j.resultado || {}, L = Array.isArray(r.fornecedores) ? r.fornecedores : [], h = r.regiao ? '<div class="m">Região pesquisada: ' + esc(r.regiao) + (r.segmento ? " · " + esc(r.segmento) : "") + "</div>" : "";
+    (Array.isArray(r.avisos) ? r.avisos : []).forEach(function (a) { h += '<div class="msg warn">' + esc(a) + "</div>"; });
+    if (!L.length) return [h + '<div class="msg warn">O Claude não encontrou fornecedores com contato confiável.</div>', ""];
+    return [h + '<div class="forn-ia">' + L.map(function (f, i) {
+      var ja = fornNaCot(f), tel = f.whatsapp || f.telefone, site = linkOk(f.site);
+      return '<div class="it"><div><b>' + esc(f.nome || "?") + "</b> " + (f.ja_hs ? '<span class="badge s-ok">já é fornecedor da HS</span>' : "") + '</div><button class="btn pq' + (ja ? " ghost" : "") + '" type="button" data-ia="addforn" data-id="' + j.id + '" data-n="' + i + '"' + (ja ? " disabled" : "") + ">" + (ja ? "Já está na cotação" : "+ Adicionar à cotação") + "</button>" +
+        "<small>" + esc([f.razao && f.razao !== f.nome && f.razao, f.cidade, f.cnpj && "CNPJ " + f.cnpj, tel, f.email, f.fonte && "fonte: " + f.fonte, f.observacao].filter(Boolean).join(" · ")) + (site ? ' · <a href="' + esc(site) + '" target="_blank" rel="noopener noreferrer">site</a>' : "") + "</small></div>";
+    }).join("") + "</div>", ""];
+  }
+  function zapTxt(c, texto) { var t = digs(c.telefone); if (t.length >= 10 && t.length <= 11) t = "55" + t; return "https://wa.me/" + t + "?text=" + encodeURIComponent(texto); }
+  function iaMsgR(j) {
+    var r = j.resultado || {}, E = j.entrada || {}, c = cot(E.cot_id), zap = String(r.whatsapp || ""), corpo = String(r.email_corpo || ""), ass = r.email_assunto || "Cotação HS Eletricidade · " + N;
+    if (!zap && !corpo) return ['<div class="msg warn">O Claude não devolveu o texto da mensagem.</div>', ""];
+    var marca = E.tipo === "pedir_cotacao" && c ? ' data-zap="' + c.id + '"' : "", b = "";   // abrir o WhatsApp / e-mail de um pedido de cotação marca "enviada"
+    if (c && c.telefone && zap) b += '<a class="btn pq" target="_blank" rel="noopener" href="' + zapTxt(c, zap) + '"' + marca + ">Abrir WhatsApp</a>";
+    if (c && c.email && corpo) b += '<a class="btn ghost pq" href="mailto:' + esc(c.email) + "?subject=" + encodeURIComponent(ass) + "&body=" + encodeURIComponent(corpo) + '"' + marca + ">Abrir e-mail</a>";
+    var h = '<div class="m" style="margin-top:8px">Nada foi enviado: confira o texto e use os botões para abrir o WhatsApp ou o e-mail.</div>';
+    if (zap) h += '<div class="m">WhatsApp</div><pre>' + esc(zap) + "</pre>";
+    if (corpo) h += '<div class="m">E-mail · ' + esc(ass) + "</div><pre>" + esc(corpo) + "</pre>";
+    return [h, b + (zap ? '<button class="btn ghost pq" type="button" data-ia="copiar" data-id="' + j.id + '" data-campo="whatsapp">Copiar WhatsApp</button>' : "") + (corpo ? '<button class="btn ghost pq" type="button" data-ia="copiar" data-id="' + j.id + '" data-campo="email_corpo">Copiar e-mail</button>' : "")];
+  }
+  function menuMsg(c) {
+    return '<div class="ia-msg"><div class="m">✨ Que mensagem o Claude escreve para ' + esc(c.fornecedor) + "?</div><div class=\"sug\" style=\"margin:0\">" +
+      Object.keys(TIPOS_MSG).map(function (k) { return '<button class="chip" type="button" data-ia="msg" data-cot="' + c.id + '" data-tipo="' + k + '">' + TIPOS_MSG[k] + "</button>"; }).join("") +
+      '</div><input data-iactx="' + c.id + '" maxlength="200" placeholder="Detalhe (opcional): ex.: pedir 5% de desconto à vista"></div>';
+  }
+  function itensReq() { return D.requisicao.itens.map(function (x) { return { n: x.item, codigo_fx: x.codigo_fx || "", desc: x.descricao, qtd: x.qtd, unid: x.unidade }; }); }
+  function iaCriar(btn, receita, entrada, extra) {
+    iaAviso(""); if (btn) btn.disabled = true;
+    return iaApi(Object.assign({ acao: "criar", receita: receita, ref: N, entrada: entrada }, extra || {}))
+      .then(function (j) { iaAviso("Pedido enviado. Na fila — o computador do escritório vai responder (1 a 3 minutos)." + (j.repetido ? " Já havia um igual na fila." : ""), "ok"); SIG = ""; return iaCarregar(); })
+      .catch(function (e) { iaAviso(e.message, "err"); })
+      .then(function () { if (btn) btn.disabled = false; });
+  }
+  // orçamentos que dá para avaliar: respostas já lançadas + orçamentos lidos pelo Claude (ainda não lançados)
+  function iaFontes() {
+    var F = [], R = D.requisicao.itens;
+    D.cotacoes.filter(function (c) { return c.respondida_em; }).forEach(function (c) {
+      var it = [];
+      R.forEach(function (x) { var p = c.itens.filter(function (y) { return y.item === x.item; })[0], v = p && p.disponivel ? custo(p) : null; if (v != null) it.push({ n: x.item, codigo_fx: x.codigo_fx || "", desc: x.descricao, qtd: x.qtd, unid: x.unidade, vu: v }); });
+      if (it.length) F.push({ k: "c" + c.id, rotulo: "Resposta lançada: " + c.fornecedor, fornecedor: { nome: c.fornecedor, cnpj: digs(c.cnpj) }, itens: it });
+    });
+    JOBS.filter(function (x) { return x.receita === "ler_documento" && x.status === "feito" && x.resultado; }).forEach(function (j) {
+      var r = j.resultado, L = Array.isArray(r.itens) ? r.itens : [], mapa = iaMapa(L), it = [];
+      L.forEach(function (l, i) { if (!(l.vu > 0)) return; var y = D.requisicao.itens.filter(function (z) { return z.item === mapa[i]; })[0]; it.push({ n: mapa[i] || 100 + i, codigo_fx: l.codigo_fx || (y && y.codigo_fx) || "", desc: l.desc, qtd: l.qtd, unid: l.unid || "", vu: Math.round((l.vu + (l.impostos_fora || 0)) * 100) / 100 }); });
+      if (it.length) F.push({ k: "j" + j.id, rotulo: "Orçamento lido: " + ((r.fornecedor && r.fornecedor.nome) || "fornecedor") + " (pedido nº " + j.id + ")", fornecedor: { nome: (r.fornecedor && r.fornecedor.nome) || "", cnpj: (r.fornecedor && r.fornecedor.cnpj) || "" }, itens: it });
+    });
+    return F;
+  }
+  function iaFontesSel() {
+    if (!D) return;
+    var sel = $("iaAvalDe"), v = sel.value, F = iaFontes();
+    sel.innerHTML = F.length ? F.map(function (f) { return '<option value="' + f.k + '">' + esc(f.rotulo) + "</option>"; }).join("") : '<option value="">— nenhum orçamento ainda —</option>';
+    if (v && F.some(function (f) { return f.k === v; })) sel.value = v;
+  }
+  function iaPedirAvaliar(btn) {
+    var F = iaFontes(), f = F.filter(function (x) { return x.k === $("iaAvalDe").value; })[0];
+    if (!f) { iaAviso("Não há orçamento para avaliar. Use “Ler orçamento” (e depois “Usar”) ou lance a resposta de um fornecedor.", "warn"); return; }
+    iaCriar(btn, "avaliar_orcamento", { numero: N, fornecedor: f.fornecedor, itens: f.itens, internet: $("iaNet").value !== "0" });
+  }
+  function iaRegiaoIa() {
+    var c = $("iaCidade").value.trim(), k = parseInt($("iaRaio").value, 10), o = {};
+    if (c) o.cidade_base = c; if (k > 0) o.raio_km = k;
+    return Object.keys(o).length ? o : null;
+  }
+  function iaPedirBuscar(btn) {
+    var e = { numero: N, itens: itensReq().map(function (x) { return { n: x.n, codigo_fx: x.codigo_fx, desc: x.desc }; }) }, reg = iaRegiaoIa();
+    if (reg) e.regiao = reg;
+    iaCriar(btn, "buscar_fornecedores", e);
+  }
+  function iaPedirMsg(btn, cotId, tipo) {
+    var c = cot(cotId), r = D.requisicao; if (!c) return;
+    var itens = r.itens.map(function (x) { var p = c.itens.filter(function (y) { return y.item === x.item; })[0], o = { desc: x.descricao, qtd: x.qtd, unid: x.unidade }; if (p && p.disponivel && p.preco != null) o.preco_atual = p.preco; return o; });
+    var extra = ((document.querySelector('[data-iactx="' + cotId + '"]') || {}).value || "").trim();
+    var ctx = ["Requisição " + N, r.data_necessaria ? "precisamos até " + br(r.data_necessaria) : "", r.local_entrega ? "entrega em: " + r.local_entrega : "", tipo !== "pedir_cotacao" && c.cond_pagto ? "condição de pagamento da proposta: " + c.cond_pagto : "", tipo !== "pedir_cotacao" && c.prazo_dias != null && c.prazo_dias !== "" ? "prazo de entrega informado: " + c.prazo_dias + " dias" : "", extra].filter(Boolean).join(". ");
+    iaCriar(btn, "escrever_mensagem", { numero: N, cot_id: c.id, tipo: tipo, fornecedor: c.fornecedor, contato: c.contato || "", itens: itens, contexto: ctx, assinatura: (($("quem").textContent || "").split("@")[0] || "") + " · Suprimentos HS Eletricidade" }).then(function () { abertaMsg = null; desenhar(); });
+  }
+  // "5 dias úteis" -> 5 · "imediato" -> 0 · "26/11/2026" -> dias até lá
+  function prazoDias(s) {
+    s = String(s || "").toLowerCase(); if (!s) return "";
+    if (/imediat|pronta/.test(s)) return 0;
+    var m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s);
+    if (m) { var h = hojeIso().split("-"), d = Math.round((Date.UTC(+m[3], +m[2] - 1, +m[1]) - Date.UTC(+h[0], +h[1] - 1, +h[2])) / 864e5); return d >= 0 ? d : ""; }
+    m = /(\d+)/.exec(s); return m ? +m[1] : "";
+  }
+  // "dd/mm/aaaa" -> aaaa-mm-dd · "5 dias" -> data do orçamento (ou hoje) + 5 dias
+  function validadeIso(s, base) {
+    s = String(s || "").toLowerCase(); if (!s) return "";
+    var m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s); if (m) return m[3] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[1]).slice(-2);
+    m = /(\d+)\s*dia/.exec(s); if (!m) return "";
+    var b = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(base || "")), t0 = b ? Date.UTC(+b[3], +b[2] - 1, +b[1]) : Date.parse(hojeIso() + "T00:00:00Z");
+    return new Date(t0 + (+m[1]) * 864e5).toISOString().slice(0, 10);
+  }
+  function acharCot(f) { var c14 = digs(f.cnpj).length === 14 ? digs(f.cnpj) : ""; return D.cotacoes.filter(function (c) { return (c14 && digs(c.cnpj) === c14) || (nomeN(c.fornecedor) && nomeN(c.fornecedor) === nomeN(f.nome)); })[0]; }
+  function abrirForm(id, dados) { PREF = { cotId: id, d: dados }; abertaResp = id; desenhar(); var f = document.querySelector('[data-form="' + id + '"]'); if (f) f.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  function iaUsarLer(j) {
+    var r = j.resultado || {}, f = r.fornecedor || {}, L = Array.isArray(r.itens) ? r.itens : [], itens = {}, n = 0;
+    document.querySelectorAll('[data-iamap^="' + j.id + ':"]').forEach(function (s) {
+      var i = +s.getAttribute("data-iamap").split(":")[1], k = parseInt(s.value, 10), x = L[i];
+      if (k && x && x.vu > 0 && !itens[k]) { itens[k] = { preco: x.vu, impostos: x.impostos_fora > 0 ? x.impostos_fora : null }; n++; }
+    });
+    if (!n) { iaAviso("Escolha, nos menus, a qual item da requisição corresponde cada linha do orçamento (e que ela tenha preço).", "warn"); return; }
+    if (!f.nome) { iaAviso("O Claude não identificou o fornecedor. Use “+ Fornecedor novo”, depois “Lançar resposta”, e digite os preços.", "warn"); return; }
+    var dados = { prazo: prazoDias(r.prazo_entrega), pagto: r.cond_pagto || "", frete: r.frete === "CIF" || r.frete === "FOB" ? r.frete : "", fretev: r.valor_frete > 0 ? r.valor_frete : "", val: validadeIso(r.validade, r.data),
+      obs: [r.observacoes, r.numero_orcamento ? "orçamento " + r.numero_orcamento : ""].filter(Boolean).join(" · ").slice(0, 300), itens: itens };
+    var c = acharCot(f);
+    if (c) { abrirForm(c.id, dados); return; }
+    var c14 = digs(f.cnpj).length === 14 ? digs(f.cnpj) : undefined;
+    api({ acao: "fornecedor", cnpj: c14, fornecedor: f.nome, contato: f.contato, telefone: f.telefone, email: f.email }).then(carregar).then(function () { var c2 = acharCot(f); if (c2) abrirForm(c2.id, dados); else aviso("Fornecedor acrescentado, mas não achei a cotação dele na lista."); }).catch(function (e) { iaAviso(e.message, "err"); });
+  }
+  function iaLerArquivo(file) {
+    if (/^image\//.test(file.type)) return new Promise(function (ok, falha) {
+      var u = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var M = 1800, k = Math.min(1, M / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+        var qq = 0.8, d = c.toDataURL("image/jpeg", qq); while (d.length > 900000 && qq > 0.35) { qq -= 0.1; d = c.toDataURL("image/jpeg", qq); }
+        ok(d);
+      };
+      img.onerror = function () { URL.revokeObjectURL(u); falha(new Error("Não consegui abrir a imagem.")); };
+      img.src = u;
+    });
+    return new Promise(function (ok, falha) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = function () { falha(new Error("Não consegui ler o arquivo.")); }; r.readAsDataURL(file); });
+  }
+  $("iaArq").addEventListener("change", function () {
+    var f = this.files && this.files[0], inp = this; arqIa = null; $("iaArqInfo").textContent = "";
+    if (!f) return;
+    if (!/^image\//.test(f.type) && f.type !== "application/pdf") { $("iaArqInfo").textContent = "Use foto ou PDF."; inp.value = ""; return; }
+    $("iaArqInfo").textContent = "Preparando…";
+    iaLerArquivo(f).then(function (d) {
+      if (d.length > 1400000) { $("iaArqInfo").textContent = "Arquivo grande demais (máx. ~1 MB). Mande uma foto ou um PDF menor."; inp.value = ""; return; }
+      arqIa = { nome: f.name, dados: d }; $("iaArqInfo").textContent = f.name + " · " + Math.round(d.length * 0.75 / 1024) + " KB";
+    }).catch(function (e) { $("iaArqInfo").textContent = e.message; });
+  });
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-ia]"); if (!t || t.disabled) return;
+    var a = t.getAttribute("data-ia"), id = +t.getAttribute("data-id"), j = id ? jobPor(id) : null;
+    if (a === "ler") {
+      var anexo = $("iaAnexo").value, texto = $("iaTexto").value.trim();
+      if (!arqIa && !anexo && !texto) { iaAviso("Escolha o orçamento do fornecedor (foto ou PDF), um anexo desta requisição, ou cole o texto da resposta.", "warn"); return; }
+      var ent = { numero: N, tipo: $("iaTipo").value };
+      if (texto) ent.texto = texto;
+      iaCriar(t, "ler_documento", ent, arqIa ? { arquivos: [arqIa] } : anexo ? { anexos: [{ fonte: "compras_anexo", id: +anexo }] } : {});
+    }
+    else if (a === "avaliar") iaPedirAvaliar(t);
+    else if (a === "buscar") iaPedirBuscar(t);
+    else if (a === "msgmenu") { var cid = +t.getAttribute("data-cot"); abertaMsg = abertaMsg === cid ? null : cid; desenhar(); }
+    else if (a === "msg") iaPedirMsg(t, +t.getAttribute("data-cot"), t.getAttribute("data-tipo"));
+    else if (a === "usarler" && j) iaUsarLer(j);
+    else if (a === "addforn" && j) {
+      var f = (j.resultado.fornecedores || [])[+t.getAttribute("data-n")]; if (!f || !f.nome) return;
+      t.disabled = true; addForn({ cnpj: digs(f.cnpj).length === 14 ? digs(f.cnpj) : undefined, fornecedor: f.nome, contato: f.contato, telefone: f.whatsapp || f.telefone, email: f.email });
+    }
+    else if (a === "copiar" && j) { var tx = String((j.resultado || {})[t.getAttribute("data-campo")] || ""); (navigator.clipboard ? navigator.clipboard.writeText(tx) : Promise.reject()).then(function () { t.textContent = "Copiado"; }, function () { prompt("Copie o texto:", tx); }); }
+    else if (a === "cancelar" || a === "dispensar" || a === "repetir") {
+      t.disabled = true;
+      iaApi({ acao: a, id: id }).then(function () { SIG = ""; return iaCarregar(); }).catch(function (x) { iaAviso(x.message, "err"); t.disabled = false; });
+    }
   });
   if (!N) aviso("Abra a cotação pela lista de requisições."); else carregar();
 })();

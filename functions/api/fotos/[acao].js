@@ -39,6 +39,9 @@ export async function onRequest({ request, env, params }) {
   env = comR2Contado(env);
   const db = env.DB, u = new URL(request.url), q = u.searchParams, acao = String(params.acao || "");
   const tipo = (acao === "apagar" ? null : q.get("tipo")) || "rdo";
+  // reformulação 09/12: ?extra=1 em pedidos / cotacoes / requisicoes acrescenta colunas NO FIM da linha (sem ?extra, a linha é igual à de antes) para a planilha fazer upsert pelo número:
+  //   requisicoes +2 (Origem, Ligado a)  ·  pedidos +2 (Origem, Ligado a)  ·  cotacoes +3 (Nº da cotação, Origem, Ligado a). Origem = "App" | "Planilha".
+  const extra = q.get("extra") === "1", ORG = (o) => o === "planilha" ? "Planilha" : "App";
   //   POST catalogo {tipo: mat|forn|precos, linhas: [[...]]} -> HS Compras C2: catálogo do FX (até 400 linhas por chamada; grava só o que mudou)
   if (request.method === "POST" && acao === "catalogo") {
     let d;
@@ -80,7 +83,7 @@ export async function onRequest({ request, env, params }) {
         "", "", p.frete_tipo === "CIF" ? "Sim" : "", p.frete_tipo === "FOB" ? "Sim" : "", p.item, p.codigo_fx || "", p.descricao, p.qtd == null ? "" : p.qtd, p.unidade || "",
         p.preco == null ? "" : p.preco, p.total_item == null ? "" : p.total_item, p.destino === "Obra" ? (p.obra || "") : "", p.destino === "Frota" ? (p.frota || "") : "", p.destino === "Estoque" ? "ESTOQUE" : "",
         ["Pedido do app HS Compras", p.impostos ? "impostos não inclusos R$ " + p.impostos + "/un" : "", p.frete_tipo === "FOB" && p.frete_valor ? "frete FOB R$ " + p.frete_valor : "", p.motivo ? "motivo: " + p.motivo : "", p.obs || ""].filter(Boolean).join(" · "),
-        p.req, p.status, p.aprovador_nome || "", local(p.aprovado_em)];
+        p.req, p.status, p.aprovador_nome || "", local(p.aprovado_em)].concat(extra ? [ORG(p.origem), p.ligado_a || ""] : []);
     }));
   }
   //   GET  cotacoes -> HS Compras C2: 1 linha por fornecedor × item respondido (mesmas 23 colunas da aba BaseCotacoes)
@@ -96,7 +99,7 @@ export async function onRequest({ request, env, params }) {
         [r.disponivel ? "" : "não tem o item", r.obs_item, r.obs, esc && r.preco_negociado ? "negociado " + r.preco_negociado : "", esc && r.excecao ? "exceção: " + r.excecao : ""].filter(Boolean).join(" · "),
         r.cond_pagto || "", r.prazo_dias == null ? "" : r.prazo_dias + " dias", r.frete_tipo || "", r.destino === "Obra" ? "Obra " + (r.obra || "") : r.destino === "Frota" ? r.frota || "" : "Estoque",
         r.cnpj || "", r.nome_oficial || "", r.contato || "", r.numero, r.qtd == null ? "" : r.qtd, r.impostos == null ? "" : r.impostos, r.frete_tipo === "FOB" && r.frete_valor != null ? r.frete_valor : "",
-        r.validade || "", esc ? "Sim" : "", esc ? (r.justificativa || "") : ""];
+        r.validade || "", esc ? "Sim" : "", esc ? (r.justificativa || "") : ""].concat(extra ? [r.numero_cot || ("COT-" + String(r.criado_em || "").slice(0, 4) + "-" + String(r.id).padStart(4, "0")), ORG(r.origem), r.ligado_a || ""] : []);
     }));
   }
   //   GET  requisicoes -> HS Compras: 1 linha por item (mesmas colunas da tRequisicoes da planilha)
@@ -107,7 +110,16 @@ export async function onRequest({ request, env, params }) {
     return tsv((rs.results || []).map(function (r) {
       return [r.numero, local(r.criado_em), r.solicitante, r.empresa || "", r.obra || "", r.frota || "", r.prioridade || "", r.data_necessaria || "", "", r.justificativa || "",
         r.item, r.codigo_fx || "", r.descricao, r.qtd == null ? "" : r.qtd, r.unidade || "", r.pedido || "", r.status === "Cancelada" ? "Sim" : "",
-        "App: " + r.status + (r.orcamento ? " · orçamento/proposta " + r.orcamento : "") + (r.previsao ? " · previsão " + r.previsao : "") + (r.comprador ? " · " + String(r.comprador).split("@")[0] : "") + (r.obs_suprimentos ? " · " + r.obs_suprimentos : "") + (r.motivo ? " · motivo: " + r.motivo : "")];
+        "App: " + r.status + (r.orcamento ? " · orçamento/proposta " + r.orcamento : "") + (r.previsao ? " · previsão " + r.previsao : "") + (r.comprador ? " · " + String(r.comprador).split("@")[0] : "") + (r.obs_suprimentos ? " · " + r.obs_suprimentos : "") + (r.motivo ? " · motivo: " + r.motivo : "")].concat(extra ? [ORG(r.origem), r.ligado_a || ""] : []);
+    }));
+  }
+  //   GET  eventos[?desde=AAAA-MM-DD] -> aba Registro: numero (REQ), data/hora local "AAAA-MM-DD HH:MM:SS", por, de, para, obs, id (chave estável para não duplicar). Inclui os ✨ do Claude.
+  if (acao === "eventos") {
+    await garantirCompras(db);
+    const desde = /^\d{4}-\d{2}-\d{2}$/.test(q.get("desde") || "") ? q.get("desde") : "2000-01-01";
+    const rs = await db.prepare("SELECT id, numero, em, por, de, para, obs FROM compras_eventos WHERE em >= ?1 ORDER BY id LIMIT 20000").bind(desde).all();
+    return tsv((rs.results || []).map(function (e) {
+      return [e.numero, new Date(Date.parse(e.em) - 3 * 3600e3).toISOString().slice(0, 19).replace("T", " "), e.por || "", e.de || "", e.para || "", e.obs || "", e.id];
     }));
   }
   // tabela dos relatórios salvos no servidor (cria sozinha na 1ª vez; nas outras não faz nada)
