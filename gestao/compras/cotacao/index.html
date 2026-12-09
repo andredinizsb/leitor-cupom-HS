@@ -63,6 +63,10 @@
       <label class="larga">ou cole aqui o texto da resposta do fornecedor (WhatsApp / e-mail)<textarea id="iaTexto" rows="3" maxlength="15000" placeholder="Cole o texto aqui, se não tiver arquivo"></textarea></label>
     </div>
     <div class="linha">
+      <label>Tipo de compra (busca e avaliação)<select id="iaTipoCompra"><option value="obra">Material para obra (todo o estado de SP, com fabricantes)</option><option value="uso_consumo">Uso e consumo (até 200 km de Araçatuba)</option></select></label>
+      <label>Cidade da obra / entrega (opcional)<input id="iaObraCidade" maxlength="60" placeholder="ex.: Birigui SP"></label>
+    </div>
+    <div class="linha">
       <label>Cidade-base da busca (opcional)<input id="iaCidade" maxlength="60" placeholder="padrão do escritório"></label>
       <label>Raio (km)<input id="iaRaio" inputmode="numeric" maxlength="4" placeholder="padrão"></label>
       <label>Qual orçamento avaliar<select id="iaAvalDe"><option value="">— nenhum orçamento ainda —</option></select></label>
@@ -396,7 +400,8 @@
     return [h + '<div class="forn-ia">' + L.map(function (f, i) {
       var ja = fornNaCot(f), tel = f.whatsapp || f.telefone, site = linkOk(f.site);
       return '<div class="it"><div><b>' + esc(f.nome || "?") + "</b> " + (f.ja_hs ? '<span class="badge s-ok">já é fornecedor da HS</span>' : "") + '</div><button class="btn pq' + (ja ? " ghost" : "") + '" type="button" data-ia="addforn" data-id="' + j.id + '" data-n="' + i + '"' + (ja ? " disabled" : "") + ">" + (ja ? "Já está na cotação" : "+ Adicionar à cotação") + "</button>" +
-        "<small>" + esc([f.razao && f.razao !== f.nome && f.razao, f.cidade, f.cnpj && "CNPJ " + f.cnpj, tel, f.email, f.fonte && "fonte: " + f.fonte, f.observacao].filter(Boolean).join(" · ")) + (site ? ' · <a href="' + esc(site) + '" target="_blank" rel="noopener noreferrer">site</a>' : "") + "</small></div>";
+        "<small>" + esc([f.tipo, f.razao && f.razao !== f.nome && f.razao, f.cidade, f.distancia_km > 0 && "≈ " + Math.round(f.distancia_km) + " km da sede", f.distancia_obra_km > 0 && "≈ " + Math.round(f.distancia_obra_km) + " km da obra", f.cnpj && "CNPJ " + f.cnpj, tel, f.email, f.fonte && "fonte: " + f.fonte, f.observacao].filter(Boolean).join(" · ")) + (site ? ' · <a href="' + esc(site) + '" target="_blank" rel="noopener noreferrer">site</a>' : "") + "</small>" +
+        (f.retirada_estimada > 0 || f.frete_sugerido ? '<small>' + esc([f.retirada_estimada > 0 && "retirada pela HS (ida e volta) ≈ " + rs(f.retirada_estimada), f.frete_sugerido && "frete: " + f.frete_sugerido].filter(Boolean).join(" · ")) + " <i>(estimativas)</i></small>" : "") + "</div>";
     }).join("") + "</div>", ""];
   }
   function zapTxt(c, texto) { var t = digs(c.telefone); if (t.length >= 10 && t.length <= 11) t = "55" + t; return "https://wa.me/" + t + "?text=" + encodeURIComponent(texto); }
@@ -430,7 +435,7 @@
     D.cotacoes.filter(function (c) { return c.respondida_em; }).forEach(function (c) {
       var it = [];
       R.forEach(function (x) { var p = c.itens.filter(function (y) { return y.item === x.item; })[0], v = p && p.disponivel ? custo(p) : null; if (v != null) it.push({ n: x.item, codigo_fx: x.codigo_fx || "", desc: x.descricao, qtd: x.qtd, unid: x.unidade, vu: v }); });
-      if (it.length) F.push({ k: "c" + c.id, rotulo: "Resposta lançada: " + c.fornecedor, fornecedor: { nome: c.fornecedor, cnpj: digs(c.cnpj) }, itens: it });
+      if (it.length) F.push({ k: "c" + c.id, rotulo: "Resposta lançada: " + c.fornecedor, fornecedor: { nome: c.fornecedor, cnpj: digs(c.cnpj) }, frete: c.frete_tipo ? { tipo: c.frete_tipo, valor: c.frete_tipo === "FOB" && c.frete_valor != null ? Number(c.frete_valor) : 0 } : null, itens: it });
     });
     JOBS.filter(function (x) { return x.receita === "ler_documento" && x.status === "feito" && x.resultado; }).forEach(function (j) {
       var r = j.resultado, L = Array.isArray(r.itens) ? r.itens : [], mapa = iaMapa(L), it = [];
@@ -448,7 +453,10 @@
   function iaPedirAvaliar(btn) {
     var F = iaFontes(), f = F.filter(function (x) { return x.k === $("iaAvalDe").value; })[0];
     if (!f) { iaAviso("Não há orçamento para avaliar. Use “Ler orçamento” (e depois “Usar”) ou lance a resposta de um fornecedor.", "warn"); return; }
-    iaCriar(btn, "avaliar_orcamento", { numero: N, fornecedor: f.fornecedor, itens: f.itens, internet: $("iaNet").value !== "0" });
+    var e = { numero: N, fornecedor: f.fornecedor, itens: f.itens, internet: $("iaNet").value !== "0", tipo_compra: $("iaTipoCompra").value }, oc = $("iaObraCidade").value.trim();
+    if (oc) e.obra_cidade = oc;
+    if (f.frete) e.frete = f.frete;
+    iaCriar(btn, "avaliar_orcamento", e);
   }
   function iaRegiaoIa() {
     var c = $("iaCidade").value.trim(), k = parseInt($("iaRaio").value, 10), o = {};
@@ -456,7 +464,8 @@
     return Object.keys(o).length ? o : null;
   }
   function iaPedirBuscar(btn) {
-    var e = { numero: N, itens: itensReq().map(function (x) { return { n: x.n, codigo_fx: x.codigo_fx, desc: x.desc }; }) }, reg = iaRegiaoIa();
+    var e = { numero: N, tipo_compra: $("iaTipoCompra").value, itens: itensReq().map(function (x) { return { n: x.n, codigo_fx: x.codigo_fx, desc: x.desc }; }) }, reg = iaRegiaoIa(), oc = $("iaObraCidade").value.trim();
+    if (oc) e.obra_cidade = oc;
     if (reg) e.regiao = reg;
     iaCriar(btn, "buscar_fornecedores", e);
   }
