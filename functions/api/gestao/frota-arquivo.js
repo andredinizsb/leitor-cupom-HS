@@ -9,6 +9,7 @@ import { comR2Contado } from "../../../lib/fotos.js";
 import { gravarArquivoBytes, caminhoServidor, MAX_DOC_BYTES } from "../../../lib/frota.js";
 import { arquivosDoRef } from "../../../lib/frota.js";
 import { garantirFrota, stmtEvento, normFrota } from "../../../lib/frota-base.js";
+import { linkServidor } from "../../../lib/frota-pc.js";
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -23,9 +24,13 @@ export async function onRequestGet({ request, env }) {
   if (!f) return resp({ ok: false, erro: "nao_encontrado" }, 404);
   if (!f.dados && !f.r2_key) {
     const c = caminhoServidor(f) || String(f.arquivo || "HS GESTAO APP\\FROTA");
+    // Parte PC (§14.4): link curto (5 min) que abre o arquivo pelo computador do escritório, quando ele estiver ligado
+    const lk = caminhoServidor(f) ? await linkServidor(env, c).catch(function () { return null; }) : null;
     return new Response("<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width\"><body style=\"font:16px system-ui;margin:24px\"><h2>Arquivo guardado no servidor da empresa</h2>" +
       "<p>O arquivo fica só no servidor (não na nuvem). Abra pela rede da empresa:</p><p><b style=\"word-break:break-all\">" + esc(c) + "</b></p>" +
-      "<button onclick=\"navigator.clipboard.writeText(document.querySelector('b').textContent).then(function(){this.textContent='Copiado'}.bind(this))\" style=\"font:inherit;padding:8px 14px\">Copiar caminho</button>",
+      "<button onclick=\"navigator.clipboard.writeText(document.querySelector('b').textContent).then(function(){this.textContent='Copiado'}.bind(this))\" style=\"font:inherit;padding:8px 14px\">Copiar caminho</button>" +
+      (lk ? "<p style=\"margin-top:18px\"><a href=\"" + esc(lk) + "\" style=\"display:inline-block;padding:10px 16px;border-radius:8px;background:#0071A3;color:#fff;text-decoration:none;font-weight:600\">Abrir pelo computador do escritório</a></p>" +
+        "<p style=\"color:#5A6472;font-size:14px\">Funciona quando o computador do escritório estiver ligado. Se não abrir, use o caminho acima na rede da empresa.</p>" : ""),
       { status: 410, headers: { "Content-Type": "text/html; charset=utf-8" } });
   }
   const nome = String(f.nome || "arquivo").replace(/[^\w.\- ]/g, "_");

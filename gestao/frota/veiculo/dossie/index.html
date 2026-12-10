@@ -14,6 +14,7 @@
 <style>
 .ds-fr{width:100%;border:1px solid var(--border);border-radius:var(--r-md,10px);background:#E9EDF1;min-height:70vh;display:block}
 .ds-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+.ds-bar #btPac{margin-left:auto}.ds-pac .fr-note{margin:0 0 12px}
 </style>
 </head>
 <body data-mod="frota">
@@ -23,7 +24,9 @@
   <header class="hs-ph"><div class="tt"><div class="hs-crumbs"><a href="/gestao/painel/">Gestão</a> / <a href="/gestao/frota/painel/">Frota</a> / <a id="lkFicha" href="/gestao/frota/inventario/">Veículo</a> / Dossiê</div>
     <h1 id="tit">Dossiê para locação</h1><p>Documentos, laudos, segurança, plano e últimas manutenções do veículo, em A4 para mandar ao cliente.</p></div>
     <div class="acoes"><button class="btn" type="button" id="btImp" disabled></button></div></header>
-  <div class="ds-bar"><label class="fr-check"><input type="checkbox" id="cbVal"> Com valores das manutenções (só uso interno)</label></div>
+  <div class="ds-bar"><label class="fr-check"><input type="checkbox" id="cbVal"> Com valores das manutenções (só uso interno)</label>
+    <button class="btn ghost" type="button" id="btPac" hidden></button></div>
+  <div id="pacote" class="ds-pac" aria-live="polite"></div>
   <div id="aviso"></div>
   <iframe class="ds-fr" id="fr" title="Dossiê do veículo"></iframe>
 </main>
@@ -55,6 +58,46 @@
   });
   document.getElementById("cbVal").addEventListener("change", carregar);
   carregar();
+
+  /* ---- Pacote completo no servidor (§17 [F-11]): job dossie_frota na fila; o robô do PC gera o PDF, junta os documentos "obrigatório para locação" e salva no servidor ---- */
+  var bp = document.getElementById("btPac"), pc = document.getElementById("pacote"), REF = "DOSSIE:" + f, tempo = null, voltas = 0;
+  bp.innerHTML = I("file") + "Gerar pacote no servidor"; bp.hidden = false;
+  function semRobo(r) { return !r || !r.visto_em || Date.now() - Date.parse(r.visto_em) > 5 * 60000; }
+  function mostrar(j, robo) {
+    clearTimeout(tempo); tempo = null;
+    if (!j) { pc.innerHTML = ""; bp.disabled = false; return; }
+    var res = j.resultado || {}, h = "";
+    if (j.status === "feito") {
+      var falt = res.faltaram || [];
+      h = '<div class="fr-note">' + I("check") + "<div><b>Pacote pronto:</b> <span style=\"word-break:break-all\" id=\"pcCam\">" + H.esc(res.caminho || "") + "</span>" +
+        "<br><small>" + H.esc(H.dataHora(j.feito_em)) + (res.paginas ? " · " + res.paginas + " página(s)" : "") + ((res.juntados || []).length ? " · " + res.juntados.length + " documento(s) juntado(s)" : "") + "</small>" +
+        (falt.length ? "<br><small>Não entraram: " + H.esc(falt.map(function (x) { return x.documento + " (" + x.motivo + ")"; }).join("; ")) + "</small>" : "") +
+        ' <button class="btn ghost sm" type="button" id="pcCopia">Copiar caminho</button></div></div>';
+      bp.disabled = false;
+    } else if (j.status === "erro" || j.status === "cancelado") {
+      h = '<div class="fr-note d">' + I("alert") + "<div>O pacote não foi gerado" + (j.erro ? ": " + H.esc(j.erro) : ".") + " Clique em “Gerar pacote no servidor” para tentar de novo.</div></div>";
+      bp.disabled = false;
+    } else {
+      h = '<div class="fr-note w">' + I("clock") + "<div>" + (j.status === "processando" ? "<b>Gerando o pacote…</b> o computador do escritório está montando o PDF." :
+        "<b>Na fila.</b> O computador do escritório gera o pacote quando estiver ligado." + (semRobo(robo) ? " Ele está sem contato agora; o pedido fica guardado." : "")) +
+        " O dossiê por impressão (botão acima) funciona sempre.</div></div>";
+      bp.disabled = true;
+      if (voltas++ < 240) tempo = setTimeout(function () { acompanhar(j.id); }, 5000);
+    }
+    pc.innerHTML = h;
+    var cp = document.getElementById("pcCopia");
+    if (cp) cp.addEventListener("click", function () { navigator.clipboard.writeText(document.getElementById("pcCam").textContent).then(function () { cp.textContent = "Copiado"; }); });
+  }
+  function acompanhar(id) {
+    H.api("/api/gestao/ia-fila?id=" + id).then(function (r) { mostrar(r.job, r.robo); }).catch(function () { tempo = setTimeout(function () { acompanhar(id); }, 15000); });
+  }
+  H.api("/api/gestao/ia-fila?receita=dossie_frota&limite=1&dispensados=1&ref=" + encodeURIComponent(REF)).then(function (r) { if (r.jobs && r.jobs[0]) mostrar(r.jobs[0], r.robo); }).catch(function () {});
+  bp.addEventListener("click", function () {
+    bp.disabled = true; voltas = 0;
+    H.api("/api/gestao/ia-fila", { acao: "criar", receita: "dossie_frota", ref: REF, entrada: { frota: f, valores: document.getElementById("cbVal").checked } })
+      .then(function (r) { mostrar({ id: r.id, status: "pendente" }, { visto_em: new Date().toISOString() }); })
+      .catch(function (e) { bp.disabled = false; pc.innerHTML = H.erroHtml(e); });
+  });
 })();
 </script>
 </body>
