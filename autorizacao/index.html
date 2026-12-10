@@ -216,7 +216,21 @@ video{width:100%;border-radius:10px;background:#000;max-height:46vh;object-fit:c
     if (!j || !j.ok || !(j.colaboradores || []).length) throw new Error("sem_lista");
     preencherLista("colab", j.colaboradores, "Selecione o colaborador…", colabSalvo());
     if ((j.placa || []).length) preencherLista("veic", j.placa.map(function (p) { return String(p).replace(/\s+/g, " ").trim(); }), "Selecione o veículo…"); else virarTexto("veic", "Frota ou placa");
-  }).catch(function () { virarTexto("colab", "Seu nome"); virarTexto("veic", "Frota ou placa"); try { $("colab").value = colabSalvo(); } catch (e) {} });
+    veiculoDaUrl();
+  }).catch(function () { virarTexto("colab", "Seu nome"); virarTexto("veic", "Frota ou placa"); try { $("colab").value = colabSalvo(); } catch (e) {} veiculoDaUrl(); });
+  // Frota parte 6 (10/12): /autorizacao/?f=064 (botão "Abastecer" do app da frota) já abre como Abastecimento com o veículo escolhido
+  var FROTA_URL = (new URLSearchParams(location.search).get("f") || "").replace(/\D/g, "").slice(0, 3);
+  function veiculoDaUrl() {
+    if (!FROTA_URL) return;
+    $("tipo").value = "Abastecimento"; $("tipo").dispatchEvent(new Event("change"));
+    var s = $("veic");
+    if (s.tagName === "SELECT") {
+      var op = Array.prototype.filter.call(s.options, function (o) { return o.value && String(o.value).split(/\s+/)[0] === FROTA_URL; })[0] ||
+        Array.prototype.filter.call(s.options, function (o) { return o.value && (" " + String(o.value).replace(/\D+/g, " ") + " ").indexOf(" " + FROTA_URL + " ") >= 0; })[0];
+      if (op) s.value = op.value;
+    } else if (!s.value) s.value = FROTA_URL;
+    s.dispatchEvent(new Event("change", { bubbles: true }));
+  }
 
   document.querySelectorAll("[data-emp]").forEach(function (b) {
     b.addEventListener("click", function () { empresa = b.getAttribute("data-emp"); document.querySelectorAll("[data-emp]").forEach(function (x) { x.classList.toggle("on", x === b); }); });
@@ -282,7 +296,9 @@ video{width:100%;border-radius:10px;background:#000;max-height:46vh;object-fit:c
       msg("msgPedir", "");
       if (window.hsEnviado) hsEnviado({ app: "autorizacao", titulo: "Pedido enviado", numero: j.numero, sub: "Aguardando a aprovação do escritório. Quando for liberado, o canhoto aparece em Minhas.",
         linhas: [["Tipo", tipo], ["Empresa", empresa], ["Obra", corpo.obra], ["Colaborador", corpo.colaborador], ["Veículo", corpo.veiculo]],
-        botoes: [{ txt: "Acompanhar em Minhas", primario: true }, { txt: "Fazer outro pedido", fn: function () { aba("pedir"); } }] });
+        botoes: [{ txt: "Acompanhar em Minhas", primario: true }].concat(ab ? [{ txt: "Depois de abastecer: lançar o cupom no Despesas", fn: function () {
+          var fr = String(corpo.veiculo).split(/\s+/)[0].replace(/\D/g, ""); location.href = "/despesas/" + (fr ? "?f=" + encodeURIComponent(fr) : ""); } }] : [])
+          .concat([{ txt: "Fazer outro pedido", fn: function () { aba("pedir"); } }]) });
     }).catch(function () { $("btnEnviar").disabled = false; $("btnEnviar").textContent = "Enviar pedido"; msg("msgPedir", "Sem conexão. Tente de novo."); });
   });
 

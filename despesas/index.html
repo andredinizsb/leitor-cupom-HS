@@ -540,6 +540,14 @@ function ligarObras(inp, desc) {
     if (/refrigerante|coca|pepsi|guarana|suco|cerveja|agua|energetic|salgad|lanche|biscoit|chocolate|\bbala\b|doce|sorvete|amendoim|bebida/.test(d)) return find("mercado");
     return "";
   }
+  // Frota parte 6 (10/12): /despesas/?f=064 (vindo da autorização de abastecimento) já escolhe a frota
+  var FROTA_URL = (new URLSearchParams(location.search).get("f") || "").replace(/\D/g, "").slice(0, 3);
+  function placaDaFrota(f) {
+    if (!f || !OPT.placa.length) return "";
+    for (var i = 0; i < OPT.placa.length; i++) if (String(OPT.placa[i]).trim().split(/\s+/)[0] === f) return OPT.placa[i];
+    for (var k = 0; k < OPT.placa.length; k++) if ((" " + String(OPT.placa[k]).replace(/\D+/g, " ") + " ").indexOf(" " + f + " ") >= 0) return OPT.placa[k];
+    return "";
+  }
   function sugestaoPlaca(placa) {
     if (!placa || !OPT.placa.length) return "";
     var alvo = placa.replace(/[^a-z0-9]/gi, "").toLowerCase();
@@ -847,7 +855,7 @@ function ligarObras(inp, desc) {
     h += '<div class="card">';
     h += '<div class="overline seclbl" style="margin-top:0">Completar</div>';
     h += field("Descrição da obra", "fObraDesc", "", { ph: "Ex.: Nestlé Araras" });
-    h += field("Placa da frota", "fPlaca", nota ? sugestaoPlaca(nota.placa) : "", { type: "select", options: OPT.placa, auto: !!(nota && sugestaoPlaca(nota.placa)), wrapId: "placaWrap" });
+    h += field("Placa da frota", "fPlaca", nota && sugestaoPlaca(nota.placa) ? sugestaoPlaca(nota.placa) : placaDaFrota(FROTA_URL), { type: "select", options: OPT.placa, auto: !!(nota && sugestaoPlaca(nota.placa)), wrapId: "placaWrap" });
     // colaboradores
     h += '<div class="field"><label>Colaboradores envolvidos</label>';
     h += '<div class="colab-chips" id="colabChips"></div>';

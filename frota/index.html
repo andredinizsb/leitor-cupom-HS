@@ -128,7 +128,9 @@ body{margin:0}
       '<button class="fr-tile" type="button" id="chk"><span class="ic">' + I("clip") + "</span><b>Checklist</b></button>" +
       '<a class="fr-tile" href="' + base + 'doc"><span class="ic">' + I("up") + "</span><b>Anexar documento</b></a>" +
       '<a class="fr-tile" href="' + base + 'hist"><span class="ic">' + I("hist") + "</span><b>Histórico</b></a>" +
-      '<a class="fr-tile" href="' + base + 'consulta"><span class="ic">' + I("eye") + "</span><b>Preventiva e documentos</b></a></div></div>";
+      '<a class="fr-tile" href="' + base + 'consulta"><span class="ic">' + I("eye") + "</span><b>Preventiva e documentos</b></a>" +
+      // Frota parte 6: abastecer = autorização (km) + cupom no Despesas (litros e valor); nenhum formulário novo
+      '<a class="fr-tile" href="/autorizacao/?f=' + encodeURIComponent(v.frota) + '"><span class="ic">' + I("fuel") + "</span><b>Abastecer</b></a></div></div>";
     ligarGo();
     document.getElementById("chk").addEventListener("click", function () {
       // o checklist lembra o último veículo e condutor: já abre com este veículo escolhido

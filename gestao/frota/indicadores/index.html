@@ -27,6 +27,7 @@
 <body data-mod="frota">
 <script src="/ds/shell.js?v=1"></script>
 <script src="/ds/frota.js?v=1"></script>
+<script src="/ds/frota-extra.js?v=1"></script>
 <main class="fr-main">
   <header class="hs-ph"><div class="tt"><div class="hs-crumbs"><a href="/gestao/painel/">Gestão</a> / <a href="/gestao/frota/painel/">Frota</a> / Indicadores</div><h1>Indicadores</h1>
     <p id="sub">Manutenção da frota</p></div>
@@ -92,7 +93,10 @@
           (D.tempo_parado.length ? '<div class="fr-tw"><table class="fr-t"><thead><tr><th>OS</th><th>Veículo</th><th class="r">Dias</th></tr></thead><tbody>' + D.tempo_parado.slice(0, 10).map(function (o) {
             return '<tr><td><a href="/gestao/frota/os/?n=' + encodeURIComponent(o.numero) + '">' + esc(o.numero) + "</a></td><td>" + esc(o.frota + " · " + o.titulo) + '</td><td class="r fr-num">' + String(o.dias).replace(".", ",") + (o.em_aberto ? " " + H.badge("parado", "s-warn") : "") + "</td></tr>"; }).join("") + "</tbody></table></div>" : '<div class="fr-vazio">Nenhum veículo parado em OS no período.</div>') + "</div>" +
       "</div>" +
-      '<p class="fr-rodape" style="margin-top:12px">Custo de manutenção (planilha + app). Combustível e o total oficial ficam no Power BI.</p></div>';
+      '<div id="comb" style="margin-top:16px"></div>' +
+      '<p class="fr-rodape" style="margin-top:12px">Custo de manutenção (planilha + app) e, em quadro separado, combustível (cupons do Despesas). O total oficial fica no Power BI.</p></div>';
+    var fs = {}; D.disponibilidade.forEach(function (x) { fs[x.frota] = 1; });
+    if (H.quadroCombustivel) H.quadroCombustivel(document.getElementById("comb"), { de: D.de, ate: D.ate, frotas: D.veiculos < V.length ? fs : null });
     H.ligarFiltros(app, function (busca) { if (busca) return; carregar(); });
   }
   carregar();

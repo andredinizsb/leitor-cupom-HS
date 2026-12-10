@@ -15,6 +15,7 @@
 <body data-mod="frota">
 <script src="/ds/shell.js?v=1"></script>
 <script src="/ds/frota.js?v=1"></script>
+<script src="/ds/frota-extra.js?v=1"></script>
 <main class="fr-main">
   <header class="hs-ph"><div class="tt"><div class="hs-crumbs"><a href="/gestao/painel/">Gestão</a> / Frota</div><h1>Painel da frota</h1>
     <p id="sub">Carregando…</p></div>
@@ -115,9 +116,10 @@
           (topV.length ? topV.map(function (v) {
             return '<div class="fr-hbar"><a class="n" href="' + H.urlFicha(v.frota, "custos") + '" style="color:inherit;text-decoration:none">' + H.esc(v.frota + " · " + v.modelo) + '</a><span class="tr"><i style="width:' + (v.custo_periodo / mx * 100) + '%"></i></span><span class="v">' + H.brk(v.custo_periodo) + "</span></div>";
           }).join("") : '<div class="fr-vazio">Sem gasto realizado no período.</div>') +
-          '<p class="fr-rodape">Custo de manutenção (planilha + app). Combustível e o total oficial ficam no Power BI.</p></div>' +
-      "</div>" +
+          '<p class="fr-rodape">Custo de manutenção (planilha + app). Combustível no quadro abaixo; o total oficial fica no Power BI.</p></div>' +
+      "</div>" + '<div id="comb" style="margin-top:16px"></div>' +
       (R && R.sem_veiculo && (R.sem_veiculo.docs || R.sem_veiculo.pend) ? '<div class="fr-note w" style="margin-top:16px">' + H.I("alert") + "<div>Há " + (R.sem_veiculo.docs ? R.sem_veiculo.docs + " documento(s) " : "") + (R.sem_veiculo.docs && R.sem_veiculo.pend ? "e " : "") + (R.sem_veiculo.pend ? R.sem_veiculo.pend + " pendência(s) " : "") + "com frota que não está no cadastro (equipamento sem número?). Confira na planilha (aba BaseFrota).</div></div>" : "");
+    if (H.quadroCombustivel) H.quadroCombustivel(document.getElementById("comb"), { de: p.de, ate: p.ate, frotas: L.length < V.length ? set : null });
     H.ligarFiltros(app, function (f, k) { if (k === "periodo") carregar(); else { desenhar(); if (f) H.focarBusca(); } });
     if (foco) H.focarBusca();
   }

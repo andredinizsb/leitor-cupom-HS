@@ -93,6 +93,35 @@
     });
   };
 
+  /* ---------------- Quadro "Combustível no período" (Painel e Indicadores) ---------------- */
+  // el: onde desenhar; o: { de, ate, frotas: {"064":1,...} | null (frota toda) }. Uma leitura por período (cache); filtra as frotas na tela.
+  var CACHE_C = {};
+  H.quadroCombustivel = function (el, o) {
+    if (!el || !H.PRONTO.abast) return;
+    var k = o.de + "|" + o.ate;
+    el.innerHTML = '<div class="fr-card pad"><h3>' + I("fuel") + 'Combustível no período</h3><div class="hs-skel" style="height:90px"></div></div>';
+    (CACHE_C[k] = CACHE_C[k] || H.api("/api/gestao/frota-abast?sync=1&de=" + o.de + "&ate=" + o.ate)).then(function (j) {
+      var L = j.linhas.filter(function (l) { return l.alertas.indexOf("excluida") < 0 && (!o.frotas || !l.frota || o.frotas[l.frota]); });
+      var t = L.reduce(function (s, l) { s.v += Number(l.valor) || 0; s.l += Number(l.litros) || 0; return s; }, { v: 0, l: 0 });
+      var K = L.filter(function (l) { return l.kml != null; }), kml = K.length ? K.reduce(function (s, l) { return s + l.kml; }, 0) / K.length : null;
+      var fora = L.filter(function (l) { return l.alertas.indexOf("consumo_fora") >= 0 || l.alertas.indexOf("litros_acima_tanque") >= 0; });
+      var semF = L.filter(function (l) { return !l.frota; }).length;
+      var porV = {}; fora.forEach(function (l) { (porV[l.frota] = porV[l.frota] || []).push(l); });
+      el.innerHTML = '<div class="fr-card pad"><h3 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' + I("fuel") + 'Combustível no período<span style="flex:1"></span>' +
+          '<a class="xl" style="font-size:12px;font-weight:500" href="/api/gestao/frota-abast?de=' + o.de + "&ate=" + o.ate + '&formato=csv">' + I("dl") + "Excel</a></h3>" +
+        '<div class="fr-split"><div class="fr-card"><span>Gasto</span><b>' + H.brl(t.v) + '</b></div><div class="fr-card"><span>Litros</span><b>' + dec(t.l, 0) + " L</b></div>" +
+          '<div class="fr-card"><span>Consumo médio</span><b>' + (kml ? dec(kml, 2) + " km/L" : "—") + "</b></div></div>" +
+        '<h4 style="margin:4px 0 8px;font-size:14px">Consumo fora do padrão</h4>' +
+        (fora.length ? '<div class="fr-list">' + Object.keys(porV).slice(0, 6).map(function (f) {
+          var x = porV[f];
+          return '<a class="fr-li" href="' + H.urlFicha(f, "abast") + '"><span class="fr-dot warn"></span><div class="grow"><b>' + esc(f + (x[0].veiculo ? " · " + x[0].veiculo : "")) + "</b><span>" +
+            esc(x.map(function (l) { return H.data(l.data) + ": " + (l.alertas.indexOf("consumo_fora") >= 0 ? (l.kml != null ? dec(l.kml, 2) + " km/L" : "consumo") : dec(l.litros, 0) + " L, acima do tanque"); }).join(" · ")) + "</span></div></a>";
+        }).join("") + "</div>" : '<div class="fr-vazio">Nenhum abastecimento fora do padrão.</div>') +
+        (semF ? '<div class="fr-note w" style="margin-top:10px">' + I("alert") + "<div>" + semF + " despesa(s) de combustível <b>sem frota</b>: corrija na tela Despesas.</div></div>" : "") +
+        '<p class="fr-rodape">Cupons do app Despesas ligados à autorização de abastecimento' + (j.ultima_sync ? " · lido em " + esc(H.dataHora(j.ultima_sync)) : "") + ".</p></div>";
+    }).catch(function (e) { delete CACHE_C[k]; el.innerHTML = '<div class="fr-card pad"><h3>' + I("fuel") + "Combustível no período</h3>" + H.erroHtml(e) + "</div>"; });
+  };
+
   /* ---------------- Custos: combustível em linha separada ---------------- */
   window.FrotaCustosExtra = function (el, v) {
     if (!H.PRONTO.abast) return;
