@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Inventário da frota · Gestão HS</title>
+<link rel="icon" href="/icons/frota.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0E1217">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ds/hs.css?v=1">
+<link rel="stylesheet" href="/ds/frota.css?v=1">
+</head>
+<body data-mod="frota">
+<script src="/ds/shell.js?v=1"></script>
+<script src="/ds/frota.js?v=1"></script>
+<main class="fr-main">
+  <header class="hs-ph"><div class="tt"><div class="hs-crumbs"><a href="/gestao/painel/">Gestão</a> / <a href="/gestao/frota/painel/">Frota</a> / Inventário</div><h1>Inventário</h1>
+    <p id="sub">Carregando…</p></div>
+    <div class="acoes"><div class="fr-seg" role="group" aria-label="Modo de exibição"><button type="button" data-m="cards"></button><button type="button" data-m="tabela"></button></div>
+      <button class="btn ghost" type="button" id="btCsv"></button></div></header>
+  <div id="app"><div class="hs-skel" style="height:220px"></div></div>
+</main>
+<script>
+(function () {
+  "use strict";
+  var H = HSF, app = document.getElementById("app"), V = [], L = [];
+  var modo = "cards", ord = { k: "frota", d: 1 };
+  try { modo = localStorage.getItem("hsFrotaModo") || "cards"; } catch (e) {}
+  if (new URLSearchParams(location.search).get("ord") === "custo") { ord = { k: "custo_periodo", d: -1 }; }
+  var bts = document.querySelectorAll("[data-m]");
+  bts[0].innerHTML = H.I("grid") + "Cards"; bts[1].innerHTML = H.I("list") + "Tabela";
+  document.getElementById("btCsv").innerHTML = H.I("dl") + "Excel";
+  bts.forEach(function (b) { b.addEventListener("click", function () { modo = b.dataset.m; try { localStorage.setItem("hsFrotaModo", modo); } catch (e) {} desenhar(); }); });
+
+  var COLS = [["frota", "Frota"], ["placa", "Placa"], ["modelo", "Veículo"], ["categoria", "Categoria"], ["obra", "Obra"], ["responsavel", "Responsável"], ["km_atual", "Km / horas", "r"],
+    ["status", "Status"], ["saude", "Situação"], ["pend", "Pendências"], ["custo_periodo", "Gasto 12 meses", "r"]];
+  var PESO = { danger: 0, warn: 1, neutral: 2, ok: 3 };
+  function valor(v, k) { return k === "saude" ? PESO[v.saude] : k === "km_atual" ? (v.km_atual != null ? v.km_atual : v.horimetro_atual || 0) : k === "modelo" ? H.nome(v) : k === "pend" ? (v.motivos_saude || []).length : v[k] == null ? "" : v[k]; }
+  function ordenar(A) {
+    return A.slice().sort(function (a, b) { var x = valor(a, ord.k), y = valor(b, ord.k); return (x < y ? -1 : x > y ? 1 : 0) * ord.d || (a.frota < b.frota ? -1 : 1); });
+  }
+
+  function carregar() {
+    var p = H.periodo("12m");
+    Promise.all([H.api("/api/gestao/frota-veiculos?de=" + p.de + "&ate=" + p.ate), H.carregarObras()])
+      .then(function (r) { V = r[0].veiculos || []; desenhar(); })
+      .catch(function (e) { app.innerHTML = H.erroHtml(e); document.getElementById("sub").textContent = ""; });
+  }
+
+  function desenhar(foco) {
+    bts.forEach(function (b) { b.classList.toggle("on", b.dataset.m === modo); b.setAttribute("aria-pressed", b.dataset.m === modo ? "true" : "false"); });
+    L = ordenar(H.filtrar(V));
+    var F = H.F, ativos = [];
+    if (F.status) ativos.push(["status", "Status: " + H.ST[F.status][0]]);
+    if (F.prev) ativos.push(["prev", "Preventiva " + (F.prev === "vencida" ? "atrasada" : "próxima")]);
+    if (F.docs) ativos.push(["docs", "Documento vencido ou a vencer"]);
+    if (F.saude) ativos.push(["saude", "Situação: " + (H.SA[F.saude] || [F.saude])[0]]);
+    document.getElementById("sub").textContent = L.length + " de " + V.length + " veículos e equipamentos";
+    var corpo = modo === "cards"
+      ? '<div class="fr-vgrid">' + L.map(H.vcard).join("") + "</div>"
+      : '<div class="fr-tw"><table class="fr-t"><thead><tr>' + COLS.map(function (c) { return '<th data-ord="' + c[0] + '" class="' + (c[2] || "") + '" aria-sort="' + (ord.k === c[0] ? (ord.d > 0 ? "ascending" : "descending") : "none") + '">' + c[1] + (ord.k === c[0] ? (ord.d > 0 ? " ▲" : " ▼") : "") + "</th>"; }).join("") + "</tr></thead><tbody>" +
+        L.map(function (v) {
+          return '<tr class="lk" data-f="' + H.esc(v.frota) + '" tabindex="0"><td><b>' + H.esc(v.frota) + "</b></td><td>" + H.esc(v.placa || "—") + "</td><td>" + H.esc(H.nome(v) + (v.ano ? " · " + v.ano : "")) + "</td><td>" + H.esc(v.categoria || v.tipo || "—") + "</td><td>" + H.esc(v.obra || "—") + "</td><td>" + H.esc(v.responsavel || "—") +
+            '</td><td class="r fr-num">' + H.med(v) + "</td><td>" + H.stBadge(v) + "</td><td>" + H.saBadge(v) + '</td><td class="fr-muted fr-small quebra" title="' + H.esc((v.motivos_saude || []).map(function (m) { return H.curto(m.texto); }).join(" · ")) + '">' + H.esc((v.motivos_saude || []).map(function (m) { return H.curto(m.texto); }).join(" · ") || "—") + '</td><td class="r fr-num">' + (v.custo_periodo ? H.brl(v.custo_periodo) : "—") + "</td></tr>";
+        }).join("") + "</tbody></table></div>";
+    app.innerHTML = H.filtrosHtml(V, false) +
+      (ativos.length ? '<div class="fr-ativo">' + ativos.map(function (a) { return '<button type="button" class="chip on" data-limpa="' + a[0] + '">' + H.esc(a[1]) + " · limpar " + H.I("x") + "</button>"; }).join("") + "</div>" : "") +
+      (L.length ? corpo : '<div class="fr-card pad fr-muted">Nenhum veículo com esses filtros.</div>') +
+      '<p class="fr-rodape">Veículo novo entra pela planilha (aba BaseFrota, tabela tFrota) no “Atualizar tudo”. Status, obra, responsável e chassi se ajustam na ficha.</p>';
+    H.ligarFiltros(app, function (f) { desenhar(f); });
+    app.querySelectorAll("[data-limpa]").forEach(function (b) { b.addEventListener("click", function () { H.F[b.dataset.limpa] = ""; H.guardarFiltro(); history.replaceState(null, "", location.pathname); desenhar(); }); });
+    app.querySelectorAll("th[data-ord]").forEach(function (th) { th.addEventListener("click", function () { var k = th.dataset.ord; ord = { k: k, d: ord.k === k ? -ord.d : 1 }; desenhar(); }); });
+    app.querySelectorAll("tr[data-f]").forEach(function (tr) {
+      var ir = function () { location.href = H.urlFicha(tr.dataset.f); };
+      tr.addEventListener("click", ir); tr.addEventListener("keydown", function (e) { if (e.key === "Enter") ir(); });
+    });
+    if (foco) H.focarBusca();
+  }
+
+  document.getElementById("btCsv").addEventListener("click", function () {
+    H.csv("frota-inventario-" + H.hoje() + ".csv",
+      ["Frota", "Legado", "Placa", "Marca", "Modelo", "Ano", "Categoria", "Tipo", "Obra", "Responsável", "Km atual", "Horímetro", "Leitura em", "Status", "Motivo do status", "Situação", "Motivos", "Pendências abertas", "OS abertas", "Preventivas vencidas", "Preventivas próximas", "Docs vencidos", "Docs a vencer", "Gasto 12 meses (R$)"],
+      L.map(function (v) {
+        return [v.frota, v.legado || "", v.placa || "", v.marca || "", v.modelo || "", v.ano || "", v.categoria || "", v.tipo || "", v.obra || "", v.responsavel || "", v.km_atual == null ? "" : v.km_atual, H.numCsv(v.horimetro_atual), H.data(v.medicao_em),
+          (H.ST[v.status] || [v.status])[0], v.status_motivo || "", (H.SA[v.saude] || [v.saude])[0], (v.motivos_saude || []).map(function (m) { return H.curto(m.texto); }).join(" | "),
+          v.pend_abertas || 0, v.os_abertas || 0, v.prev ? v.prev.vencidas : 0, v.prev ? v.prev.proximas : 0, v.docs ? v.docs.vencidos : 0, v.docs ? v.docs.a_vencer : 0, H.numCsv(v.custo_periodo || 0)];
+      }));
+  });
+  carregar();
+})();
+</script>
+</body>
+</html>
