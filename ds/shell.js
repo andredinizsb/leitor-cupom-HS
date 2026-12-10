@@ -28,6 +28,7 @@
     pdf: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/>'
   };
   function icone(n) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[n] || "") + "</svg>"; }
+  P["frota-painel"] = P.painel; P["frota-inv"] = P.frota; P["frota-os"] = P.checklist; P["frota-ind"] = P.frota;
   window.HSIcone = icone;
 
   // tema: sistema (padrão) / claro / escuro — guardado neste aparelho
@@ -39,10 +40,18 @@
     ["Visão geral", [["painel", "Painel", "/gestao/painel/"]]],
     ["Compras", [["compras", "Requisições", "/gestao/compras/"], ["pedidos", "Pedidos de compra", "/gestao/compras/pedidos/"], ["autorizacoes", "Autorizações (canhotos)", "/gestao/"]]],
     ["Operação", [["rdo", "RDOs", "/gestao/rdo/"], ["checklist", "Checklists", "/gestao/checklist/"]]],
-    ["Frota", [["frota", "Manutenções e pendências", "/gestao/frota/"], ["documentos", "Documentos", "/gestao/frota/documentos/"]]],
+    // Frota (virada da parte 5, 10/12): Painel, Inventário, OS, Indicadores, Documentos, Lançamentos (lista antiga)
+    ["Frota", [["frota-painel", "Painel da frota", "/gestao/frota/painel/"], ["frota-inv", "Inventário", "/gestao/frota/inventario/"], ["frota-os", "Ordens de serviço", "/gestao/frota/os/"],
+      ["frota-ind", "Indicadores", "/gestao/frota/indicadores/"], ["documentos", "Documentos", "/gestao/frota/documentos/"], ["frota", "Lançamentos", "/gestao/frota/lancamentos/"]]],
     ["Financeiro", [["despesas", "Despesas", "/gestao/despesas/"], ["refeicoes", "Refeições por colaborador", "/gestao/despesas/refeicoes/"]]]
   ];
   var b = document.body, mod = b.getAttribute("data-mod") || "", nome = "Gestão";
+  // telas da frota: o item do menu sai do endereço (todas usam data-mod="frota"); a ficha e a nova manutenção ficam no Painel
+  if (mod === "frota") {
+    var pf = location.pathname;
+    mod = /^\/gestao\/frota\/inventario/.test(pf) ? "frota-inv" : /^\/gestao\/frota\/os/.test(pf) ? "frota-os" : /^\/gestao\/frota\/indicadores/.test(pf) ? "frota-ind" :
+      /^\/gestao\/frota\/lancamentos/.test(pf) ? "frota" : "frota-painel";
+  }
   b.classList.add("hs-app");
   var nav = MENU.map(function (g) {
     return '<div class="grp">' + g[0] + "</div>" + g[1].map(function (i) {
@@ -98,7 +107,7 @@
   contador("pedidos", "/api/gestao/compras-pedido", function (j) { return j && j.contagem && j.contagem["Aguardando aprovação"]; });
 
   // perfis de acesso (Gestão > Acessos): sem o perfil da tela, os botões de alterar somem e aparece o aviso de "só consulta"
-  var PERFIL = { compras: "compras", pedidos: "compras", autorizacoes: "compras", rdo: "obras", checklist: "obras", frota: "frota", documentos: "frota", despesas: "despesas", acessos: "admin" };
+  var PERFIL = { "frota-painel": "frota", "frota-inv": "frota", "frota-os": "frota", "frota-ind": "frota", compras: "compras", pedidos: "compras", autorizacoes: "compras", rdo: "obras", checklist: "obras", frota: "frota", documentos: "frota", despesas: "despesas", acessos: "admin" };
   var NOME_P = { compras: "Compras", obras: "RDO e checklist", frota: "Frota", despesas: "Despesas", admin: "Administrador" };
   var BOTOES = "#btnSalvar,#btnNovo,#btnExcluir,#btnEsc,#btnGerar,#dSalvar,#assOk,[data-ed],[data-editar],[data-finalizar],[data-excluir],[data-salvar],[data-resp]," +
     "[data-a=receber],[data-a=aprovar],[data-a=recusar],[data-a=confirmar],[data-a=abrirReceb],[data-a=cancelar],[data-ac=aprovar],[data-ac=recusar],[data-ac=cancelar],[data-perfil]";
