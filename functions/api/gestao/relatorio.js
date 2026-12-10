@@ -2,10 +2,17 @@
 import { resp, semBanco, ERRO_BANCO, txt } from "../../../lib/aut.js";
 import { relatorioHtml, dadosRelatorio } from "../../../lib/relatorio.js";
 import { ITENS } from "../../../lib/checklist.js";
+import { dadosDossie } from "../../../lib/frota-dossie.js";
 
 export async function onRequestGet({ request, env }) {
   if (semBanco(env)) return resp(ERRO_BANCO, 503);
   const q = new URL(request.url).searchParams, tipo = q.get("tipo"), numero = txt(q.get("numero"), 30);
+  // Frota parte 6: ?tipo=dossie&frota=064[&valores=1] — dossiê do veículo para locação (A4)
+  if (tipo === "dossie") {
+    const d = await dadosDossie(env.DB, q.get("frota") || "", { valores: q.get("valores") === "1" });
+    if (!d) return resp({ ok: false, erro: "nao_encontrado", msg: "Veículo não encontrado." }, 404);
+    return new Response(relatorioHtml("dossie", d, { barra: q.get("barra") !== "0" }), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+  }
   if (!["rdo", "checklist", "frota"].includes(tipo) || !numero) return resp({ ok: false, erro: "parametros" }, 400);
   const d = await dadosRelatorio(env, tipo, numero);
   if (!d) return resp({ ok: false, erro: "nao_encontrado" }, 404);

@@ -5,7 +5,7 @@
   "use strict";
   var HSF = window.HSF = {};
   // telas que já estão publicadas (os botões que levam a telas ainda não publicadas ficam escondidos)
-  HSF.PRONTO = { nova: true, os: true, docia: true, dossie: false, indicadores: true, abast: false, acessorios: false };
+  HSF.PRONTO = { nova: true, os: true, docia: true, dossie: true, indicadores: true, abast: true, acessorios: true };
 
   /* ---------- ícones (traço no estilo Lucide) ---------- */
   var P = {

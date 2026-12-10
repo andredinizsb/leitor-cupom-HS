@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Dossiê do veículo · Frota · Gestão HS</title>
+<link rel="icon" href="/icons/frota.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0E1217">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ds/hs.css?v=1">
+<link rel="stylesheet" href="/ds/frota.css?v=1">
+<style>
+.ds-fr{width:100%;border:1px solid var(--border);border-radius:var(--r-md,10px);background:#E9EDF1;min-height:70vh;display:block}
+.ds-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+</style>
+</head>
+<body data-mod="frota">
+<script src="/ds/shell.js?v=1"></script>
+<script src="/ds/frota.js?v=1"></script>
+<main class="fr-main">
+  <header class="hs-ph"><div class="tt"><div class="hs-crumbs"><a href="/gestao/painel/">Gestão</a> / <a href="/gestao/frota/painel/">Frota</a> / <a id="lkFicha" href="/gestao/frota/inventario/">Veículo</a> / Dossiê</div>
+    <h1 id="tit">Dossiê para locação</h1><p>Documentos, laudos, segurança, plano e últimas manutenções do veículo, em A4 para mandar ao cliente.</p></div>
+    <div class="acoes"><button class="btn" type="button" id="btImp" disabled></button></div></header>
+  <div class="ds-bar"><label class="fr-check"><input type="checkbox" id="cbVal"> Com valores das manutenções (só uso interno)</label></div>
+  <div id="aviso"></div>
+  <iframe class="ds-fr" id="fr" title="Dossiê do veículo"></iframe>
+</main>
+<script>
+(function () {
+  "use strict";
+  var H = HSF, I = H.I, f = new URLSearchParams(location.search).get("f") || "", fr = document.getElementById("fr"), bt = document.getElementById("btImp"), av = document.getElementById("aviso");
+  bt.innerHTML = I("print") + "Imprimir / salvar PDF";
+  if (!f) { av.innerHTML = '<div class="fr-note w">' + I("info") + '<div>Abra o dossiê pela ficha do veículo (Inventário › veículo › “Dossiê para locação”).</div></div>'; fr.hidden = true; return; }
+  document.getElementById("lkFicha").href = H.urlFicha(f); document.getElementById("lkFicha").textContent = f;
+  document.getElementById("tit").textContent = "Dossiê para locação · " + f;
+  var venc = 0;
+  function carregar() {
+    bt.disabled = true; av.innerHTML = "";
+    fr.src = "/api/gestao/relatorio?tipo=dossie&barra=0&frota=" + encodeURIComponent(f) + (document.getElementById("cbVal").checked ? "&valores=1" : "");
+  }
+  fr.addEventListener("load", function () {
+    var d; try { d = fr.contentDocument; } catch (e) { return; }
+    if (!d || !d.body) return;
+    if (/"erro"/.test(d.body.textContent.slice(0, 200))) { av.innerHTML = '<div class="fr-note d">' + I("alert") + "<div>Veículo " + H.esc(f) + " não encontrado.</div></div>"; return; }
+    fr.style.height = (d.documentElement.scrollHeight + 24) + "px";
+    venc = d.querySelectorAll("[data-vencido]").length;
+    av.innerHTML = venc ? '<div class="fr-note w" style="margin-bottom:12px">' + I("alert") + "<div>Há <b>" + venc + " item(ns) vencido(s) ou reprovado(s)</b> no dossiê. Eles aparecem destacados, não escondidos: confira antes de mandar.</div></div>" : "";
+    bt.disabled = false;
+  });
+  bt.addEventListener("click", function () {
+    if (venc && !confirm("Há " + venc + " item(ns) vencido(s) ou reprovado(s) no dossiê. Imprimir mesmo assim?")) return;
+    fr.contentWindow.focus(); fr.contentWindow.print();
+  });
+  document.getElementById("cbVal").addEventListener("change", carregar);
+  carregar();
+})();
+</script>
+</body>
+</html>
