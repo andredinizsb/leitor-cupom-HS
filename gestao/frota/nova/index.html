@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Nova manutenção · Frota · Gestão HS</title>
+<link rel="icon" href="/icons/frota.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0E1217">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ds/hs.css?v=1">
+<link rel="stylesheet" href="/ds/frota.css?v=1">
+</head>
+<body data-mod="frota">
+<script src="/ds/shell.js?v=1"></script>
+<script src="/ds/frota.js?v=1"></script>
+<script src="/ds/frota-nova.js?v=1"></script>
+<main class="fr-main">
+  <header class="hs-ph"><div class="tt"><div class="hs-crumbs"><a href="/gestao/painel/">Gestão</a> / <a href="/gestao/frota/painel/">Frota</a> / <span id="crumb">Nova manutenção</span></div><h1 id="tit">Nova manutenção</h1>
+    <p id="sub">Foto da nota → o computador do escritório lê → você confere e salva. Sem foto, é só digitar.</p></div></header>
+  <div id="app" data-perfil-area></div>
+</main>
+<script>
+(function () {
+  "use strict";
+  var H = HSF, q = new URLSearchParams(location.search), app = document.getElementById("app");
+  var n = q.get("n"), modo = n ? (q.get("validar") === "1" ? "validar" : "editar") : "nova";
+  if (modo !== "nova") {
+    var t = modo === "validar" ? "Validar manutenção" : "Editar manutenção";
+    document.getElementById("tit").textContent = t; document.getElementById("crumb").textContent = t; document.title = t + " · Frota · Gestão HS";
+    document.getElementById("sub").textContent = modo === "validar" ? "Confira o que o Campo enviou (e a leitura da nota), corrija se precisar e valide." : "Só manutenções lançadas pelo app. As que vieram da planilha se corrigem na planilha.";
+  }
+  function voltar() { var f = q.get("f"); location.href = f ? H.urlFicha(f, "manut") : "/gestao/frota/painel/"; }
+  HSNova.abrir(app, {
+    canal: "gestao", modo: modo, numero: n, frota: q.get("f") || "", item: q.get("item") || "", os: q.get("os") || "",
+    voltar: function () { if (history.length > 1 && document.referrer.indexOf(location.host) >= 0) history.back(); else voltar(); },
+    botoesFim: function (r, v) {
+      var f = (v && v.frota) || q.get("f") || "";
+      return (f ? '<a class="btn lg block" href="' + H.urlFicha(f, "manut") + '">Abrir a ficha do veículo</a>' : "") +
+        '<a class="btn ghost lg block" href="/gestao/frota/nova/' + (f ? "?f=" + encodeURIComponent(f) : "") + '">Lançar outra</a>' +
+        '<a class="btn ghost lg block" href="/gestao/frota/painel/">Voltar ao painel</a>';
+    }
+  });
+})();
+</script>
+</body>
+</html>

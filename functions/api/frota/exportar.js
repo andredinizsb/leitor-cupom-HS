@@ -12,6 +12,8 @@ export async function onRequestGet({ request, env }) {
   await garantirOrigem(db);   // colunas origem / ligado_a (a planilha faz upsert pelo "Numero"; "Origem" = App | Planilha)
   await sincronizarPendencias(db, 45);
   const m = (await db.prepare("SELECT * FROM frota_manut WHERE excluido = 0 ORDER BY data DESC LIMIT 20000").all()).results || [];
+  // Frota parte 3 (10/12): manutenção lançada pelo Campo e ainda não validada pelo escritório ("enviada") não vai para a planilha [F-4]
+  for (let i = m.length - 1; i >= 0; i--) if (m[i].situacao === "enviada") m.splice(i, 1);
   const p = (await db.prepare("SELECT * FROM frota_pend ORDER BY id LIMIT 20000").all()).results || [];
   const d = (await db.prepare("SELECT * FROM frota_docs ORDER BY id LIMIT 20000").all()).results || [];
   const am = await arquivosPorRef(db, "MAN:"), ad = await arquivosPorRef(db, "DOC:");

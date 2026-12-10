@@ -5,7 +5,7 @@
   "use strict";
   var HSF = window.HSF = {};
   // telas que já estão publicadas (os botões que levam a telas ainda não publicadas ficam escondidos)
-  HSF.PRONTO = { nova: false, os: false, dossie: false, indicadores: false, abast: false, acessorios: false };
+  HSF.PRONTO = { nova: true, os: false, dossie: false, indicadores: false, abast: false, acessorios: false };
 
   /* ---------- ícones (traço no estilo Lucide) ---------- */
   var P = {
@@ -70,8 +70,9 @@
   HSF.veh = function (v) { return '<svg class="veh" viewBox="0 0 112 56" aria-hidden="true">' + S[silhueta(v)] + "</svg>"; };
   HSF.grad = function (v) { return GRAD[silhueta(v)] || "g-slate"; };
   // área da foto (foto real quando tiver; senão a silhueta)
+  HSF.fotoUrl = function (v) { return "/api/gestao/frota-arquivo?id=" + v.foto_id; };   // o app de campo troca por /api/campo/frota?foto=
   HSF.foto = function (v, extra, cls) {
-    return '<div class="fr-vphoto ' + HSF.grad(v) + " " + (cls || "") + '">' + (v.foto_id ? '<img src="/api/gestao/frota-arquivo?id=' + v.foto_id + '" alt="" loading="lazy">' : HSF.veh(v)) +
+    return '<div class="fr-vphoto ' + HSF.grad(v) + " " + (cls || "") + '">' + (v.foto_id || v.foto === true ? '<img src="' + HSF.fotoUrl(v) + '" alt="" loading="lazy">' : HSF.veh(v)) +
       '<span class="fr">' + HSF.esc(v.frota) + "</span>" + (extra || "") + "</div>";
   };
 

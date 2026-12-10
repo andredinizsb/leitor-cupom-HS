@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Manutenção / Frota · HS</title>
+<link rel="icon" href="/icons/frota.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/frota-apple.png">
+<link rel="manifest" href="/icons/frota-campo.webmanifest">
+<meta name="theme-color" content="#0E1217">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Frota HS">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ds/hs.css?v=1">
+<link rel="stylesheet" href="/ds/frota.css?v=1">
+<style>
+body{margin:0}
+.fr-app .fr-busca{flex:none}
+.fr-lista{display:flex;flex-direction:column;gap:8px}
+.fr-sec{font-size:13px;color:var(--text-muted);margin:4px 0 0}
+.fr-hist .rr{align-items:flex-start}
+</style>
+</head>
+<body>
+<header class="hs-topbar"><img src="/icons/frota.svg" alt=""><span class="nm">Manutenção / Frota</span><span class="sp"></span><a class="apps" href="/inicio/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span class="l">Todos os apps</span></a></header>
+<main class="fr-app" id="app"><div class="fr-mbody"><div class="hs-skel" style="height:200px"></div></div></main>
+<script src="/ds/frota.js?v=1"></script>
+<script src="/ds/frota-nova.js?v=1"></script>
+<script>
+(function () {
+  "use strict";
+  var H = HSF, I = H.I, esc = H.esc, app = document.getElementById("app");
+  var LS_NOME = "hsFrotaColab", V = null, LISTA = null, COLAB = [], PLACAS = [], PRIO = ["Baixa", "Média", "Alta", "Crítica"], DOCS = ["CRLV", "Seguro / apólice", "Laudo", "Certificado", "ART", "Nota do equipamento", "Outro"];
+  H.fotoUrl = function (v) { return "/api/campo/frota?foto=" + encodeURIComponent(v.frota); };
+  function pinNome() { try { var p = JSON.parse(localStorage.getItem("hsPinCampo") || "null"); return p && p.nome ? String(p.nome) : ""; } catch (e) { return ""; } }
+  function nome() { return pinNome() || localStorage.getItem(LS_NOME) || ""; }
+  function primeiro() { return nome().replace(/^\d+\s+/, "").split(" ")[0]; }
+  function top(t, s, volta) { return '<div class="fr-mtop">' + (volta ? '<button class="back" type="button" data-go="' + volta + '" aria-label="Voltar">' + I("back") + "</button>" : "") + '<div class="tt"><b>' + esc(t) + "</b><span>" + esc(s || "") + "</span></div></div>"; }
+  function ir(h) { if (location.hash === h) rota(); else location.hash = h; }
+  function ligarGo() { app.querySelectorAll("[data-go]").forEach(function (b) { b.addEventListener("click", function () { ir(b.getAttribute("data-go")); }); }); }
+  function msg(t, cls) { return '<div class="msg ' + (cls || "") + '" role="status">' + esc(t) + "</div>"; }
+
+  // listas do Jotform (nomes e placas), como o checklist
+  fetch("/api/opcoes").then(function (r) { return r.json(); }).then(function (j) { COLAB = (j && j.colaboradores) || []; PLACAS = (j && j.placa) || []; if (location.hash === "" || location.hash === "#/") rota(); }).catch(function () {});
+
+  // QR colado na cabine abre /frota/?f=064
+  var qf = new URLSearchParams(location.search).get("f");
+  if (qf) { history.replaceState(null, "", "/frota/#/v/" + encodeURIComponent(qf)); }
+  window.addEventListener("hashchange", rota);
+  rota();
+
+  function rota() {
+    var h = (location.hash || "#/").slice(2).split("/").map(decodeURIComponent);
+    window.scrollTo(0, 0);
+    if (h[0] === "v" && h[1]) return veiculo(h[1], h[2] || "");
+    home();
+  }
+
+  // ---------- início: escolher o veículo ----------
+  function home() {
+    var semNome = !nome();
+    var html = top("Manutenção / Frota", semNome ? "Escolha o seu nome e o veículo" : "Olá, " + primeiro() + " · escolha o veículo") + '<div class="fr-mbody">' +
+      (semNome || !pinNome() ? '<div><label class="fr-l" for="colab">Seu nome</label><select id="colab"><option value="">Selecione…</option>' + COLAB.map(function (c) { return "<option" + (c === nome() ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select></div>" : "") +
+      '<label class="fr-busca">' + I("search") + '<input id="q" type="search" placeholder="Placa, modelo ou nº da frota" aria-label="Buscar veículo"></label>' +
+      '<button class="btn ghost lg block" type="button" id="qr">' + I("qr") + "Ler QR do veículo</button>" +
+      '<div class="fr-sec">Veículos</div><div class="fr-lista" id="lista"><div class="hs-skel" style="height:64px"></div></div></div>';
+    app.innerHTML = html;
+    var c = document.getElementById("colab"); if (c) c.addEventListener("change", function () { try { localStorage.setItem(LS_NOME, c.value); } catch (e) {} });
+    document.getElementById("qr").addEventListener("click", lerQR);
+    var q = document.getElementById("q");
+    q.addEventListener("input", function () { desenharLista(q.value); });
+    (LISTA ? Promise.resolve(LISTA) : H.api("/api/campo/frota?lista=1").then(function (j) { LISTA = j.veiculos; return LISTA; }))
+      .then(function () { desenharLista(q.value); })
+      .catch(function (e) { document.getElementById("lista").innerHTML = H.erroHtml(e); });
+  }
+  function desenharLista(t) {
+    var k = H.norm(t || "").replace(/[\s-]/g, ""), el = document.getElementById("lista"); if (!el) return;
+    var L = (LISTA || []).filter(function (v) { return !k || H.norm([v.frota, v.placa, v.marca, v.modelo].join(" ")).replace(/[\s-]/g, "").indexOf(k) >= 0; });
+    el.innerHTML = L.length ? L.map(function (v) {
+      return '<a class="fr-vpick" href="#/v/' + encodeURIComponent(v.frota) + '"><div class="mini">' + H.foto(v) + '</div><div class="grow"><b>' + esc(v.frota + " · " + H.nome(v)) + "</b><span>" + esc((v.placa || "sem placa") + (v.obra ? " · obra " + v.obra : "")) + '</span></div><span class="fr-dot ' + esc(v.saude || "neutral") + '" aria-label="' + esc((H.SA[v.saude] || H.SA.neutral)[0]) + '"></span></a>';
+    }).join("") : '<div class="fr-muted">Nenhum veículo encontrado.</div>';
+  }
+  // leitor de QR do próprio navegador (Android/Chrome); no iPhone, a câmera do celular já abre o link do QR
+  function lerQR() {
+    if (!("BarcodeDetector" in window) || !navigator.mediaDevices) {
+      H.dialogo({ titulo: "Ler QR do veículo", texto: "Abra a câmera do celular e aponte para o QR colado na cabine. Ele abre este app já no veículo." }); return;
+    }
+    var d = H.dialogo({ titulo: "Ler QR do veículo", corpo: '<div class="fr-qr"><video playsinline muted></video></div><p class="fr-muted fr-small">Aponte para o QR colado na cabine.</p>' });
+    var vid = d.querySelector("video"), det = new window.BarcodeDetector({ formats: ["qr_code"] }), st = null, vivo = true;
+    d.addEventListener("close", function () { vivo = false; if (st) st.getTracks().forEach(function (t) { t.stop(); }); });
+    d.querySelector('[data-x="fechar"]').addEventListener("click", function () { vivo = false; if (st) st.getTracks().forEach(function (t) { t.stop(); }); });
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then(function (s) {
+      st = s; vid.srcObject = s; vid.play();
+      (function olhar() {
+        if (!vivo) return;
+        det.detect(vid).then(function (r) {
+          var t = r && r[0] && r[0].rawValue, m = /[?&]f=([0-9A-Za-z]+)/.exec(t || "") || /^\s*(\d{3})\s*$/.exec(t || "");
+          if (m) { vivo = false; s.getTracks().forEach(function (x) { x.stop(); }); try { d.close(); } catch (e) {} d.remove(); ir("#/v/" + m[1]); }
+          else setTimeout(olhar, 400);
+        }).catch(function () { setTimeout(olhar, 600); });
+      })();
+    }).catch(function () { d.querySelector(".fr-qr").innerHTML = msg("Não foi possível abrir a câmera. Use a câmera do celular para ler o QR."); });
+  }
+
+  // ---------- veículo ----------
+  function veiculo(f, tela) {
+    if (V && V.frota === f && tela) return mostrar(tela);
+    app.innerHTML = top("Veículo " + f, "carregando…", "#/") + '<div class="fr-mbody"><div class="hs-skel" style="height:220px"></div></div>'; ligarGo();
+    H.api("/api/campo/frota?f=" + encodeURIComponent(f)).then(function (j) { V = j; mostrar(tela); })
+      .catch(function (e) { app.innerHTML = top("Veículo " + f, "", "#/") + '<div class="fr-mbody">' + H.erroHtml(e) + "</div>"; ligarGo(); });
+  }
+  function mostrar(tela) {
+    if (tela === "nova") return nova();
+    if (tela === "problema") return problema();
+    if (tela === "doc") return documento();
+    if (tela === "hist") return historico();
+    if (tela === "consulta") return consulta();
+    var v = V, base = "#/v/" + encodeURIComponent(v.frota) + "/";
+    app.innerHTML = top(v.frota + " · " + (v.modelo || H.nome(v)), (v.placa || "sem placa") + " · " + H.med(v), "#/") + '<div class="fr-mbody">' +
+      (!nome() ? msg("Escolha o seu nome na tela inicial antes de enviar.", "") : "") +
+      '<div class="fr-hero-campo">' + H.foto(v, H.saBadge(v)) + '<div class="sel">' + H.stBadge(v) + H.tags(v, 3) + "</div></div>" +
+      '<div class="fr-tiles">' +
+      '<a class="fr-tile main" href="' + base + 'nova"><span class="ic">' + I("wrench") + "</span><b>Registrar manutenção</b></a>" +
+      '<a class="fr-tile" href="' + base + 'problema"><span class="ic">' + I("alert") + "</span><b>Registrar problema</b></a>" +
+      '<button class="fr-tile" type="button" id="chk"><span class="ic">' + I("clip") + "</span><b>Checklist</b></button>" +
+      '<a class="fr-tile" href="' + base + 'doc"><span class="ic">' + I("up") + "</span><b>Anexar documento</b></a>" +
+      '<a class="fr-tile" href="' + base + 'hist"><span class="ic">' + I("hist") + "</span><b>Histórico</b></a>" +
+      '<a class="fr-tile" href="' + base + 'consulta"><span class="ic">' + I("eye") + "</span><b>Preventiva e documentos</b></a></div></div>";
+    ligarGo();
+    document.getElementById("chk").addEventListener("click", function () {
+      // o checklist lembra o último veículo e condutor: já abre com este veículo escolhido
+      var op = PLACAS.filter(function (p) { var t = String(p).toUpperCase().split(/\s+/); return t.indexOf(v.frota) >= 0 || (v.placa && t.indexOf(String(v.placa).toUpperCase()) >= 0); })[0];
+      try { var u = JSON.parse(localStorage.getItem("hsChkUltimo") || "{}"); if (op) u.frota = String(op).replace(/\s+/g, " ").trim(); if (nome()) u.condutor = nome(); localStorage.setItem("hsChkUltimo", JSON.stringify(u)); } catch (e) {}
+      location.href = "/checklist/";
+    });
+  }
+  function nova() {
+    if (!nome()) { app.innerHTML = top("Nova manutenção", "", "#/v/" + V.frota) + '<div class="fr-mbody">' + msg("Antes, escolha o seu nome na tela inicial.") + '<a class="btn lg block" href="#/">Escolher meu nome</a></div>'; return ligarGo(); }
+    app.innerHTML = '<div id="nova"></div>';
+    HSNova.abrir(document.getElementById("nova"), { canal: "campo", frota: V.frota, cheia: true, colaborador: nome,
+      voltar: function () { ir("#/v/" + encodeURIComponent(V.frota)); },
+      trocar: function () { ir("#/"); },
+      botoesFim: function () { return '<a class="btn lg block" href="#/v/' + encodeURIComponent(V.frota) + '">Voltar ao veículo</a><a class="btn ghost lg block" href="#/">Outro veículo</a>'; },
+      aoFim: function () { V = null; } });
+  }
+  function formSimples(titulo, corpo, botao, enviar) {
+    var volta = "#/v/" + encodeURIComponent(V.frota);
+    app.innerHTML = '<div class="fr-m cheia">' + top(titulo, V.frota + " · " + H.nome(V), volta) + '<div class="fr-mbody"><div id="err"></div>' + corpo + '</div><div class="fr-mfoot"><button class="btn ghost lg" type="button" data-go="' + volta + '">Voltar</button><button class="btn lg" type="button" id="ok">' + botao + "</button></div></div>";
+    ligarGo();
+    var fotos = [];
+    app.querySelectorAll("[data-arq]").forEach(function (inp) {
+      inp.addEventListener("change", function () {
+        var f = inp.files && inp.files[0]; if (!f) return;
+        HSNova.prepararArquivo(f).then(function (a) { fotos = [a]; var t = app.querySelector("#th"); t.innerHTML = /^data:image/.test(a.dados) ? '<div class="fr-thumbs"><div class="th"><img src="' + a.dados + '" alt="Foto"></div></div>' : msg(a.nome); })
+          .catch(function (e) { app.querySelector("#err").innerHTML = msg(e.message); });
+      });
+    });
+    document.getElementById("ok").addEventListener("click", function () {
+      var b = this, er = app.querySelector("#err");
+      if (!nome()) { er.innerHTML = msg("Escolha o seu nome na tela inicial antes de enviar."); return; }
+      b.disabled = true; er.innerHTML = "";
+      enviar(fotos).then(function (html) {
+        app.innerHTML = '<div class="fr-m cheia"><div class="fr-mbody"><div class="fr-done"><div class="ok">' + I("check") + "</div>" + html + '</div></div><div class="fr-mfoot" style="flex-direction:column"><a class="btn lg block" href="' + volta + '">Voltar ao veículo</a><a class="btn ghost lg block" href="#/">Outro veículo</a></div></div>';
+      }).catch(function (e) { b.disabled = false; er.innerHTML = msg(e.message); });
+    });
+  }
+  function campoFoto(rot) {
+    return '<div><span class="fr-l">' + rot + '</span><div id="th"></div><div class="fr-fgrid" style="grid-template-columns:1fr 1fr;margin-top:8px"><label class="btn ghost lg" style="cursor:pointer">' + I("cam") + 'Tirar foto<input type="file" accept="image/*" capture="environment" data-arq hidden></label><label class="btn ghost lg" style="cursor:pointer">' + I("up") + 'Arquivo<input type="file" accept="image/*,application/pdf" data-arq hidden></label></div></div>';
+  }
+  function problema() {
+    formSimples("Registrar problema",
+      '<div><label class="fr-l" for="tx">Qual é o problema?</label><textarea id="tx" rows="3" maxlength="250" placeholder="Ex.: vazamento de óleo no cilindro do munck"></textarea></div>' +
+      '<div><span class="fr-l">Prioridade</span><div class="fr-toggle" id="pr">' + PRIO.map(function (p) { return '<button type="button" data-v="' + p + '"' + (p === "Média" ? ' class="on"' : "") + ">" + p + "</button>"; }).join("") + "</div></div>" +
+      campoFoto("Foto (opcional)") + '<div class="fr-note">' + I("info") + "<div>Vira uma pendência do veículo para o escritório resolver. Alta e Crítica: o escritório é avisado no painel.</div></div>",
+      "Enviar", function (fotos) {
+        var pr = app.querySelector("#pr .on");
+        return H.api("/api/campo/frota", { acao: "problema", frota: V.frota, colaborador: nome(), texto: app.querySelector("#tx").value.trim(), prioridade: pr ? pr.getAttribute("data-v") : "Média", arquivos: fotos.map(function (a) { return { nome: a.nome, dados: a.dados }; }) })
+          .then(function (j) { V = null; return "<h2>" + (j.ja_existe ? "Já estava registrado" : "Problema registrado") + '</h2><p class="fr-muted" style="margin:0">' + esc(j.ja_existe ? j.msg : "O escritório vai ver na lista de pendências do veículo.") + "</p>"; });
+      });
+    app.querySelectorAll("#pr button").forEach(function (b) { b.addEventListener("click", function () { app.querySelectorAll("#pr button").forEach(function (x) { x.classList.toggle("on", x === b); }); }); });
+  }
+  function documento() {
+    formSimples("Anexar documento",
+      '<div><label class="fr-l" for="dc">Qual documento?</label><select id="dc"><option value="">Selecione…</option>' + DOCS.map(function (d) { return "<option>" + esc(d) + "</option>"; }).join("") + "</select></div>" +
+      campoFoto("Foto do documento") + '<div class="fr-note">' + I("info") + "<div>O escritório confere o documento e o vencimento antes de valer.</div></div>",
+      "Enviar", function (fotos) {
+        if (!fotos.length) return Promise.reject(new Error("Tire a foto do documento."));
+        return H.api("/api/campo/frota", { acao: "documento", frota: V.frota, colaborador: nome(), documento: app.querySelector("#dc").value, arquivos: fotos.map(function (a) { return { nome: a.nome, dados: a.dados }; }) })
+          .then(function () { V = null; return '<h2>Documento enviado</h2><p class="fr-muted" style="margin:0">O escritório confere e atualiza o vencimento.</p>'; });
+      });
+  }
+  function historico() {
+    var v = V, L = v.manutencoes || [];
+    app.innerHTML = '<div class="fr-m cheia">' + top("Histórico", v.frota + " · " + H.nome(v), "#/v/" + encodeURIComponent(v.frota)) + '<div class="fr-mbody">' +
+      (L.length ? '<div class="fr-rd fr-hist"><div class="rh">Últimas manutenções</div>' + L.map(function (m) {
+        return '<div class="rr"><span>' + esc(H.data(m.data)) + "</span><b>" + esc([m.tipo, m.item || m.servico].filter(Boolean).join(" · ") || m.numero) + '<br><small class="fr-muted">' + esc((m.oficina || "") + (m.situacao === "enviada" ? " · aguardando o escritório" : "")) + "</small></b></div>"; }).join("") + "</div>" : '<div class="fr-muted">Nenhuma manutenção registrada.</div>') +
+      ((v.pendencias || []).length ? '<div class="fr-rd fr-hist"><div class="rh">Pendências abertas</div>' + v.pendencias.map(function (p) { return '<div class="rr"><span>' + esc(p.prioridade || "") + "</span><b>" + esc(p.pendencia) + "</b></div>"; }).join("") + "</div>" : "") + "</div></div>";
+    ligarGo();
+  }
+  function consulta() {
+    var v = V;
+    app.innerHTML = '<div class="fr-m cheia">' + top("Preventiva e documentos", v.frota + " · " + H.nome(v), "#/v/" + encodeURIComponent(v.frota)) + '<div class="fr-mbody">' +
+      '<div class="fr-rd"><div class="rh">Preventiva</div>' + ((v.preventiva || []).map(function (p) { var b = H.PREV[p.situacao] || H.PREV.sem_historico; return '<div class="rr"><span>' + esc(p.item) + "</span><b>" + H.badge(b[0], b[1]) + '<br><small class="fr-muted">' + esc(H.curto(p.motivo || "")) + "</small></b></div>"; }).join("") || '<div class="rr"><span>Sem plano</span><b>—</b></div>') + "</div>" +
+      '<div class="fr-rd"><div class="rh">Documentos</div>' + ((v.documentos || []).map(function (d) { var b = H.DOC[d.situacao] || H.DOC.sem_vencimento; return '<div class="rr"><span>' + esc(d.documento) + "</span><b>" + H.badge(b[0], b[1]) + (d.vencimento ? '<br><small class="fr-muted">vence ' + esc(H.curto(d.vencimento)) + "</small>" : "") + "</b></div>"; }).join("") || '<div class="rr"><span>Nenhum documento</span><b>—</b></div>') + "</div></div></div>";
+    ligarGo();
+  }
+})();
+</script>
+<script src="/ds/campo.js?v=1" defer></script>
+</body>
+</html>

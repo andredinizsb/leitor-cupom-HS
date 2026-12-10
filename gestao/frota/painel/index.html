@@ -98,8 +98,8 @@
             : '<div class="fr-vazio">Nada crítico agora.</div>') + "</div>" +
         '<div class="fr-card pad"><h3>' + H.I("phone") + "Lançadas pelo Campo · a validar</h3>" +
           (val.length ? '<div class="fr-list">' + val.slice(0, 8).map(function (m) {
-            return '<a class="fr-li" href="' + H.urlFicha(m.frota, "manut") + '"><div class="grow"><b>' + H.esc(m.frota + " · " + (m.item || m.servico || m.numero)) + "</b><span>" + H.esc(H.data(m.data) + " · " + (m.oficina || "") + " · " + String(m.criado_por || "").replace(/^campo:/, "")) + "</span></div>" +
-              (m.ia_job ? H.badge("Leitura na fila", "s-neutral") : H.badge("A validar", "s-warn")) + "</a>";
+            return '<a class="fr-li" href="' + (H.PRONTO.nova ? "/gestao/frota/nova/?validar=1&n=" + encodeURIComponent(m.numero) + "&f=" + encodeURIComponent(m.frota) : H.urlFicha(m.frota, "manut")) + '"><div class="grow"><b>' + H.esc(m.frota + " · " + (m.item || m.servico || m.numero)) + "</b><span>" + H.esc(H.data(m.data) + " · " + (m.oficina || "") + " · " + String(m.criado_por || "").replace(/^campo:/, "")) + "</span></div>" +
+              (m.ia_job ? '<span class="fr-tag i">com foto</span> ' : "") + H.badge("A validar", "s-warn") + "</a>";
           }).join("") + "</div>" : '<div class="fr-vazio">Nenhuma manutenção do Campo esperando validação.</div>') +
           '<div class="fr-note" style="margin-top:12px">' + H.I("info") + "<div>Leituras de nota na fila: <b>" + na + "</b>. O computador do escritório responde quando estiver ligado; nada fica perdido.</div></div></div>" +
       "</div>" +

@@ -140,6 +140,12 @@
     if (MANT) return Promise.resolve(MANT);
     return H.api("/api/gestao/frota?de=2000-01-01").then(function (j) { MANT = (j.manutencoes || []).filter(function (m) { return m.frota === v.frota; }); return MANT; });
   }
+  // nº com link: "enviada" (Campo) abre a validação; lançada pelo app abre a edição; da planilha só mostra (corrige na planilha)
+  function numManut(m) {
+    if (!H.PRONTO.nova || /-P/.test(m.numero) || m.origem === "planilha") return H.esc(m.numero);
+    var val = m.situacao === "enviada";
+    return '<a data-perfil-link href="/gestao/frota/nova/?' + (val ? "validar=1&" : "") + "n=" + encodeURIComponent(m.numero) + "&f=" + encodeURIComponent(m.frota) + '" title="' + (val ? "Validar" : "Editar") + '">' + H.esc(m.numero) + "</a>";
+  }
   function origem(m) { return m.canal === "campo" || m.situacao === "enviada" ? "Campo" : m.origem === "planilha" ? "Planilha" : "App"; }
   function abaManut(el) {
     el.innerHTML = '<div class="hs-skel" style="height:120px"></div>';
@@ -158,7 +164,7 @@
         return X.length ? '<div class="fr-tw"><table class="fr-t"><thead><tr><th>Data</th><th>Nº</th><th>Tipo</th><th>Serviço</th><th>Oficina</th><th>Documento</th><th class="r">' + H.rotMed(v) + '</th><th class="r">Valor</th><th>Origem</th><th>Arquivo</th></tr></thead><tbody>' +
           X.map(function (m) {
             var doc = m.doc_tipo === "Nota fiscal" || (!m.doc_tipo && m.nf) ? "NF " + (m.nf || "") : [m.doc_tipo, m.nf].filter(Boolean).join(" ") || "—";
-            return "<tr><td>" + H.data(m.data) + '</td><td class="fr-num">' + H.esc(m.numero) + "</td><td>" + (m.tipo ? H.badge(m.tipo, m.tipo === "Preventiva" ? "s-info" : "s-neutral") : "—") + '</td><td class="quebra" title="' + H.esc(m.servico || "") + '">' + H.esc(m.item || m.servico || "—") + "</td><td>" + H.esc(m.oficina || "—") + "</td><td>" + H.esc(doc) +
+            return "<tr><td>" + H.data(m.data) + '</td><td class="fr-num">' + numManut(m) + "</td><td>" + (m.tipo ? H.badge(m.tipo, m.tipo === "Preventiva" ? "s-info" : "s-neutral") : "—") + '</td><td class="quebra" title="' + H.esc(m.servico || "") + '">' + H.esc(m.item || m.servico || "—") + "</td><td>" + H.esc(m.oficina || "—") + "</td><td>" + H.esc(doc) +
               (m.doc_tipo === "Orçamento" ? ' <span class="fr-tag w">estimado</span>' : "") + '</td><td class="r fr-num">' + (m.horimetro != null && v.medidor === "h" ? H.n(m.horimetro, 1) : H.n(m.km)) + '</td><td class="r fr-num">' + H.brl(m.valor_total) + "</td><td>" + origem(m) +
               (m.situacao === "enviada" ? " " + H.badge("A validar", "s-warn") : "") + "</td><td>" + (m.arquivo ? '<a href="/api/gestao/frota-arquivo?id=' + m.arquivo.id + '" target="_blank" rel="noopener" aria-label="Ver arquivo de ' + H.esc(m.numero) + '">' + I("eye") + "</a>" : "") + "</td></tr>";
           }).join("") + "</tbody></table></div>" : '<div class="fr-card pad fr-muted">Nenhuma manutenção com esses filtros.</div>';
