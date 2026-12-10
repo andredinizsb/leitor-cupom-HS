@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Indicadores · Frota · Gestão HS</title>
+<link rel="icon" href="/icons/frota.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0E1217">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ds/hs.css?v=1">
+<link rel="stylesheet" href="/ds/frota.css?v=1">
+<style>
+.fr-ind h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fr-ind h3 .sp{flex:1}
+.fr-ind .xl{font-size:12px;font-weight:500}
+.fr-imp{display:none}
+.fr-filtros .fr-busca,.fr-filtros select[data-k=status]{display:none}
+@media print{
+  @page{size:A4;margin:12mm}
+  .hs-ph .acoes,.fr-filtros,.fr-ind .xl,.hs-side,.hs-topbar,header.hs-top{display:none!important}
+  .fr-imp{display:block;font-size:12px;color:#444;margin-bottom:8px}
+  .fr-card{break-inside:avoid}
+}
+</style>
+</head>
+<body data-mod="frota">
+<script src="/ds/shell.js?v=1"></script>
+<script src="/ds/frota.js?v=1"></script>
+<main class="fr-main">
+  <header class="hs-ph"><div class="tt"><div class="hs-crumbs"><a href="/gestao/painel/">Gestão</a> / <a href="/gestao/frota/painel/">Frota</a> / Indicadores</div><h1>Indicadores</h1>
+    <p id="sub">Manutenção da frota</p></div>
+    <div class="acoes"><button class="btn ghost" type="button" id="btPdf"></button></div></header>
+  <div id="app"><div class="hs-skel" style="height:260px"></div></div>
+</main>
+<script>
+(function () {
+  "use strict";
+  var H = HSF, I = H.I, esc = H.esc, app = document.getElementById("app"), V = [], D = null;
+  var NM = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  document.getElementById("btPdf").innerHTML = I("print") + "PDF";
+  document.getElementById("btPdf").addEventListener("click", function () { window.print(); });
+  function pct(x) { return x == null ? "—" : String(x).replace(".", ",") + "%"; }
+  function params() {
+    var F = H.F, p = H.periodo(F.periodo), q = new URLSearchParams({ de: p.de, ate: p.ate });
+    if (F.tipo) q.set("tipo", F.tipo); if (F.obra) q.set("obra", F.obra); if (F.resp) q.set("responsavel", F.resp);
+    return q.toString();
+  }
+  function xl(quadro) { return '<a class="xl" href="/api/gestao/frota-indicadores?' + params() + "&formato=csv&quadro=" + quadro + '">' + I("dl") + "Excel</a>"; }
+  function carregar() {
+    app.querySelector(".fr-ind") ? app.querySelector(".fr-ind").style.opacity = ".5" : null;
+    return Promise.all([V.length ? Promise.resolve({ veiculos: V }) : H.api("/api/gestao/frota-veiculos"), H.api("/api/gestao/frota-indicadores?" + params()), H.carregarObras()]).then(function (r) {
+      V = r[0].veiculos || []; D = r[1]; desenhar();
+    }).catch(function (e) { app.innerHTML = H.erroHtml(e); });
+  }
+  function desenhar() {
+    var F = H.F, rotP = (H.PERIODOS.filter(function (p) { return p[0] === F.periodo; })[0] || ["", ""])[1];
+    document.getElementById("sub").textContent = "Manutenção da frota · " + rotP + " (" + H.data(D.de) + " a " + H.data(D.ate) + ") · " + D.veiculos + " veículo(s)";
+    var mx = Math.max.apply(null, D.por_mes.map(function (m) { return m.realizado + m.estimado; }).concat([1]));
+    var tv = D.top_veiculos, mxv = tv.length ? tv[0].realizado : 1, tf = D.top_fornecedores.slice(0, 8), mxf = tf.length ? Math.max.apply(null, tf.map(function (x) { return x.qtd; })) : 1;
+    var K = [
+      ["Custo total", H.brl(D.custo_total), "realizado (nota fiscal / O.S.)", "k-info", "chart"],
+      ["Custo médio mensal", H.brl(D.custo_medio_mensal), D.meses + (D.meses === 1 ? " mês" : " meses"), "k-info", "cal"],
+      ["Preventiva × corretiva", D.prev_x_corr.pct_preventiva == null ? "—" : D.prev_x_corr.pct_preventiva + " × " + (100 - D.prev_x_corr.pct_preventiva) + "%", "pelo valor realizado", D.prev_x_corr.pct_preventiva >= 50 ? "k-ok" : "k-warn", "wrench"],
+      ["Realizadas · pendentes", D.realizadas + " · " + (D.pendentes.pendencias + D.pendentes.os_abertas), D.pendentes.pendencias + " pendência(s), " + D.pendentes.os_abertas + " OS aberta(s)", "k-warn", "clip"],
+      ["Disponibilidade", pct(D.disponibilidade_geral), "tempo parado: " + String(D.tempo_parado_dias).replace(".", ",") + " dia(s) em OS", D.disponibilidade_geral == null || D.disponibilidade_geral >= 90 ? "k-ok" : "k-warn", "truck"]
+    ];
+    app.innerHTML = '<div class="fr-imp">Gerado pelo HS Gestão em ' + esc(H.data(D.hoje)) + "</div>" + H.filtrosHtml(V, true) +
+      '<div class="fr-ind"><div class="fr-kpis" style="margin-top:14px">' + K.map(function (k) { return '<div class="fr-kpi ' + k[3] + '" style="cursor:default"><span class="t">' + I(k[4]) + esc(k[0]) + "</span><b>" + esc(k[1]) + "</b><small>" + esc(k[2]) + "</small></div>"; }).join("") + "</div>" +
+      (D.estimado_os || D.estimado_orcamentos ? '<div class="fr-note w" style="margin-top:12px">' + I("info") + "<div>Estimado (não somado ao custo): " + H.brl(D.estimado_os) + " em OS abertas e " + H.brl(D.estimado_orcamentos) + " em orçamentos lançados.</div></div>" : "") +
+      '<div class="fr-g2" style="margin-top:16px">' +
+        '<div class="fr-card pad"><h3>' + I("chart") + 'Gasto por mês<span class="sp"></span>' + xl("por_mes") + "</h3>" +
+          '<div class="fr-bars" role="img" aria-label="Gasto por mês">' + D.por_mes.map(function (m) {
+            return '<div class="b" title="' + NM[+m.mes.slice(5) - 1] + "/" + m.mes.slice(2, 4) + ": realizado " + H.brl(m.realizado) + (m.estimado ? " · estimado " + H.brl(m.estimado) : "") + '">' + (m.estimado ? '<i class="est" style="height:' + (m.estimado / mx * 88) + '%"></i>' : "") + '<i style="height:' + (m.realizado / mx * 88) + '%"></i><span>' + NM[+m.mes.slice(5) - 1] + "</span></div>";
+          }).join("") + '</div><div class="fr-legend"><span><i style="background:var(--primary)"></i>Realizado</span><span><i style="background:var(--warning)"></i>Estimado</span></div></div>' +
+        '<div class="fr-card pad"><h3>' + I("truck") + 'Veículos mais caros<span class="sp"></span>' + xl("por_veiculo") + "</h3>" +
+          (tv.length ? tv.map(function (v) { return '<div class="fr-hbar"><a class="n" href="' + H.urlFicha(v.frota, "custos") + '" style="color:inherit;text-decoration:none">' + esc(v.frota + " · " + v.nome) + '</a><span class="tr"><i style="width:' + (v.realizado / mxv * 100) + '%"></i></span><span class="v">' + H.brk(v.realizado) + "</span></div>"; }).join("") : '<div class="fr-vazio">Sem gasto realizado no período.</div>') + "</div>" +
+      "</div>" +
+      '<div class="fr-g2" style="margin-top:16px">' +
+        '<div class="fr-card pad"><h3>' + I("wrench") + 'Fornecedores com mais serviços<span class="sp"></span>' + xl("top_fornecedores") + "</h3>" +
+          (tf.length ? tf.map(function (x) { return '<div class="fr-hbar"><span class="n" title="' + esc(x.oficina) + '">' + esc(x.oficina) + '</span><span class="tr"><i style="width:' + (x.qtd / mxf * 100) + '%"></i></span><span class="v">' + x.qtd + "</span></div>"; }).join("") : '<div class="fr-vazio">Nenhum serviço no período.</div>') + "</div>" +
+        '<div class="fr-card pad"><h3>' + I("list") + 'Por tipo e item<span class="sp"></span>' + xl("por_categoria") + "</h3>" +
+          (D.por_categoria.length ? '<div class="fr-tw"><table class="fr-t"><thead><tr><th>Tipo</th><th>Item</th><th class="r">Qtd.</th><th class="r">Valor</th></tr></thead><tbody>' + D.por_categoria.slice(0, 12).map(function (c) {
+            return "<tr><td>" + H.badge(c.tipo, c.tipo === "Preventiva" ? "s-info" : "s-neutral") + "</td><td>" + esc(c.item) + '</td><td class="r fr-num">' + c.qtd + '</td><td class="r fr-num">' + H.brl(c.valor) + "</td></tr>"; }).join("") + "</tbody></table></div>" : '<div class="fr-vazio">Nada no período.</div>') + "</div>" +
+      "</div>" +
+      '<div class="fr-g2" style="margin-top:16px">' +
+        '<div class="fr-card pad"><h3>' + I("truck") + 'Disponibilidade (menor primeiro)<span class="sp"></span>' + xl("disponibilidade") + "</h3>" +
+          '<div class="fr-tw"><table class="fr-t"><thead><tr><th>Veículo</th><th class="r">Dias parado</th><th class="r">Disponível</th></tr></thead><tbody>' + D.disponibilidade.slice(0, 10).map(function (x) {
+            return '<tr><td><a href="' + H.urlFicha(x.frota) + '">' + esc(x.frota + " · " + x.nome) + '</a></td><td class="r fr-num">' + String(x.dias_parado).replace(".", ",") + '</td><td class="r fr-num">' + pct(x.pct) + "</td></tr>"; }).join("") + "</tbody></table></div>" +
+          '<p class="fr-rodape">Conta o tempo em “Em manutenção” ou “Indisponível”' + (D.desde_eventos ? ", registrado pelo app desde " + H.data(D.desde_eventos) : "") + ". Antes disso vale a data do status atual.</p></div>" +
+        '<div class="fr-card pad"><h3>' + I("clock") + 'Tempo parado por OS<span class="sp"></span>' + xl("tempo_parado") + "</h3>" +
+          (D.tempo_parado.length ? '<div class="fr-tw"><table class="fr-t"><thead><tr><th>OS</th><th>Veículo</th><th class="r">Dias</th></tr></thead><tbody>' + D.tempo_parado.slice(0, 10).map(function (o) {
+            return '<tr><td><a href="/gestao/frota/os/?n=' + encodeURIComponent(o.numero) + '">' + esc(o.numero) + "</a></td><td>" + esc(o.frota + " · " + o.titulo) + '</td><td class="r fr-num">' + String(o.dias).replace(".", ",") + (o.em_aberto ? " " + H.badge("parado", "s-warn") : "") + "</td></tr>"; }).join("") + "</tbody></table></div>" : '<div class="fr-vazio">Nenhum veículo parado em OS no período.</div>') + "</div>" +
+      "</div>" +
+      '<p class="fr-rodape" style="margin-top:12px">Custo de manutenção (planilha + app). Combustível e o total oficial ficam no Power BI.</p></div>';
+    H.ligarFiltros(app, function (busca) { if (busca) return; carregar(); });
+  }
+  carregar();
+})();
+</script>
+</body>
+</html>

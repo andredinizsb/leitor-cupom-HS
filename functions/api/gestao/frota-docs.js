@@ -2,15 +2,29 @@
 // GET: lista.   POST { id?, frota, veiculo, documento (qualquer nome), numero, emissao, vencimento, sem_vencimento, responsavel, obs } | { acao: "excluir", id }
 // O arquivo do documento vai depois, em bytes: POST /api/gestao/frota-arquivo?doc=<id>&nome=<arquivo> (até 25 MB, ver frota-arquivo.js).
 // (arquivo: { nome, dados } em base64 ainda é aceito aqui, até ~1 MB, por compatibilidade)
+// Parte 4 da Frota (acréscimos): GET ?f=064 (só um veículo) · GET ?job=<id> (leitura da IA) · cada documento traz a_conferir e o arquivo vigente;
+//   POST { acao:"ler_ia", id } · { acao:"conferir", id } · { acao:"vigente", id, arquivo_id } · salvar aceita categoria e obrigatorio_locacao. Ver lib/frota-doc.js.
 import { resp, origemOk, semBanco, ERRO_BANCO, txt, agora } from "../../../lib/aut.js";
-import { dia, frotaDe, conferirArquivo, gravarArquivo, arquivosPorRef } from "../../../lib/frota.js";
+import { dia, frotaDe, conferirArquivo, gravarArquivo, arquivosPorRef, caminhoServidor } from "../../../lib/frota.js";
+import { normFrota, garantirFrota } from "../../../lib/frota-base.js";
+import { arquivosVigentes, aConferir, lerDocIA, jobDoc, conferirDoc, vigenteDoc, extrasDoc, CATEGORIAS_DOC } from "../../../lib/frota-doc.js";
 
-export async function onRequestGet({ env, data }) {
+export async function onRequestGet({ request, env, data }) {
   if (semBanco(env)) return resp(ERRO_BANCO, 503);
-  const rs = await env.DB.prepare("SELECT * FROM frota_docs WHERE ativo = 1 ORDER BY (vencimento IS NULL), vencimento, frota, documento LIMIT 3000").all();
+  const p = request ? new URL(request.url).searchParams : new URLSearchParams();
+  if (p.get("job")) {
+    const j = await jobDoc(env.DB, p.get("job"));
+    return j ? resp({ ok: true, job: j }) : resp({ ok: false, erro: "nao_encontrado" }, 404);
+  }
+  await garantirFrota(env.DB);
+  const f = p.get("f") ? normFrota(p.get("f")) : null;
+  const rs = await (f ? env.DB.prepare("SELECT * FROM frota_docs WHERE ativo = 1 AND frota = ?1 ORDER BY (vencimento IS NULL), vencimento, documento LIMIT 3000").bind(f)
+    : env.DB.prepare("SELECT * FROM frota_docs WHERE ativo = 1 ORDER BY (vencimento IS NULL), vencimento, frota, documento LIMIT 3000")).all();
+  const L = rs.results || [];
   const arqs = await arquivosPorRef(env.DB, "DOC:");
-  return resp({ ok: true, quem: data && data.quem, hoje: new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10),
-    documentos: (rs.results || []).map(function (x) { return Object.assign({}, x, { arquivo: arqs["DOC:" + x.id] || null }); }) });
+  const arqDe = await arquivosVigentes(env.DB, L, arqs);
+  return resp({ ok: true, quem: data && data.quem, hoje: new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), categorias: CATEGORIAS_DOC,
+    documentos: L.map(function (x) { return Object.assign({}, x, { arquivo: arqDe(x, caminhoServidor), a_conferir: aConferir(x) }); }) });
 }
 
 export async function onRequestPost({ request, env, data }) {
@@ -20,6 +34,10 @@ export async function onRequestPost({ request, env, data }) {
   try { d = await request.json(); } catch (e) { return resp({ ok: false, erro: "json_invalido" }, 400); }
   const quem = (data && data.quem) || "", db = env.DB, quando = agora();
   let id = parseInt(d.id, 10) || null;
+  if (d.acao === "ler_ia" || d.acao === "conferir" || d.acao === "vigente") {
+    const r = d.acao === "ler_ia" ? await lerDocIA(env, id, quem) : d.acao === "conferir" ? await conferirDoc(db, id, quem) : await vigenteDoc(db, id, d.arquivo_id, quem);
+    return r.ok ? resp(r) : resp({ ok: false, erro: r.erro, msg: r.msg }, r.status || 400);
+  }
   if (d.acao === "excluir") {
     const r = await db.prepare("UPDATE frota_docs SET ativo = 0, atualizado_em = ?2, atualizado_por = ?3 WHERE id = ?1").bind(id, quando, quem).run();
     return r.meta && r.meta.changes ? resp({ ok: true }) : resp({ ok: false, erro: "nao_encontrado" }, 404);
@@ -43,5 +61,6 @@ export async function onRequestPost({ request, env, data }) {
     id = r.meta && r.meta.last_row_id;
   }
   if (a.arq) await gravarArquivo(env, "DOC:" + id, a.arq);
+  await extrasDoc(db, id, d, quem);
   return resp({ ok: true, id: id });
 }

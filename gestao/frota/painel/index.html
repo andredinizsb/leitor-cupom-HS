@@ -18,7 +18,7 @@
 <main class="fr-main">
   <header class="hs-ph"><div class="tt"><div class="hs-crumbs"><a href="/gestao/painel/">Gestão</a> / Frota</div><h1>Painel da frota</h1>
     <p id="sub">Carregando…</p></div>
-    <div class="acoes"><a class="btn ghost" href="/gestao/frota/inventario/" id="lkInv"></a><a class="btn" href="/gestao/frota/nova/" id="lkNova" hidden data-perfil></a></div></header>
+    <div class="acoes"><a class="btn ghost" href="/gestao/frota/inventario/" id="lkInv"></a><a class="btn ghost" href="/gestao/frota/os/" id="lkOs" hidden></a><a class="btn ghost" href="/gestao/frota/indicadores/" id="lkInd" hidden></a><a class="btn" href="/gestao/frota/nova/" id="lkNova" hidden data-perfil></a></div></header>
   <div id="app"><div class="hs-skel" style="height:120px"></div></div>
 </main>
 <script>
@@ -26,6 +26,8 @@
   "use strict";
   var H = HSF, app = document.getElementById("app"), V = [], MAN = [], FILA = null, R = null;
   document.getElementById("lkInv").innerHTML = H.I("grid") + "Inventário";
+  var lo = document.getElementById("lkOs"); lo.innerHTML = H.I("clip") + "Ordens de serviço"; lo.hidden = !H.PRONTO.os;
+  var li = document.getElementById("lkInd"); li.innerHTML = H.I("chart") + "Indicadores"; li.hidden = !H.PRONTO.indicadores;
   var nv = document.getElementById("lkNova"); nv.innerHTML = H.I("plus") + "Nova manutenção"; nv.hidden = !H.PRONTO.nova;
 
   function carregar() {

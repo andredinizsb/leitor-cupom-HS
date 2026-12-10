@@ -236,7 +236,7 @@
       var D = v.documentos.slice().sort(function (a, b) { var o = { vencido: 0, a_vencer: 1, em_dia: 2, sem_vencimento: 3 }; return o[a.situacao] - o[b.situacao] || String(a.vencimento || "").localeCompare(String(b.vencimento || "")); });
       var Ac = v.acessorios;
       el.innerHTML = '<div class="fr-acoes" style="margin-bottom:12px"><a class="btn" data-perfil href="/gestao/frota/documentos/?f=' + encodeURIComponent(v.frota) + '">' + I("up") + "Anexar documento</a>" +
-          (H.PRONTO.docia ? '<button class="btn ia" type="button" data-perfil id="btLerDoc">' + I("spark") + "Ler documento com IA</button>" : "") + "</div>" +
+          (H.PRONTO.docia ? '<a class="btn ia" data-perfil id="btLerDoc" href="/gestao/frota/documentos/?f=' + encodeURIComponent(v.frota) + '">' + I("spark") + "Ler documento com IA</a>" : "") + "</div>" +
         (D.length ? '<div class="fr-tw"><table class="fr-t"><thead><tr><th>Documento</th><th>Categoria</th><th>Número</th><th>Emissão</th><th>Vencimento</th><th>Responsável</th><th>Situação</th><th>Arquivo</th></tr></thead><tbody>' +
           D.map(function (d) {
             var s = H.DOC[d.situacao] || H.DOC.sem_vencimento, a = A[d.id];

@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ordens de serviço · Frota · Gestão HS</title>
+<link rel="icon" href="/icons/frota.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0E1217">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ds/hs.css?v=1">
+<link rel="stylesheet" href="/ds/frota.css?v=1">
+</head>
+<body data-mod="frota">
+<script src="/ds/shell.js?v=1"></script>
+<script src="/ds/frota.js?v=1"></script>
+<main class="fr-main">
+  <header class="hs-ph"><div class="tt"><div class="hs-crumbs"><a href="/gestao/painel/">Gestão</a> / <a href="/gestao/frota/painel/">Frota</a> / Ordens de serviço</div><h1>Ordens de serviço</h1>
+    <p>Arraste o cartão para mudar de etapa (no celular: botão “Mover para…”). Cada mudança fica no histórico.</p></div>
+    <div class="acoes"><button class="btn" type="button" data-perfil id="btNova"></button></div></header>
+  <div id="app"><div class="hs-skel" style="height:260px"></div></div>
+</main>
+<script>
+(function () {
+  "use strict";
+  var H = HSF, I = H.I, esc = H.esc, app = document.getElementById("app"), q = new URLSearchParams(location.search);
+  var ETAPAS = [["solicitada", "Solicitada"], ["aguardando_orcamento", "Aguard. orçamento"], ["aguardando_aprovacao", "Aguard. aprovação"], ["aguardando_execucao", "Aguard. execução"], ["em_andamento", "Em andamento"], ["concluida", "Concluída"]];
+  var NOME = {}; ETAPAS.forEach(function (e) { NOME[e[0]] = e[1]; }); NOME.cancelada = "Cancelada";
+  var PRI = { "Crítica": "s-danger", "Alta": "s-warn", "Média": "s-info", "Baixa": "s-neutral" }, PRIS = ["Baixa", "Média", "Alta", "Crítica"];
+  var ORIG = { campo: "Campo", escritorio: "Escritório", checklist: "Checklist", preventiva: "Preventiva" };
+  var OS = [], VEIC = [], F = { q: "", frota: q.get("f") || "", pri: "", fechadas: false };
+  document.getElementById("btNova").innerHTML = I("plus") + "Nova OS";
+  document.getElementById("btNova").addEventListener("click", function () { novaOs({ frota: F.frota }); });
+
+  function idx(e) { for (var i = 0; i < ETAPAS.length; i++) if (ETAPAS[i][0] === e) return i; return -1; }
+  function vDe(f) { for (var i = 0; i < VEIC.length; i++) if (VEIC[i].frota === f) return VEIC[i]; return null; }
+  function hojeIso() { return H.hoje ? H.hoje() : new Date().toISOString().slice(0, 10); }
+  function dias(desde) { var t = Date.parse(String(desde || "").slice(0, 10) + "T12:00:00Z"); return isFinite(t) ? Math.max(0, Math.round((Date.now() - t) / 864e5)) : 0; }
+
+  function carregar() {
+    return Promise.all([H.api("/api/gestao/frota-os"), VEIC.length ? Promise.resolve({ veiculos: VEIC }) : H.api("/api/gestao/frota-veiculos")]).then(function (r) {
+      OS = r[0].os || []; VEIC = r[1].veiculos || [];
+      desenhar();
+    }).catch(function (e) { app.innerHTML = H.erroHtml(e); });
+  }
+  function lista() {
+    var k = H.norm(F.q).replace(/[\s-]/g, "");
+    return OS.filter(function (o) {
+      if (!F.fechadas && (o.etapa === "cancelada" || (o.etapa === "concluida" && dias(o.atualizado_em) > 15))) return false;
+      if (F.frota && o.frota !== F.frota) return false;
+      if (F.pri && o.prioridade !== F.pri) return false;
+      var v = vDe(o.frota) || {};
+      return !k || H.norm([o.numero, o.frota, v.placa, v.modelo, o.titulo, o.oficina, o.responsavel].join(" ")).replace(/[\s-]/g, "").indexOf(k) >= 0;
+    });
+  }
+  function cartao(o) {
+    var v = vDe(o.frota) || {}, parado = o.parado && !o.liberado_em && o.etapa !== "concluida" && o.etapa !== "cancelada";
+    return '<div class="fr-os" draggable="' + (o.etapa === "concluida" || o.etapa === "cancelada" ? "false" : "true") + '" data-n="' + esc(o.numero) + '" tabindex="0" role="button" aria-label="' + esc(o.numero + " · " + o.frota + " · " + (o.titulo || "")) + '">' +
+      '<div class="row"><span class="fr-num">' + esc(o.numero) + "</span>" + H.badge(o.prioridade || "Média", PRI[o.prioridade] || "s-info") + "</div>" +
+      "<b>" + esc(o.frota + " · " + (o.titulo || "")) + '</b><div class="row"><span>' + esc(H.nome(v) || "") + "</span><span>" + esc(o.responsavel || "") + "</span></div>" +
+      '<div class="row" style="margin-top:6px"><span>Origem: ' + esc(ORIG[o.origem] || o.origem || "—") + "</span>" + (o.valor_orcado ? '<span class="fr-tag w">orçado ' + H.brl(o.valor_orcado) + "</span>" : "") + "</div>" +
+      (parado ? '<div style="margin-top:6px">' + H.badge("Veículo parado há " + dias(o.parado_desde) + " dia(s)", "s-warn") + "</div>" : "") +
+      (o.etapa === "cancelada" ? '<div style="margin-top:6px">' + H.badge("Cancelada", "s-neutral") + "</div>" : "") +
+      '<button class="btn ghost sm fr-mover" type="button" data-perfil data-mover="' + esc(o.numero) + '"' + (o.etapa === "concluida" || o.etapa === "cancelada" ? " hidden" : "") + ">Mover para…</button></div>";
+  }
+  function desenhar() {
+    var L = lista(), fr = {}; OS.forEach(function (o) { fr[o.frota] = 1; });
+    var opV = VEIC.filter(function (v) { return fr[v.frota] || v.frota === F.frota; });
+    app.innerHTML = '<div class="fr-filtros">' +
+      '<label class="fr-busca">' + I("search") + '<span class="sr-only">Buscar</span><input id="fq" type="search" placeholder="Nº da OS, frota, placa, oficina…" value="' + esc(F.q) + '"></label>' +
+      '<select id="fv" aria-label="Veículo"><option value="">Todos os veículos</option>' + opV.map(function (v) { return '<option value="' + esc(v.frota) + '"' + (v.frota === F.frota ? " selected" : "") + ">" + esc(v.frota + " · " + H.nome(v)) + "</option>"; }).join("") + "</select>" +
+      '<select id="fp" aria-label="Prioridade"><option value="">Prioridade</option>' + PRIS.slice().reverse().map(function (p) { return "<option" + (p === F.pri ? " selected" : "") + ">" + p + "</option>"; }).join("") + "</select>" +
+      '<label class="fr-check" style="min-height:44px"><input type="checkbox" id="ff"' + (F.fechadas ? " checked" : "") + "> Mostrar concluídas antigas e canceladas</label></div>" +
+      '<div class="fr-board">' + ETAPAS.map(function (e) {
+        var C = L.filter(function (o) { return o.etapa === e[0] || (e[0] === "concluida" && o.etapa === "cancelada"); });
+        return '<div class="fr-col" data-etapa="' + e[0] + '"><h4>' + e[1] + "<span>" + C.length + "</span></h4>" + (C.map(cartao).join("") || '<div class="fr-vazio fr-small">Nenhuma</div>') + "</div>";
+      }).join("") + "</div>" +
+      '<div class="fr-note" style="margin-top:14px">' + I("info") + "<div>Concluir uma OS pede a manutenção registrada (nota ou O.S. da oficina). As pendências do checklist ligadas a ela ficam resolvidas sozinhas.</div></div>";
+    var qi = document.getElementById("fq");
+    qi.addEventListener("input", function () { F.q = qi.value; var p = qi.selectionStart; desenhar(); var n = document.getElementById("fq"); n.focus(); n.setSelectionRange(p, p); });
+    document.getElementById("fv").addEventListener("change", function () { F.frota = this.value; desenhar(); });
+    document.getElementById("fp").addEventListener("change", function () { F.pri = this.value; desenhar(); });
+    document.getElementById("ff").addEventListener("change", function () { F.fechadas = this.checked; desenhar(); });
+    app.querySelectorAll(".fr-os").forEach(function (c) {
+      c.addEventListener("click", function (ev) { if (ev.target.closest("[data-mover]")) return; detalhe(c.dataset.n); });
+      c.addEventListener("keydown", function (ev) { if (ev.key === "Enter") detalhe(c.dataset.n); });
+      c.addEventListener("dragstart", function (ev) { ev.dataTransfer.setData("text/plain", c.dataset.n); ev.dataTransfer.effectAllowed = "move"; c.classList.add("arr"); });
+      c.addEventListener("dragend", function () { c.classList.remove("arr"); });
+    });
+    app.querySelectorAll("[data-mover]").forEach(function (b) { b.addEventListener("click", function () { escolherEtapa(acha(b.dataset.mover)); }); });
+    app.querySelectorAll(".fr-col").forEach(function (col) {
+      col.addEventListener("dragover", function (ev) { ev.preventDefault(); col.classList.add("alvo"); });
+      col.addEventListener("dragleave", function () { col.classList.remove("alvo"); });
+      col.addEventListener("drop", function (ev) { ev.preventDefault(); col.classList.remove("alvo"); var o = acha(ev.dataTransfer.getData("text/plain")); if (o && o.etapa !== col.dataset.etapa) mover(o, col.dataset.etapa); });
+    });
+    var ab = q.get("n"); if (ab) { q.delete("n"); detalhe(ab); }
+  }
+  function acha(n) { for (var i = 0; i < OS.length; i++) if (OS[i].numero === n) return OS[i]; return null; }
+  function post(c) { return H.api("/api/gestao/frota-os", c); }
+
+  // ---------- mover (pede só o que a etapa exige) ----------
+  function escolherEtapa(o) {
+    H.dialogo({ titulo: "Mover " + o.numero, texto: "Hoje em <b>" + esc(NOME[o.etapa]) + "</b>. Para onde?", botao: "Continuar",
+      corpo: '<div class="fr-list">' + ETAPAS.map(function (e) { return '<label class="fr-check"><input type="radio" name="para" value="' + e[0] + '"' + (e[0] === o.etapa ? " disabled" : "") + "> " + esc(e[1]) + (e[0] === o.etapa ? " (atual)" : "") + "</label>"; }).join("") +
+        '<label class="fr-check"><input type="radio" name="para" value="cancelada"> Cancelar a OS</label></div>',
+      salvar: function (f, fechar) { var p = (f.querySelector("input[name=para]:checked") || {}).value; if (!p) throw new Error("Escolha a etapa."); fechar(); if (p === "cancelada") cancelar(o); else mover(o, p); } });
+  }
+  function mover(o, para) {
+    if (para === "concluida") return concluir(o);
+    var volta = idx(para) < idx(o.etapa), campos = "";
+    if (volta) campos += '<label class="fr-l" for="mo">Motivo para voltar</label><input id="mo" name="motivo" required maxlength="300">';
+    if (para === "aguardando_orcamento" && !o.oficina) campos += '<label class="fr-l" for="of">Oficina</label><input id="of" name="oficina" required maxlength="120">';
+    if (para === "aguardando_aprovacao" && !(o.valor_orcado > 0)) campos += '<label class="fr-l" for="vo">Valor do orçamento (R$)</label><input id="vo" name="valor_orcado" inputmode="decimal" placeholder="0,00">' +
+      '<label class="fr-l" for="ao">ou anexe o orçamento</label><input id="ao" type="file" accept="image/*,application/pdf">';
+    if (para === "aguardando_execucao" && idx(o.etapa) < 3) campos += '<p class="fr-muted fr-small">Mover para cá aprova o orçamento' + (o.valor_orcado ? " de <b>" + H.brl(o.valor_orcado) + "</b>" : "") + " (fica gravado quem aprovou).</p>";
+    if (para === "em_andamento") campos += '<span class="fr-l">O veículo fica parado durante o serviço?</span><div class="fr-toggle" id="pa"><button type="button" data-v="1">Sim, parado</button><button type="button" data-v="0">Não, segue rodando</button></div>';
+    campos += '<label class="fr-l" for="ob">Observação (opcional)</label><input id="ob" name="obs" maxlength="300">';
+    var parado = null;
+    var d = H.dialogo({ titulo: o.numero + " → " + NOME[para], corpo: '<div class="fr-form1">' + campos + "</div>", botao: "Mover",
+      salvar: function (f, fechar) {
+        var c = H.valores(f), corpo = { acao: "etapa", numero: o.numero, para: para, obs: c.obs, motivo: c.motivo, oficina: c.oficina, valor_orcado: c.valor_orcado };
+        if (para === "em_andamento") { if (parado == null) throw new Error("Responda se o veículo fica parado."); corpo.parado = parado; }
+        var arq = f.querySelector("#ao") && f.querySelector("#ao").files[0];
+        return (arq ? anexar(o.numero, arq, "orcamento") : Promise.resolve()).then(function () { return post(corpo); }).then(function () { fechar(); return carregar(); });
+      } });
+    d.querySelectorAll("#pa button").forEach(function (b) { b.addEventListener("click", function () { parado = b.dataset.v === "1"; d.querySelectorAll("#pa button").forEach(function (x) { x.classList.toggle("on", x === b); }); }); });
+  }
+  function anexar(n, arq, etapa) {
+    return fetch("/api/gestao/frota-arquivo?ref=" + encodeURIComponent("OS:" + n) + "&nome=" + encodeURIComponent(arq.name) + "&etapa=" + etapa, { method: "POST", headers: { "Content-Type": arq.type || "application/octet-stream" }, body: arq })
+      .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.msg || "Não foi possível anexar o arquivo."); return j; });
+  }
+  function cancelar(o) {
+    H.dialogo({ titulo: "Cancelar " + o.numero, texto: "A OS fica no histórico como cancelada. As pendências ligadas voltam a ficar abertas.", perigo: true, botao: "Cancelar a OS",
+      corpo: '<label class="fr-l" for="cm">Motivo</label><input id="cm" name="motivo" required maxlength="300">',
+      salvar: function (f, fechar) { return post({ acao: "cancelar", numero: o.numero, motivo: H.valores(f).motivo }).then(function () { fechar(); return carregar(); }); } });
+  }
+  // concluir: escolhe a manutenção já lançada do veículo ou registra agora
+  function concluir(o) {
+    var de = H.somaDias(hojeIso(), -120);
+    H.api("/api/gestao/frota?frota=" + encodeURIComponent(o.frota) + "&de=" + de + "&ate=" + hojeIso()).then(function (j) {
+      var M = (j.manutencoes || j.lista || []).filter(function (m) { return !m.os_numero || m.os_numero === o.numero; });
+      var nova = "/gestao/frota/nova/?f=" + encodeURIComponent(o.frota) + "&os=" + encodeURIComponent(o.numero) + "&concluir=1" + ((o.prev_itens || [])[0] ? "&item=" + encodeURIComponent(o.prev_itens[0]) : "");
+      H.dialogo({ titulo: "Concluir " + o.numero, texto: "Qual manutenção fecha esta OS? As pendências ligadas ficam resolvidas e o veículo é liberado.", botao: "Concluir",
+        corpo: '<a class="btn block" href="' + nova + '">' + I("plus") + "Registrar a manutenção agora</a>" +
+          (M.length ? '<p class="fr-muted fr-small" style="margin:12px 0 6px">ou escolha uma já lançada (últimos 120 dias):</p><div class="fr-list">' + M.slice(0, 12).map(function (m) {
+            return '<label class="fr-check"><input type="radio" name="man" value="' + esc(m.numero) + '"><span class="grow">' + esc(m.numero + " · " + H.data(m.data) + " · " + (m.item || m.servico || "") + " · " + (m.oficina || "")) + (m.situacao === "enviada" ? " " + H.badge("a validar", "s-warn") : "") + "</span></label>"; }).join("") + "</div>"
+            : '<p class="fr-muted fr-small" style="margin-top:12px">Nenhuma manutenção deste veículo nos últimos 120 dias sem OS.</p>'),
+        salvar: function (f, fechar) { var m = (f.querySelector("input[name=man]:checked") || {}).value; if (!m) throw new Error("Escolha a manutenção ou registre uma nova."); return post({ acao: "concluir", numero: o.numero, man_numero: m }).then(function () { fechar(); return carregar(); }); } });
+    }).catch(function (e) { H.dialogo({ titulo: "Concluir", texto: esc(e.message) }); });
+  }
+
+  // ---------- detalhe ----------
+  function detalhe(n) {
+    H.api("/api/gestao/frota-os?n=" + encodeURIComponent(n)).then(function (j) {
+      var o = j.os, v = vDe(o.frota) || {}, aberta = o.etapa !== "concluida" && o.etapa !== "cancelada";
+      function kv(k, x) { return x == null || x === "" ? "" : "<dt>" + k + "</dt><dd>" + x + "</dd>"; }
+      var d = H.dialogo({ titulo: o.numero + " · " + o.frota + " · " + (o.titulo || ""),
+        texto: H.badge(NOME[o.etapa] || o.etapa, o.etapa === "concluida" ? "s-ok" : o.etapa === "cancelada" ? "s-neutral" : "s-info") + " " + H.badge(o.prioridade, PRI[o.prioridade]) + ' <a href="' + H.urlFicha(o.frota) + '">' + esc(H.nome(v)) + "</a>",
+        corpo: '<dl class="fr-dl">' + kv("Descrição", esc(o.descricao || "")) + kv("Tipo", esc(o.tipo)) + kv("Origem", esc((ORIG[o.origem] || o.origem) + (o.solicitante ? " · " + o.solicitante : ""))) +
+          kv("Oficina", esc(o.oficina || "")) + kv("Orçado (estimado)", o.valor_orcado ? H.brl(o.valor_orcado) : "") + kv("Aprovado", o.aprovado_em ? esc(H.dataHora(o.aprovado_em) + " · " + o.aprovado_por) : "") +
+          kv("Responsável", esc(o.responsavel || "")) + kv("Previsto para", o.previsto_para ? H.data(o.previsto_para) : "") +
+          kv("Veículo parado", o.parado ? esc("desde " + H.dataHora(o.parado_desde) + (o.liberado_em ? " · liberado " + H.dataHora(o.liberado_em) : "")) : "") +
+          kv("Itens da preventiva", esc((o.prev_itens || []).join(", "))) + kv("Manutenção", o.man_numero ? esc(o.man_numero) : "") + kv("Motivo do cancelamento", esc(o.cancel_motivo || "")) + "</dl>" +
+          (aberta ? '<div class="fr-acoes" style="margin:12px 0" data-perfil><button class="btn sm" type="button" data-a="mover">Mover para…</button><button class="btn ghost sm" type="button" data-a="editar">Editar</button>' +
+            '<label class="btn ghost sm" style="cursor:pointer">' + I("up") + 'Anexar<input type="file" accept="image/*,application/pdf" data-a="anexo" hidden></label><button class="btn ghost sm" type="button" data-a="concluir">Concluir</button><button class="btn ghost sm" type="button" data-a="cancelar">Cancelar OS</button></div>' : "") +
+          (o.pendencias.length ? '<h4 class="fr-h">Pendências ligadas</h4><div class="fr-list">' + o.pendencias.map(function (p) { return '<div class="fr-li"><span class="fr-dot ' + (p.status === "Resolvida" ? "ok" : "warn") + '"></span><div class="grow"><b>' + esc(p.pendencia) + "</b><span>" + esc((p.prioridade || "") + " · " + p.status + " · " + (p.origem || "")) + "</span></div></div>"; }).join("") + "</div>" : "") +
+          (o.manutencoes.length ? '<h4 class="fr-h">Manutenção</h4><div class="fr-list">' + o.manutencoes.map(function (m) { return '<div class="fr-li"><div class="grow"><b>' + esc(m.numero + " · " + (m.item || "")) + "</b><span>" + esc(H.data(m.data) + " · " + (m.oficina || "") + " · " + H.brl(m.valor_total)) + "</span></div></div>"; }).join("") + "</div>" : "") +
+          (o.anexos.length ? '<h4 class="fr-h">Anexos</h4><div class="fr-list">' + o.anexos.map(function (a) { return '<a class="fr-li" target="_blank" rel="noopener" href="/api/gestao/frota-arquivo?id=' + a.id + '">' + I("file") + '<div class="grow"><b>' + esc(a.nome) + "</b><span>" + esc((a.etapa || "") + " · " + H.dataHora(a.criado_em)) + "</span></div></a>"; }).join("") + "</div>" : "") +
+          '<h4 class="fr-h">Histórico</h4><div class="fr-list">' + o.eventos.map(function (e) { return '<div class="fr-li"><div class="grow"><b>' + esc(textoEv(e)) + "</b><span>" + esc(H.dataHora(e.quando) + " · " + (e.quem || "")) + "</span></div></div>"; }).join("") + "</div>" });
+      d.classList.add("lado");
+      function ac(a, fn) { var b = d.querySelector('[data-a="' + a + '"]'); if (b) b.addEventListener(a === "anexo" ? "change" : "click", fn); }
+      function sai() { try { d.close(); } catch (x) {} d.remove(); }
+      ac("mover", function () { sai(); escolherEtapa(o); });
+      ac("editar", function () { sai(); editar(o); });
+      ac("concluir", function () { sai(); concluir(o); });
+      ac("cancelar", function () { sai(); cancelar(o); });
+      ac("anexo", function () { var f = this.files[0]; if (!f) return; anexar(o.numero, f, o.etapa).then(function () { sai(); detalhe(o.numero); }).catch(function (e) { d.querySelector(".erro").textContent = e.message; }); });
+    }).catch(function (e) { H.dialogo({ titulo: "OS", texto: esc(e.message) }); });
+  }
+  function textoEv(e) {
+    var x = e.detalhe || {};
+    if (e.acao === "criar") return "Aberta" + (x.origem ? " (" + (ORIG[x.origem] || x.origem) + ")" : "");
+    if (e.acao === "etapa") return (NOME[x.de] || x.de) + " → " + (NOME[x.para] || x.para) + (x.motivo ? " · motivo: " + x.motivo : "") + (x.man_numero ? " · " + x.man_numero : "") + (x.parado === 1 ? " · veículo parado" : "") + (x.aprovado ? " · aprovado" : "") + (x.obs ? " · " + x.obs : "");
+    if (e.acao === "editar") return "Editada: " + Object.keys(x).join(", ");
+    return e.acao;
+  }
+  function editar(o) {
+    H.dialogo({ titulo: "Editar " + o.numero, botao: "Salvar",
+      corpo: '<div class="fr-form1"><label class="fr-l" for="et">Título</label><input id="et" name="titulo" maxlength="120" value="' + esc(o.titulo || "") + '">' +
+        '<label class="fr-l" for="ed">Descrição</label><textarea id="ed" name="descricao" rows="3">' + esc(o.descricao || "") + "</textarea>" +
+        '<label class="fr-l" for="ep">Prioridade</label><select id="ep" name="prioridade">' + PRIS.map(function (p) { return "<option" + (p === o.prioridade ? " selected" : "") + ">" + p + "</option>"; }).join("") + "</select>" +
+        '<label class="fr-l" for="eo">Oficina</label><input id="eo" name="oficina" maxlength="120" value="' + esc(o.oficina || "") + '">' +
+        '<label class="fr-l" for="ev">Valor orçado (R$)</label><input id="ev" name="valor_orcado" inputmode="decimal" value="' + (o.valor_orcado != null ? String(o.valor_orcado).replace(".", ",") : "") + '">' +
+        '<label class="fr-l" for="er">Responsável</label><input id="er" name="responsavel" maxlength="80" value="' + esc(o.responsavel || "") + '">' +
+        '<label class="fr-l" for="eq">Previsto para</label><input id="eq" type="date" name="previsto_para" value="' + esc(o.previsto_para || "") + '"></div>',
+      salvar: function (f, fechar) { return post(Object.assign({ acao: "editar", numero: o.numero }, H.valores(f))).then(function () { fechar(); return carregar(); }); } });
+  }
+
+  // ---------- nova OS (escritório; da ficha: ?f=064&nova=1[&pend=12][&item=Troca de Óleo]) ----------
+  function novaOs(pre) {
+    var d = H.dialogo({ titulo: "Nova ordem de serviço", botao: "Abrir OS",
+      corpo: '<div class="fr-form1"><label class="fr-l" for="nv">Veículo</label><select id="nv" name="frota" required><option value="">Escolha…</option>' +
+        VEIC.filter(function (v) { return v.status !== "inativo"; }).map(function (v) { return '<option value="' + esc(v.frota) + '"' + (v.frota === pre.frota ? " selected" : "") + ">" + esc(v.frota + " · " + H.nome(v) + (v.placa ? " · " + v.placa : "")) + "</option>"; }).join("") + "</select>" +
+        '<div id="nx"></div>' +
+        '<label class="fr-l" for="nt">O que precisa ser feito</label><input id="nt" name="titulo" maxlength="120" placeholder="Ex.: Freio traseiro fazendo barulho">' +
+        '<label class="fr-l" for="nd">Detalhes (opcional)</label><textarea id="nd" name="descricao" rows="3"></textarea>' +
+        '<span class="fr-l">Prioridade</span><div class="fr-toggle" id="np">' + PRIS.map(function (p) { return '<button type="button" data-v="' + p + '"' + (p === "Média" ? ' class="on"' : "") + ">" + p + "</button>"; }).join("") + "</div>" +
+        '<label class="fr-l" for="no">Oficina (opcional)</label><input id="no" name="oficina" maxlength="120"></div>',
+      salvar: function (f, fechar) {
+        var c = H.valores(f), pr = d.querySelector("#np .on");
+        var pend = [].map.call(d.querySelectorAll("input[name=pend]:checked"), function (x) { return Number(x.value); });
+        var prev = [].map.call(d.querySelectorAll("input[name=prev]:checked"), function (x) { return x.value; });
+        if (!c.frota) throw new Error("Escolha o veículo.");
+        return post({ acao: "criar", frota: c.frota, titulo: c.titulo, descricao: c.descricao, oficina: c.oficina, prioridade: pr ? pr.dataset.v : "Média", pend_ids: pend, prev_itens: prev })
+          .then(function (j) { fechar(); return carregar().then(function () { detalhe(j.numero); }); });
+      } });
+    d.querySelectorAll("#np button").forEach(function (b) { b.addEventListener("click", function () { d.querySelectorAll("#np button").forEach(function (x) { x.classList.toggle("on", x === b); }); }); });
+    var sel = d.querySelector("#nv");
+    function extras() {
+      var f = sel.value, box = d.querySelector("#nx"); box.innerHTML = "";
+      if (!f) return;
+      box.innerHTML = '<div class="hs-skel" style="height:40px;margin-top:8px"></div>';
+      H.api("/api/gestao/frota-veiculos?f=" + encodeURIComponent(f)).then(function (j) {
+        var v = j.veiculo, P = (v.pendencias || []).filter(function (p) { return !p.os_numero; }), Pv = (v.preventiva || []).filter(function (p) { return p.situacao === "vencida" || p.situacao === "proxima" || p.item === pre.item; });
+        if (pre.item && f === pre.frota && !Pv.some(function (p) { return p.item === pre.item; })) Pv.push({ item: pre.item, situacao: "sem_historico" });
+        box.innerHTML = (P.length ? '<span class="fr-l">Pendências abertas (marque as que entram na OS)</span><div class="fr-list">' + P.map(function (p) {
+            return '<label class="fr-check"><input type="checkbox" name="pend" value="' + p.id + '"' + (String(p.id) === pre.pend ? " checked" : "") + '><span class="grow">' + esc(p.pendencia) + ' <span class="fr-muted fr-small">' + esc(p.prioridade || "") + "</span></span></label>"; }).join("") +
+            '</div><button class="btn ia sm" type="button" id="nia" style="margin-top:8px">' + I("spark") + "Sugerir com IA</button><div id=\"niar\"></div>" : "") +
+          (Pv.length ? '<span class="fr-l">Preventiva vencida / próxima</span><div class="fr-list">' + Pv.map(function (p) {
+            return '<label class="fr-check"><input type="checkbox" name="prev" value="' + esc(p.item) + '"' + (p.item === pre.item ? " checked" : "") + '><span class="grow">' + esc(p.item) + " " + H.badge((H.PREV[p.situacao] || [p.situacao])[0], (H.PREV[p.situacao] || [0, "s-warn"])[1]) + "</span></label>"; }).join("") + "</div>" : "");
+        var t = d.querySelector("#nt");
+        if (!t.value && pre.item && f === pre.frota) t.value = pre.item;
+        if (!t.value && pre.pend) P.forEach(function (p) { if (String(p.id) === pre.pend) t.value = p.pendencia; });
+        var bia = d.querySelector("#nia"); if (bia) bia.addEventListener("click", function () { sugerir(f, d); });
+      }).catch(function (e) { box.innerHTML = '<div class="msg">' + esc(e.message) + "</div>"; });
+    }
+    sel.addEventListener("change", extras); extras();
+  }
+  // "Sugerir com IA": organiza as pendências e escreve a mensagem para a oficina (só sugere; nada é enviado)
+  function sugerir(f, d) {
+    var out = d.querySelector("#niar"), pend = [].map.call(d.querySelectorAll("input[name=pend]:checked"), function (x) { return Number(x.value); });
+    out.innerHTML = '<div class="fr-loading"><span class="fr-spin"></span>Pedindo ao computador do escritório…</div>';
+    post({ acao: "sugerir_ia", frota: f, pend_ids: pend }).then(function (j) {
+      var t0 = Date.now();
+      (function olhar() {
+        H.api("/api/gestao/frota-os?job=" + j.job).then(function (r) {
+          var jb = r.job, robo = jb.robo_visto_em && Date.now() - Date.parse(jb.robo_visto_em) < 5 * 60e3;
+          if (jb.status === "feito" && jb.resultado) {
+            var R = jb.resultado;
+            out.innerHTML = '<div class="fr-note">' + I("spark") + "<div><b>Sugestão</b> " + esc(R.resumo || "") + (R.mensagem_oficina ? '<textarea rows="5" readonly style="width:100%;margin-top:8px" id="nmsg">' + esc(R.mensagem_oficina) + '</textarea><button class="btn ghost sm" type="button" id="ncp">Copiar mensagem</button>' : "") + "</div></div>";
+            var dsc = d.querySelector("#nd"); if (dsc && !dsc.value) dsc.value = (R.pendencias || []).map(function (p) { return "- " + p.texto + " (" + p.prioridade + ")"; }).join("\n");
+            var cp = d.querySelector("#ncp"); if (cp) cp.addEventListener("click", function () { navigator.clipboard.writeText(d.querySelector("#nmsg").value).then(function () { cp.textContent = "Copiada"; }); });
+          } else if (jb.status === "erro") out.innerHTML = '<div class="msg">A leitura deu erro. Escreva a OS à mão.</div>';
+          else if (!robo || Date.now() - t0 > 90e3) out.innerHTML = '<div class="fr-note w">' + I("info") + "<div>O computador do escritório está desligado ou ocupado. Escreva a OS à mão; o pedido fica na fila.</div></div>";
+          else setTimeout(olhar, 3000);
+        }).catch(function (e) { out.innerHTML = '<div class="msg">' + esc(e.message) + "</div>"; });
+      })();
+    }).catch(function (e) { out.innerHTML = '<div class="msg">' + esc(e.message) + "</div>"; });
+  }
+
+  carregar().then(function () { if (q.get("nova") === "1") novaOs({ frota: q.get("f") || "", pend: q.get("pend") || "", item: q.get("item") || "" }); });
+})();
+</script>
+</body>
+</html>

@@ -5,7 +5,7 @@
   "use strict";
   var HSF = window.HSF = {};
   // telas que já estão publicadas (os botões que levam a telas ainda não publicadas ficam escondidos)
-  HSF.PRONTO = { nova: true, os: false, dossie: false, indicadores: false, abast: false, acessorios: false };
+  HSF.PRONTO = { nova: true, os: true, docia: true, dossie: false, indicadores: true, abast: false, acessorios: false };
 
   /* ---------- ícones (traço no estilo Lucide) ---------- */
   var P = {
@@ -39,7 +39,9 @@
     x: '<path d="M18 6 6 18M6 6l12 12"/>',
     refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
     shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
-    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'
+    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+    cal: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'
   };
   HSF.I = function (n, cls) { return '<svg class="fr-i ' + (cls || "") + '" viewBox="0 0 24 24" aria-hidden="true">' + (P[n] || "") + "</svg>"; };
 
@@ -215,7 +217,7 @@
   HSF.dialogo = function (o) {
     var d = document.createElement("dialog"); d.className = "fr-dlg";
     d.innerHTML = "<form method=\"dialog\" novalidate><h3>" + HSF.esc(o.titulo) + "</h3>" + (o.texto ? "<p>" + o.texto + "</p>" : "") + (o.corpo || "") +
-      '<div class="erro" role="alert"></div><div class="pe"><button type="button" class="btn ghost" data-x="fechar">Cancelar</button>' +
+      '<div class="erro" role="alert"></div><div class="pe"><button type="button" class="btn ghost" data-x="fechar">' + (o.salvar ? "Cancelar" : "Fechar") + '</button>' +
       (o.salvar ? '<button type="submit" class="btn' + (o.perigo ? " red" : "") + '" data-x="ok">' + HSF.esc(o.botao || "Salvar") + "</button>" : "") + "</div></form>";
     document.body.appendChild(d);
     var f = d.querySelector("form"), er = d.querySelector(".erro"), ok = d.querySelector('[data-x="ok"]');

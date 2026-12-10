@@ -178,7 +178,7 @@ body{margin:0}
       "Enviar", function (fotos) {
         var pr = app.querySelector("#pr .on");
         return H.api("/api/campo/frota", { acao: "problema", frota: V.frota, colaborador: nome(), texto: app.querySelector("#tx").value.trim(), prioridade: pr ? pr.getAttribute("data-v") : "Média", arquivos: fotos.map(function (a) { return { nome: a.nome, dados: a.dados }; }) })
-          .then(function (j) { V = null; return "<h2>" + (j.ja_existe ? "Já estava registrado" : "Problema registrado") + '</h2><p class="fr-muted" style="margin:0">' + esc(j.ja_existe ? j.msg : "O escritório vai ver na lista de pendências do veículo.") + "</p>"; });
+          .then(function (j) { V = null; return "<h2>" + (j.ja_existe ? "Já estava registrado" : "Problema registrado") + '</h2><p class="fr-muted" style="margin:0">' + esc(j.ja_existe ? j.msg : j.os ? "Já virou a ordem de serviço " + j.os + " para o escritório." : "O escritório vai ver na lista de pendências do veículo.") + "</p>"; });
       });
     app.querySelectorAll("#pr button").forEach(function (b) { b.addEventListener("click", function () { app.querySelectorAll("#pr button").forEach(function (x) { x.classList.toggle("on", x === b); }); }); });
   }

@@ -11,6 +11,7 @@ import { tokenOk, b64ParaBytes, brData } from "../../../lib/rdo.js";
 import { relatorioHtml, dadosRelatorio, dataUri, regRdoJotform } from "../../../lib/relatorio.js";
 import { ITENS } from "../../../lib/checklist.js";
 import { garantir as garantirCompras, norm as normCompras } from "../../../lib/compras.js";
+import { garantirFrota } from "../../../lib/frota-base.js";
 import { TABELAS, SQL_BYTES, DIAS_CHECKLIST, DIAS_FROTA, nomeFoto, nomeArquivoFrota, tsv, resumoHtml, resumoFrotaHtml, uso, situacao, comR2Contado } from "../../../lib/fotos.js";
 //   GET  listar?tipo=frota&dias=180              -> id, ref, arquivo, bytes, frota, data, documento (NF/PDF/fotos das manutenções com +N dias; arquivos de documentos: todos)
 //   GET  resumo?tipo=frota&numero=MAN:MAN-2026-000001 (ou DOC:12)
@@ -245,6 +246,7 @@ export async function onRequest({ request, env, params }) {
       else if (diasR > 0) rs = await db.prepare(sel + "r.data_inicio < ?1 ORDER BY f.numero, f.ordem LIMIT 2000").bind(new Date(Date.now() - diasR * 864e5).toISOString().slice(0, 10)).all();
       else return resp({ ok: false, erro: "sem_obra_ou_dias" }, 400);
     } else if (tipo === "frota") {
+      await garantirFrota(db);   // colunas situacao / sem_vencimento usadas no filtro abaixo
       // NF/PDF/fotos das manutenções com mais de N dias (e com o relatório salvo).
       // Arquivos dos DOCUMENTOS (CRLV, apólice, ANTT...) vão todos, de qualquer idade: ficam só no servidor (26/11) — na nuvem só de passagem.
       const dias = Math.max(1, parseInt(q.get("dias") || DIAS_FROTA, 10) || DIAS_FROTA);
@@ -252,8 +254,11 @@ export async function onRequest({ request, env, params }) {
         "coalesce(m.frota, d.frota, '') AS frota, substr(a.criado_em, 1, 10) AS data, coalesce(d.documento, '') AS documento FROM frota_arquivos a " +
         "LEFT JOIN frota_manut m ON a.ref = 'MAN:' || m.numero LEFT JOIN frota_docs d ON a.ref = 'DOC:' || d.id " +
         "WHERE (a.dados IS NOT NULL OR a.r2_key IS NOT NULL) AND (a.ref LIKE 'DOC:%' OR (a.criado_em < ?1 AND " + COM_RELATORIO("frota", "substr(a.ref, 5)") + ")) " +
+        // Frota parte 5 [F-6]: documento vigente (ativo e sem vencimento ou vencendo hoje/depois) e foto do veículo (VEI:) continuam na nuvem; manutenção "enviada" (a validar) também
+        "AND NOT (a.ref LIKE 'DOC:%' AND coalesce(d.ativo, 0) = 1 AND (coalesce(d.sem_vencimento, 0) = 1 OR d.vencimento IS NULL OR d.vencimento = '' OR d.vencimento >= ?2)) " +
+        "AND a.ref NOT LIKE 'VEI:%' AND coalesce(m.situacao, '') <> 'enviada' " +
         "ORDER BY a.ref, a.id LIMIT 2000")
-        .bind(new Date(Date.now() - dias * 864e5).toISOString().slice(0, 10)).all();
+        .bind(new Date(Date.now() - dias * 864e5).toISOString().slice(0, 10), new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10)).all();
     } else {
       const dias = Math.max(1, parseInt(q.get("dias") || DIAS_CHECKLIST, 10) || DIAS_CHECKLIST);
       const corte = new Date(Date.now() - dias * 864e5).toISOString().slice(0, 10);

@@ -27,6 +27,10 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:0 0 12px}
 .arq{font-size:13px;color:var(--text-muted)}
 .form .chk{display:flex;gap:8px;align-items:center;font-weight:400;font-size:13px;color:var(--text-muted)}.form .chk input{width:18px;min-height:18px;height:18px;padding:0}
 .serv{font-size:12px;color:var(--text-muted);word-break:break-all;flex-basis:100%}
+/* parte 4: leitura com IA e "a conferir" */
+.iasug{border:1px solid var(--border);border-radius:10px;padding:12px;margin-top:12px;background:var(--surface-muted);font-size:14px}
+.iasug dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:8px 0}.iasug dt{color:var(--text-muted)}.iasug dd{margin:0;overflow-wrap:anywhere}
+.btn.ia{gap:6px}
 </style>
 </head>
 <body data-mod="documentos">
@@ -45,11 +49,13 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:0 0 12px}
       <label>Emissão<input type="date" name="emissao"></label>
       <label>Vencimento<input type="date" name="vencimento" id="venc"><span class="chk"><input type="checkbox" id="semVenc"> Sem vencimento (não vence)</span></label>
       <label>Responsável<input name="responsavel"></label>
+      <label>Categoria<select name="categoria" id="cat"><option value="">Automática (pelo nome)</option></select><span class="chk"><input type="checkbox" id="loc"> Entra no dossiê de locação</span></label>
       <label class="larga">Observação<textarea name="obs"></textarea></label>
       <label class="larga">Arquivo do documento (foto ou PDF, até 25 MB — fica guardado no servidor da empresa)<input type="file" id="arq" accept="image/*,application/pdf"></label>
     </div>
     <div class="acoes"><button class="btn" type="submit" id="btnSalvar">Salvar</button><button class="btn ghost" type="button" id="btnCancelar">Cancelar</button>
-      <button class="btn ghost" type="button" id="btnExcluir" hidden>Excluir documento</button><span class="arq" id="arqInfo"></span></div>
+      <button class="btn ghost" type="button" id="btnExcluir" hidden>Excluir documento</button><button class="btn ghost ia" type="button" id="btnIA" hidden>✨ Ler com IA</button><span class="arq" id="arqInfo"></span></div>
+    <div id="iaBox"></div>
     <div id="avisoForm"></div>
   </form>
   <div class="barra"><label>Situação<select id="fSit"><option value="">Todas</option><option>VENCIDO</option><option>VENCE EM 30 DIAS</option><option>Em dia</option><option>Sem data</option><option>Sem vencimento</option></select></label>
@@ -90,6 +96,7 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:0 0 12px}
     $("lista").innerHTML = '<div class="vazio">Carregando…</div>';
     api("/api/gestao/frota-docs").then(function (j) {
       DOCS = j.documentos || []; HOJE = j.hoje;
+      if (j.categorias && $("cat").options.length < 2) $("cat").innerHTML += j.categorias.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join("");
       var tipos = {}; TIPOS_BASE.concat(DOCS.map(function (d) { return d.documento; })).forEach(function (t) { tipos[t] = 1; });
       $("tiposDoc").innerHTML = Object.keys(tipos).sort().map(function (t) { return '<option value="' + esc(t) + '">'; }).join("");
       desenhar();
@@ -108,7 +115,7 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:0 0 12px}
     $("lista").innerHTML = L.length ? L.map(function (d) {
       var s = situacao(d), n = diasPara(d), cls = s === "VENCIDO" ? " pb" : s === "VENCE EM 30 DIAS" ? " at" : s === "Sem data" ? " cz" : "";
       var nm = nomeFrota(d), vei = String(d.veiculo || "").replace(/\s+/g, " ").trim();
-      var h = '<div class="card"><div class="topo"><span class="num">' + esc(nm) + '</span><span class="badge' + cls + '">' + esc(s) + '</span></div>';
+      var h = '<div class="card"><div class="topo"><span class="num">' + esc(nm) + '</span><span class="badge' + cls + '">' + esc(s) + '</span>' + (d.a_conferir ? ' <span class="badge at">A conferir</span>' : "") + '</div>';
       h += '<div class="meta">' + esc(vei && vei !== nm ? vei : "") + '</div><dl><dt>Documento</dt><dd>' + esc(d.documento) + '</dd>';
       if (d.numero) h += '<dt>Número</dt><dd>' + esc(d.numero) + '</dd>';
       if (d.emissao) h += '<dt>Emissão</dt><dd>' + esc(brd(d.emissao)) + '</dd>';
@@ -122,6 +129,8 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:0 0 12px}
       h += '</dl><div class="acoes">' + (serv ? '<button class="btn ghost peq" type="button" data-copiar="' + esc(serv) + '">Copiar caminho do arquivo</button>' :
         a ? '<a class="btn ghost peq" target="_blank" rel="noopener" href="/api/gestao/frota-arquivo?id=' + a.id + '">Ver arquivo</a>' : "");
       h += '<button class="btn ghost peq" type="button" data-editar="' + d.id + '">Editar / renovar</button>';
+      if (d.a_conferir) h += '<button class="btn peq" type="button" data-conferir="' + d.id + '">Conferido</button>';
+      if (/^\d{3}$/.test(String(d.frota || ""))) h += '<a class="btn ghost peq" href="/gestao/frota/veiculo/?f=' + encodeURIComponent(d.frota) + '#docs">Ficha do veículo</a>';
       if (serv) h += '<div class="serv">No servidor: ' + esc(serv) + '</div>'; else if (a) h += '<div class="serv">Vai para o servidor no próximo "Atualizar tudo" da planilha.</div>';
       return h + '</div></div>';
     }).join("") : '<div class="vazio">Nenhum documento.</div>';
@@ -132,6 +141,10 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:0 0 12px}
     if (d) ["documento", "numero", "emissao", "vencimento", "responsavel", "obs"].forEach(function (k) { fd.elements.namedItem(k).value = d[k] || ""; });
     if (d) fd.veiculo.value = d.veiculo || d.frota || "";
     $("semVenc").checked = !!(d && d.sem_vencimento); travarVenc();
+    $("cat").value = (d && d.categoria) || ""; $("loc").checked = !!(d && d.obrigatorio_locacao); $("iaBox").innerHTML = "";
+    if (!d && FILTRO && NOME[FILTRO]) fd.veiculo.value = NOME[FILTRO];
+    $("btnIA").hidden = !(d && d.arquivo && !d.arquivo.servidor);
+    if (d && d.ia_job) acompanharIA(d.ia_job, true);
     fd.hidden = false; fd.scrollIntoView({ behavior: "smooth" }); fd.veiculo.focus();
   }
   $("btnNovo").addEventListener("click", function () { abrirForm(null); });
@@ -140,6 +153,8 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:0 0 12px}
   $("semVenc").addEventListener("change", travarVenc);
   $("lista").addEventListener("click", function (ev) {
     var c = ev.target.getAttribute && ev.target.getAttribute("data-copiar");
+    var cf = ev.target.getAttribute && ev.target.getAttribute("data-conferir");
+    if (cf) { ev.target.disabled = true; api("/api/gestao/frota-docs", { acao: "conferir", id: Number(cf) }).then(carregar).catch(function (e) { alert(e.message); }); return; }
     if (c) { var b = ev.target; navigator.clipboard.writeText(c).then(function () { b.textContent = "Caminho copiado"; }, function () { prompt("Caminho do arquivo no servidor:", c); }); return; }
     var id = ev.target.getAttribute && ev.target.getAttribute("data-editar"); if (!id) return;
     abrirForm(DOCS.filter(function (d) { return String(d.id) === id; })[0]);
@@ -178,6 +193,7 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:0 0 12px}
     ["veiculo", "documento", "numero", "emissao", "vencimento", "responsavel", "obs"].forEach(function (k) { d[k] = fd.elements.namedItem(k).value; });
     var m = /^(\d{3})\b/.exec(d.veiculo.trim()); d.frota = editando && d.veiculo === editando.veiculo ? (editando.frota || "") : m ? m[1] : "";
     d.sem_vencimento = $("semVenc").checked; if (d.sem_vencimento) d.vencimento = "";
+    d.categoria = $("cat").value; d.obrigatorio_locacao = $("loc").checked;
     $("btnSalvar").disabled = true;
     api("/api/gestao/frota-docs", d).then(function (j) { editando = Object.assign({}, editando || {}, { id: j.id }); return enviarArquivo(j.id); })
       .then(function () { fd.hidden = true; carregar(); })
@@ -189,6 +205,40 @@ h2{font-size:17px;line-height:24px;font-weight:600;margin:0 0 12px}
     api("/api/gestao/frota-docs", { acao: "excluir", id: editando.id }).then(function () { fd.hidden = true; carregar(); }).catch(function (e) { alert(e.message); });
   });
   $("fSit").addEventListener("change", desenhar); $("q").addEventListener("input", desenhar);
+
+  // [parte 4] ?f=064: abre já filtrado no veículo (vem da ficha)
+  var FILTRO = (new URLSearchParams(location.search).get("f") || "").replace(/\D/g, "").slice(0, 3);
+  if (FILTRO) $("q").value = FILTRO;
+  // leitura com IA (robô do computador do escritório): só sugere; quem salva é o escritório
+  function isoDe(br) { var m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(br || "").trim()); return m ? m[3] + "-" + m[2] + "-" + m[1] : ""; }
+  $("btnIA").addEventListener("click", function () {
+    if (!editando) return;
+    $("btnIA").disabled = true;
+    api("/api/gestao/frota-docs", { acao: "ler_ia", id: editando.id }).then(function (j) { acompanharIA(j.job, false); })
+      .catch(function (e) { $("iaBox").innerHTML = '<div class="msg">' + esc(e.message) + '</div>'; }).then(function () { $("btnIA").disabled = false; });
+  });
+  function acompanharIA(job, silencioso) {
+    var t0 = Date.now(), box = $("iaBox");
+    if (!silencioso) box.innerHTML = '<div class="iasug">Lendo o documento no computador do escritório…</div>';
+    (function olhar() {
+      api("/api/gestao/frota-docs?job=" + job).then(function (r) {
+        var jb = r.job, R = jb.resultado, robo = jb.robo_visto_em && Date.now() - Date.parse(jb.robo_visto_em) < 5 * 60e3;
+        if (jb.status === "feito" && R) {
+          var C = [["Documento", R.documento], ["Número", R.numero], ["Emissão", R.emissao], ["Vencimento", R.vencimento], ["Placa", R.placa], ["Seguradora", R.seguradora], ["Observação", R.observacao]].filter(function (x) { return x[1]; });
+          box.innerHTML = '<div class="iasug"><b>✨ Leitura do documento</b> <span class="arq">(confira antes de salvar)</span><dl>' + C.map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd>"; }).join("") + '</dl><button class="btn peq" type="button" id="iaUsar">Usar estes dados</button></div>';
+          $("iaUsar").addEventListener("click", function () {
+            if (R.numero) fd.elements.namedItem("numero").value = R.numero;
+            if (isoDe(R.emissao)) fd.elements.namedItem("emissao").value = isoDe(R.emissao);
+            if (isoDe(R.vencimento)) { $("semVenc").checked = false; travarVenc(); $("venc").value = isoDe(R.vencimento); }
+            this.textContent = "Preenchido: confira e salve"; this.disabled = true;
+          });
+        } else if (jb.status === "erro") { if (!silencioso) box.innerHTML = '<div class="msg">A leitura deu erro. Preencha à mão.</div>'; }
+        else if (silencioso) { if (jb.status === "pendente" || jb.status === "processando") box.innerHTML = '<div class="iasug">A leitura deste documento está na fila do computador do escritório.</div>'; }
+        else if (!robo || Date.now() - t0 > 90e3) box.innerHTML = '<div class="msg at">O computador do escritório está desligado ou ocupado. A leitura fica na fila; abra o documento de novo mais tarde, ou preencha à mão.</div>';
+        else setTimeout(olhar, 3000);
+      }).catch(function () { if (!silencioso) box.innerHTML = '<div class="msg">Não foi possível acompanhar a leitura.</div>'; });
+    })();
+  }
   carregar();
 })();
 </script>

@@ -40,6 +40,17 @@
       return (f ? '<a class="btn lg block" href="' + H.urlFicha(f, "manut") + '">Abrir a ficha do veículo</a>' : "") +
         '<a class="btn ghost lg block" href="/gestao/frota/nova/' + (f ? "?f=" + encodeURIComponent(f) : "") + '">Lançar outra</a>' +
         '<a class="btn ghost lg block" href="/gestao/frota/painel/">Voltar ao painel</a>';
+    },
+    // [parte 4] veio do "Concluir" da OS: a manutenção salva fecha a OS
+    aoFim: function (r, v, raiz) {
+      var os = q.get("os");
+      if (q.get("concluir") !== "1" || !os || !r || !r.numero || modo !== "nova") return;
+      var nota = document.createElement("div"); nota.className = "fr-note"; nota.style.margin = "12px 16px";
+      nota.innerHTML = H.I("info") + "<div>Fechando a " + H.esc(os) + "…</div>";
+      var corpo = raiz.querySelector(".fr-done"); (corpo || raiz).appendChild(nota);
+      H.api("/api/gestao/frota-os", { acao: "concluir", numero: os, man_numero: r.numero })
+        .then(function (j) { nota.innerHTML = H.I("check") + "<div><b>" + H.esc(os) + " concluída.</b> " + (j.pendencias_resolvidas ? j.pendencias_resolvidas + " pendência(s) resolvida(s). " : "") + '<a href="/gestao/frota/os/?n=' + encodeURIComponent(os) + '">Ver a OS</a></div>'; })
+        .catch(function (e) { nota.className = "fr-note w"; nota.innerHTML = H.I("info") + "<div>A manutenção foi salva, mas a OS não fechou: " + H.esc(e.message) + ' <a href="/gestao/frota/os/?n=' + encodeURIComponent(os) + '">Abrir a OS</a></div>'; });
     }
   });
 })();

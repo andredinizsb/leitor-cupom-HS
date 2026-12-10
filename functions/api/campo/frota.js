@@ -9,6 +9,7 @@
 // POST { acao:"problema", frota, texto, prioridade, arquivos:[1 foto] }                     -> pendência (origem CAMPO)
 // POST { acao:"documento", frota, documento, arquivos:[1] }                                 -> documento "a conferir" + pedido de leitura (ler_doc_veiculo)
 // PIN e limite: conferirCampo (lib/acessos.js) + no máximo 20 envios por hora por colaborador/aparelho.
+import { criarOs } from "../../../lib/frota-os.js";
 import { resp, origemOk, semBanco, ERRO_BANCO, txt, agora } from "../../../lib/aut.js";
 import { conferirCampo, ipDe } from "../../../lib/acessos.js";
 import { comR2Contado } from "../../../lib/fotos.js";
@@ -128,7 +129,13 @@ async function problema(env, d, nome, quem) {
   const ids = [];
   for (const a of la.arqs.slice(0, 1)) { const x = await gravarArquivo(env, "PEND:" + id, a); if (x) ids.push(x); }
   if (ids.length) await db.prepare("UPDATE frota_pend SET foto_ids = ?2 WHERE id = ?1").bind(id, JSON.stringify(ids)).run();
-  return { ok: true, id: id, prioridade: prio, foto: ids.length > 0 };
+  // [parte 4] Alta/Crítica já abre a OS "solicitada" para o escritório (§5)
+  let os = null;
+  if (prio === "Alta" || prio === "Crítica") {
+    const r = await criarOs(env, { frota: v.frota, titulo: texto, descricao: "Relatado pelo Campo (" + nome + "): " + texto, prioridade: prio, pend_ids: [id], origem: "campo", solicitante: nome }, { quem: quem, canal: "campo" });
+    if (r && r.ok) os = r.numero;
+  }
+  return { ok: true, id: id, prioridade: prio, foto: ids.length > 0, os: os };
 }
 
 async function documento(env, d, nome, quem) {
