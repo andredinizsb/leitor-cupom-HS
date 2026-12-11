@@ -124,7 +124,7 @@
   };
   HSF.rotMed = function (v) { return v.medidor === "h" ? "Horímetro" : "Km"; };
   // utilidade do veículo: "Caminhão Munck" -> "Munck"; "Carro", "Caminhonete", "Equipamento" ficam como estão
-  HSF.uso = function (v) { var c = String(v.categoria || v.tipo || "").trim(); return c.replace(/^caminh[aã]os+/i, "").trim() || c; };
+  HSF.uso = function (v) { var c = String(v.categoria || v.tipo || "").trim(); return c.replace(/^caminh[aã]o\s+/i, "").trim() || c; };
   HSF.rotulo = function (v) { var n = [v.marca, v.modelo].filter(Boolean).join(" "), u = HSF.uso(v); return [v.frota, n, u && HSF.norm(n).indexOf(HSF.norm(u)) < 0 ? u : ""].filter(Boolean).join(" • "); };
   HSF.nome = function (v) { return [v.marca, v.modelo].filter(Boolean).join(" ") || v.descricao || "Veículo " + v.frota; };
   HSF.obras = {};
