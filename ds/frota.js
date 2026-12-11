@@ -82,7 +82,7 @@
   /* ---------- textos e selos ---------- */
   HSF.ST = { operacional: ["Operacional", "s-ok"], manutencao: ["Em manutenção", "s-warn"], indisponivel: ["Indisponível", "s-danger"], inativo: ["Inativo", "s-neutral"] };
   HSF.SA = { ok: ["Em dia", "s-ok"], warn: ["Atenção", "s-warn"], danger: ["Crítico", "s-danger"], neutral: ["Sem dado", "s-neutral"] };
-  HSF.PREV = { vencida: ["Vencida", "s-danger", "danger"], proxima: ["Próxima", "s-warn", "warn"], em_dia: ["Em dia", "s-ok", "ok"], sem_historico: ["Sem histórico", "s-neutral", "neutral"] };
+  HSF.PREV = { vencida: ["Vencida", "s-danger", "danger"], proxima: ["Próxima", "s-warn", "warn"], em_dia: ["Em dia", "s-ok", "ok"], corretiva: ["Corretiva", "s-neutral", "neutral"], sem_historico: ["Sem histórico", "s-neutral", "neutral"] };
   HSF.DOC = { vencido: ["Vencido", "s-danger"], a_vencer: ["A vencer", "s-warn"], em_dia: ["Em dia", "s-ok"], sem_vencimento: ["Sem vencimento", "s-neutral"] };
   // seguro vencido de carro/caminhonete vem com nivel "warn" do servidor (amarelo); caminhão continua vermelho
   HSF.docSit = function (d) { return d.situacao === "vencido" && d.nivel === "warn" ? ["Vencido", "s-warn"] : (HSF.DOC[d.situacao] || HSF.DOC.sem_vencimento); };

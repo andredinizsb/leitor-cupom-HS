@@ -184,7 +184,7 @@
     function outroOn() { return !!S.outroOn || !!outroTx(); }
     function mini(v) { return '<div class="mini">' + H.foto(v) + "</div>"; }
     function p1() {
-      var prev = (V.preventiva || []).slice().sort(function (a, b) { var o2 = { vencida: 0, proxima: 1, sem_historico: 2, em_dia: 3 }; return o2[a.situacao] - o2[b.situacao]; });
+      var prev = (V.preventiva || []).slice().sort(function (a, b) { var o2 = { vencida: 0, proxima: 1, sem_historico: 2, em_dia: 3, corretiva: 4 }; return o2[a.situacao] - o2[b.situacao]; });
       var chk = function (p) { var b = H.PREV[p.situacao] || H.PREV.sem_historico; return '<label class="fr-check"><input type="checkbox" data-item="' + esc(p.item) + '"' + (S.itens.indexOf(p.item) >= 0 ? " checked" : "") + '><span class="grow">' + esc(p.item) + "</span>" + H.badge(b[0], b[1]) + "</label>"; };
       var os = (H.PRONTO.os && V.os_abertas && V.os_abertas.length) ? '<div><span class="fr-l">É de uma OS aberta?</span><div style="display:flex;flex-direction:column;gap:8px">' + V.os_abertas.map(function (x) {
         return '<label class="fr-check"><input type="radio" name="os" value="' + esc(x.numero) + '"' + (S.os === x.numero ? " checked" : "") + '><span class="grow">' + esc(x.numero + " · " + (x.titulo || "")) + "</span></label>"; }).join("") +

@@ -29,7 +29,7 @@ body{margin:0}
 <body>
 <header class="hs-topbar"><img src="/icons/frota.svg" alt=""><span class="nm">Manutenção / Frota</span><span class="sp"></span><a class="apps" href="/inicio/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span class="l">Todos os apps</span></a></header>
 <main class="fr-app" id="app"><div class="fr-mbody"><div class="hs-skel" style="height:200px"></div></div></main>
-<script src="/ds/frota.js?v=3"></script>
+<script src="/ds/frota.js?v=4"></script>
 <script src="/ds/frota-nova.js?v=2"></script>
 <script>
 (function () {
@@ -46,6 +46,7 @@ body{margin:0}
   function msg(t, cls) { return '<div class="msg ' + (cls || "") + '" role="status">' + esc(t) + "</div>"; }
 
   // listas do Jotform (nomes e placas), como o checklist
+  H.carregarObras();   // nome das obras (local do último abastecimento)
   fetch("/api/opcoes").then(function (r) { return r.json(); }).then(function (j) { COLAB = (j && j.colaboradores) || []; PLACAS = (j && j.placa) || []; if (location.hash === "" || location.hash === "#/") rota(); }).catch(function () {});
 
   // QR colado na cabine abre /frota/?f=064
@@ -69,7 +70,7 @@ body{margin:0}
       '<label class="fr-busca">' + I("search") + '<input id="q" type="search" placeholder="Placa, modelo ou nº da frota" aria-label="Buscar veículo"></label>' +
       '<button class="btn ghost lg block" type="button" id="qr">' + I("qr") + "Ler QR do veículo</button>" +
       '<div class="fr-sec">Veículos</div><div class="fr-lista" id="lista"><div class="hs-skel" style="height:64px"></div></div></div>';
-    app.innerHTML = html;
+    app.innerHTML = html; ligarGo();   // 11/12/2026: o "Voltar" do topo (para Todos os apps) não respondia
     var c = document.getElementById("colab"); if (c) c.addEventListener("change", function () { try { localStorage.setItem(LS_NOME, c.value); } catch (e) {} });
     document.getElementById("qr").addEventListener("click", lerQR);
     var q = document.getElementById("q");
@@ -125,7 +126,7 @@ body{margin:0}
     app.innerHTML = top(H.rotulo(v), (v.placa || "sem placa") + " · " + H.med(v), "#/") + '<div class="fr-mbody">' +
       (!nome() ? msg("Escolha o seu nome na tela inicial antes de enviar.", "") : "") +
       '<div class="fr-hero-campo">' + H.foto(v, H.saBadge(v)) + '<div class="sel">' + H.stBadge(v) + H.tags(v, 3) + "</div></div>" +
-      kmConsumo(v) +
+      ultimoAbast(v) + kmConsumo(v) +
       '<div class="fr-tiles">' +
       '<a class="fr-tile main" href="' + base + 'nova"><span class="ic">' + I("wrench") + "</span><b>Registrar manutenção</b></a>" +
       '<a class="fr-tile" href="' + base + 'problema"><span class="ic">' + I("alert") + "</span><b>Registrar problema</b></a>" +
@@ -144,6 +145,17 @@ body{margin:0}
     });
   }
   // 11/12/2026: último km (de onde veio) e consumo em km/l dos últimos 90 dias, com aviso quando faltar dado
+  // 11/12/2026: último abastecimento logo de cara (data, posto, combustível, litros, R$/litro, total, km, obra)
+  function ultimoAbast(v) {
+    var a = v.ultimo_abast, h = '<div class="fr-rd" style="margin:12px 0"><div class="rh">Último abastecimento' + (a ? " <span>" + esc(H.data(a.data)) + "</span>" : "") + "</div>";
+    if (!a) return h + '<div class="rr"><span class="fr-muted">Nenhum abastecimento lançado no Despesas</span><b>—</b></div></div>';
+    var pl = a.preco_litro || (a.valor && a.litros ? a.valor / a.litros : null);
+    var L = [["Posto", a.posto || "—"], ["Local (obra)", a.obra ? H.obraTxt(a.obra) : "—"], ["Combustível", a.combustivel || "—"], ["Litros", a.litros != null ? H.n(a.litros, 2) + " L" : "—"],
+      ["Valor por litro", pl ? "R$ " + Number(pl).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 3 }) : "—"], ["Valor total", H.brl(a.valor)]];
+    if (a.km != null) L.push(["Km no abastecimento", H.n(a.km) + " km"]);
+    if (a.colaborador) L.push(["Quem abasteceu", String(a.colaborador).replace(/^\d+\s+/, "")]);
+    return h + L.map(function (x) { return '<div class="rr"><span>' + esc(x[0]) + "</span><b>" + esc(x[1]) + "</b></div>"; }).join("") + "</div>";
+  }
   function kmConsumo(v) {
     var fontes = { "RDO": "RDO", "checklist": "checklist", "manutenção": "manutenção", "autorização": "autorização de abastecimento", "manual": "informado no escritório", "BaseKM": "RDO (planilha)", "Checklist": "checklist (planilha)", "planilha": "planilha" };
     var h = '<div class="fr-rd" style="margin:12px 0"><div class="rh">Km e consumo</div>';
