@@ -34,7 +34,7 @@ export async function onRequestGet({ request, env }) {
       }) });
   }
   if (q.get("f")) {
-    const v = await resumoVeiculo(db, q.get("f"), { manut: 5 });
+    const v = await resumoVeiculo(db, q.get("f"), { manut: 10 });
     if (!v || v.status === "inativo") return resp({ ok: false, erro: "nao_encontrado", msg: "Veículo não encontrado. Confira o número da frota." }, 404);
     ["chassi", "renavam", "patrimonio", "aquisicao_data", "aquisicao_obs", "valor_km", "legado", "planilha_em", "criado_por", "atualizado_por"].forEach(function (k) { delete v[k]; });
     return resp(Object.assign({ ok: true }, v, { foto: !!v.foto_id }));

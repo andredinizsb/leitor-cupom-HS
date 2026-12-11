@@ -8,7 +8,7 @@ import { resp, origemOk, semBanco, ERRO_BANCO, txt, num, agora } from "../../../
 import { uso, comR2Contado } from "../../../lib/fotos.js";
 import { frotaDe, caminhoServidor } from "../../../lib/frota.js";
 import { garantirFrota, carregarFrota, semInternos, normFrota, norm, dataIso, hojeBR, somaDias, diferencas, stmtEvento, gravarLote, colunas,
-  STATUS_VEIC, NOME_STATUS, TIPOS_VEIC, MEDIDORES, CAMPOS_APP, situacaoValidade } from "../../../lib/frota-base.js";
+  STATUS_VEIC, NOME_STATUS, TIPOS_VEIC, MEDIDORES, CAMPOS_APP, situacaoValidade, nivelDocVencido } from "../../../lib/frota-base.js";
 
 export async function onRequestGet({ request, env, data }) {
   if (semBanco(env)) return resp(ERRO_BANCO, 503);
@@ -51,7 +51,7 @@ async function ficha(db, f, p, data) {
   const doVeic = function (row, campo) { return normFrota(row[campo]) === f; };
   const out = semInternos(v);
   out.preventiva = v._prev;
-  out.documentos = v._docs.map(function (d) { return Object.assign({}, d, { situacao: situacaoValidade(d.vencimento, d.sem_vencimento, hoje) }); });
+  out.documentos = v._docs.map(function (d) { return Object.assign({}, d, { situacao: situacaoValidade(d.vencimento, d.sem_vencimento, hoje), nivel: nivelDocVencido(v, d) }); });
   out.acessorios = v._aces.map(function (a) { return Object.assign({}, a, { situacao_validade: situacaoValidade(a.validade, false, hoje) }); });
   out.pendencias = v._pend;
   out.os_abertas = v._os;

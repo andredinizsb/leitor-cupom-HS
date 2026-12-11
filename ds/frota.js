@@ -63,6 +63,7 @@
     if (/maquina|retro|trator|escav/.test(t + c)) return "retro";
     if (/equip|gerador|compressor/.test(t + c)) return "gen";
     if (/reboque|carreta/.test(t + c)) return "reboque";
+    if (/caminhonete/.test(c)) return "pickup";
     if (/caminh/.test(t + c)) return "truck";
     if (/pickup|pick-up|picape/.test(c)) return "pickup";
     if (/furg|van|utilit/.test(c)) return "van";
@@ -83,6 +84,8 @@
   HSF.SA = { ok: ["Em dia", "s-ok"], warn: ["Atenção", "s-warn"], danger: ["Crítico", "s-danger"], neutral: ["Sem dado", "s-neutral"] };
   HSF.PREV = { vencida: ["Vencida", "s-danger", "danger"], proxima: ["Próxima", "s-warn", "warn"], em_dia: ["Em dia", "s-ok", "ok"], sem_historico: ["Sem histórico", "s-neutral", "neutral"] };
   HSF.DOC = { vencido: ["Vencido", "s-danger"], a_vencer: ["A vencer", "s-warn"], em_dia: ["Em dia", "s-ok"], sem_vencimento: ["Sem vencimento", "s-neutral"] };
+  // seguro vencido de carro/caminhonete vem com nivel "warn" do servidor (amarelo); caminhão continua vermelho
+  HSF.docSit = function (d) { return d.situacao === "vencido" && d.nivel === "warn" ? ["Vencido", "s-warn"] : (HSF.DOC[d.situacao] || HSF.DOC.sem_vencimento); };
   HSF.badge = function (t, cls) { return '<span class="badge ' + cls + '">' + HSF.esc(t) + "</span>"; };
   HSF.stBadge = function (v) { var s = HSF.ST[v.status] || HSF.ST.operacional; return HSF.badge(s[0], s[1]); };
   HSF.saBadge = function (v) { var s = HSF.SA[v.saude] || HSF.SA.neutral; return HSF.badge(s[0], s[1]); };
@@ -90,7 +93,9 @@
   HSF.tags = function (v, max) {
     var L = (v.motivos_saude || []).filter(function (m) { return m.nivel !== "neutral" || v.saude === "neutral"; });
     var out = L.slice(0, max || 3).map(function (m) { return '<span class="fr-tag ' + (m.nivel === "danger" ? "d" : m.nivel === "warn" ? "w" : "") + '" title="' + HSF.esc(m.texto) + '">' + HSF.esc(HSF.curto(m.texto)) + "</span>"; }).join("");
-    if (L.length > (max || 3)) out += '<span class="fr-tag">+' + (L.length - (max || 3)) + "</span>";
+    // "+N" abre as demais (o clique é tratado mais abaixo, em qualquer tela)
+    if (L.length > (max || 3)) out += '<button type="button" class="fr-tag fr-mais-tags" aria-label="Ver mais ' + (L.length - (max || 3)) + '">+' + (L.length - (max || 3)) + "</button>" +
+      '<span class="fr-tags-resto" hidden>' + L.slice(max || 3).map(function (m) { return '<span class="fr-tag ' + (m.nivel === "danger" ? "d" : m.nivel === "warn" ? "w" : "") + '" title="' + HSF.esc(m.texto) + '">' + HSF.esc(HSF.curto(m.texto)) + "</span>"; }).join("") + "</span>";
     return out;
   };
   // "Seguro vencido (2026-12-08)" -> "Seguro vencido (08/12/2026)"
@@ -118,6 +123,9 @@
     return v.km_atual != null ? HSF.n(v.km_atual) + " km" : (v.horimetro_atual != null ? HSF.n(v.horimetro_atual, 1) + " h" : "—");
   };
   HSF.rotMed = function (v) { return v.medidor === "h" ? "Horímetro" : "Km"; };
+  // utilidade do veículo: "Caminhão Munck" -> "Munck"; "Carro", "Caminhonete", "Equipamento" ficam como estão
+  HSF.uso = function (v) { var c = String(v.categoria || v.tipo || "").trim(); return c.replace(/^caminh[aã]os+/i, "").trim() || c; };
+  HSF.rotulo = function (v) { var n = [v.marca, v.modelo].filter(Boolean).join(" "), u = HSF.uso(v); return [v.frota, n, u && HSF.norm(n).indexOf(HSF.norm(u)) < 0 ? u : ""].filter(Boolean).join(" • "); };
   HSF.nome = function (v) { return [v.marca, v.modelo].filter(Boolean).join(" ") || v.descricao || "Veículo " + v.frota; };
   HSF.obras = {};
   HSF.obraTxt = function (n) { if (!n) return "—"; var o = HSF.obras[n]; return o ? n + " · " + o : String(n); };
@@ -261,4 +269,9 @@
     var obs = d && d.motivo ? " · “" + d.motivo + "”" : d && d.obs ? " · “" + d.obs + "”" : "";
     return { titulo: tit, sub: HSF.dataHora(e.quando) + " · " + quem + obs, cls: cls };
   };
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".fr-mais-tags"); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var r = b.nextElementSibling; if (r && r.classList.contains("fr-tags-resto")) { r.hidden = false; b.remove(); }
+  }, true);
 })();

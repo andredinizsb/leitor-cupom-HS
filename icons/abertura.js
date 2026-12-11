@@ -17,10 +17,12 @@
       itens: [["Painel", "Pendências e números do dia em uma tela"], ["Aprovações", "Autorizações e RDOs para revisar e assinar"], ["Frota e despesas", "Oficina, documentos e custos por obra"]] },
     gdespesas: { t: "Despesas · Gestão", lead: "Custos lançados pelo campo, em um painel: por obra, categoria e mês, com edição das despesas.",
       itens: [["Painel de custos", "Total por obra, categoria e mês"], ["Filtros", "Período, obra, categoria e colaborador"], ["Editar", "Corrija obra, tipo ou valor; fica registrado quem mudou"]] },
+    frotacampo: { t: "Manutenção / Frota", ico: "frota", lead: "Registre manutenções e problemas dos veículos e confira preventiva e documentos.",
+      itens: [["Veículo", "Escolha na lista ou leia o QR da cabine"], ["Manutenção", "Foto da nota: o escritório lê e confere"], ["Problemas", "Viram pendência para a oficina resolver"]] },
     frota: { t: "Frota", lead: "Manutenções, pendências da oficina e documentos dos veículos.",
       itens: [["Manutenções", "Registre com a NF e acompanhe os gastos"], ["Pendências", "O que a oficina precisa resolver"], ["Documentos", "Vencimentos com alerta"]] }
   };
-  var a = A[id] || A.hub, ico = "/icons/" + id + ".svg";
+  var a = A[id] || A.hub, ico = "/icons/" + (a.ico || id) + ".svg";
 
   // 1) ícone do app no lugar do "HS" do topo
   var lg = document.querySelector("header .logo");
@@ -34,6 +36,8 @@
   // 2) tela de abertura
   var K = "hs_abertura_" + id;
   try { if (sessionStorage.getItem(K)) return; } catch (e) {}
+  // vindo de outro app já no assunto (ex.: Checklist aberto pela frota, ?direto=1) ou pelo QR da cabine (?f=): sem abertura
+  if (/[?&](direto=1|f=)/.test(location.search)) { try { sessionStorage.setItem(K, "1"); } catch (e) {} return; }
   var css = document.createElement("style");
   css.textContent =
     ".hs-ab{--ab-bg:#F4F6F8;--ab-card:#fff;--ab-txt:#0E1217;--ab-sub:#5A6472;--ab-borda:#E2E6EB;--ab-pri:#0071A3;--ab-pri-sub:#E1F1F9}" +

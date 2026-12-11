@@ -179,19 +179,26 @@
       ligar();
       salvarRascunho();
     }
+    function itemPend(p) { return "Pendência: " + String(p.pendencia || "").slice(0, 68); }
+    function outroTx() { var x = S.itens.filter(function (i) { return /^Outro: /.test(i); })[0]; return x ? x.slice(7) : ""; }
+    function outroOn() { return !!S.outroOn || !!outroTx(); }
     function mini(v) { return '<div class="mini">' + H.foto(v) + "</div>"; }
     function p1() {
       var prev = (V.preventiva || []).slice().sort(function (a, b) { var o2 = { vencida: 0, proxima: 1, sem_historico: 2, em_dia: 3 }; return o2[a.situacao] - o2[b.situacao]; });
-      var dest = prev.filter(function (p) { return p.situacao === "vencida" || p.situacao === "proxima" || S.itens.indexOf(p.item) >= 0; }), resto = prev.filter(function (p) { return dest.indexOf(p) < 0; });
       var chk = function (p) { var b = H.PREV[p.situacao] || H.PREV.sem_historico; return '<label class="fr-check"><input type="checkbox" data-item="' + esc(p.item) + '"' + (S.itens.indexOf(p.item) >= 0 ? " checked" : "") + '><span class="grow">' + esc(p.item) + "</span>" + H.badge(b[0], b[1]) + "</label>"; };
       var os = (H.PRONTO.os && V.os_abertas && V.os_abertas.length) ? '<div><span class="fr-l">É de uma OS aberta?</span><div style="display:flex;flex-direction:column;gap:8px">' + V.os_abertas.map(function (x) {
         return '<label class="fr-check"><input type="radio" name="os" value="' + esc(x.numero) + '"' + (S.os === x.numero ? " checked" : "") + '><span class="grow">' + esc(x.numero + " · " + (x.titulo || "")) + "</span></label>"; }).join("") +
         '<label class="fr-check"><input type="radio" name="os" value=""' + (!S.os ? " checked" : "") + '><span class="grow">Não é de OS</span></label></div></div>' : "";
       var b = '<div class="fr-vpick sel">' + mini(V) + '<div class="grow"><b>' + esc(V.frota + " · " + H.nome(V)) + "</b><span>" + esc((V.placa || "sem placa") + " · " + H.med(V)) + "</span></div>" +
         (modo === "nova" && (campo ? o.trocar : true) ? '<button class="btn ghost sm" type="button" data-a="trocar">Trocar</button>' : "") + "</div>" +
-        (prev.length ? '<div><span class="fr-l">Esta manutenção atende… (opcional)</span><div style="display:flex;flex-direction:column;gap:8px">' + dest.map(chk).join("") +
-          (resto.length ? '<details><summary class="fr-mais">Outros itens do plano (' + resto.length + ")</summary><div style=\"display:flex;flex-direction:column;gap:8px;margin-top:8px\">" + resto.map(chk).join("") + "</div></details>" : "") + "</div></div>" : "") +
-        os + ((V.pendencias || []).length ? '<div class="fr-note">' + I("info") + "<div>" + V.pendencias.length + " pendência(s) aberta(s) neste veículo. Se a nota mostrar que alguma foi resolvida, a leitura avisa.</div></div>" : "");
+        // 11/12: itens do plano, pendências abertas e "Outro" aparecem direto (vão juntos em itens_plano: "Pendência: …", "Outro: …")
+        '<div><span class="fr-l">O que foi feito nesta manutenção?</span><div style="display:flex;flex-direction:column;gap:8px">' + prev.map(chk).join("") +
+          ((V.pendencias || []).length ? '<span class="fr-l" style="margin-top:6px">Pendências abertas do veículo</span>' + V.pendencias.map(function (p) {
+            var it = itemPend(p), pr = p.prioridade === "Alta" || p.prioridade === "Crítica" ? "s-danger" : "s-warn";
+            return '<label class="fr-check"><input type="checkbox" data-item="' + esc(it) + '"' + (S.itens.indexOf(it) >= 0 ? " checked" : "") + '><span class="grow">' + esc(p.pendencia) + "</span>" + (p.prioridade ? H.badge(p.prioridade, pr) : "") + "</label>"; }).join("") : "") +
+          '<label class="fr-check"><input type="checkbox" data-outro' + (outroOn() ? " checked" : "") + '><span class="grow">Outro</span></label>' +
+          (outroOn() ? '<input data-outro-tx maxlength="70" placeholder="Qual serviço foi feito?" aria-label="Outro serviço" value="' + esc(outroTx()) + '">' : "") + "</div></div>" +
+        os;
       return [b, '<button class="btn lg" type="button" data-ir="2">Continuar</button>'];
     }
     function p2() {
@@ -295,6 +302,8 @@
       raiz.querySelectorAll("[data-ir]").forEach(function (b) { b.addEventListener("click", function () { ir(+b.getAttribute("data-ir")); }); });
       raiz.querySelectorAll("[data-a]").forEach(function (b) { b.addEventListener("click", function () { acao(b.getAttribute("data-a"), b); }); });
       raiz.querySelectorAll("[data-item]").forEach(function (c) { c.addEventListener("change", function () { var it = c.getAttribute("data-item"), i = S.itens.indexOf(it); if (c.checked && i < 0) S.itens.push(it); if (!c.checked && i >= 0) S.itens.splice(i, 1); salvarRascunho(); }); });
+      raiz.querySelectorAll("[data-outro]").forEach(function (c) { c.addEventListener("change", function () { S.outroOn = c.checked; if (!c.checked) S.itens = S.itens.filter(function (i) { return !/^Outro: /.test(i); }); desenhar(); if (c.checked) { var t = raiz.querySelector("[data-outro-tx]"); if (t) t.focus(); } }); });
+      raiz.querySelectorAll("[data-outro-tx]").forEach(function (c) { c.addEventListener("input", function () { S.itens = S.itens.filter(function (i) { return !/^Outro: /.test(i); }); var t = c.value.trim(); if (t) S.itens.push("Outro: " + t); salvarRascunho(); }); });
       raiz.querySelectorAll('input[name="os"]').forEach(function (c) { c.addEventListener("change", function () { if (c.checked) S.os = c.value; salvarRascunho(); }); });
       raiz.querySelectorAll("[data-arq]").forEach(function (inp) { inp.addEventListener("change", function () { var f = inp.files && inp.files[0]; if (!f) return; prepararArquivo(f).then(function (a) { S.arqs.push(a); S.erro = ""; desenhar(); }).catch(function (e) { S.erro = e.message; desenhar(); }); }); });
       raiz.querySelectorAll("[data-tira]").forEach(function (b) { b.addEventListener("click", function () { S.arqs.splice(+b.getAttribute("data-tira"), 1); desenhar(); }); });
