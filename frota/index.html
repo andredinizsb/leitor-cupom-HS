@@ -50,7 +50,7 @@ body{margin:0}
 
   // QR colado na cabine abre /frota/?f=064
   var qf = new URLSearchParams(location.search).get("f");
-  if (qf) { history.replaceState(null, "", "/frota/#/v/" + encodeURIComponent(qf)); }
+  if (qf) { try { sessionStorage.setItem("hs_abertura_frotacampo", "1"); } catch (e) {} history.replaceState(null, "", "/frota/#/v/" + encodeURIComponent(qf)); }   // pelo QR: sem tela de abertura
   window.addEventListener("hashchange", rota);
   rota();
 
