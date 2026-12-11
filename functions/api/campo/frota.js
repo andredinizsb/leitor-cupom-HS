@@ -16,12 +16,13 @@ import { comR2Contado } from "../../../lib/fotos.js";
 import { b64ParaBytes } from "../../../lib/rdo.js";
 import { gravarArquivo, STATUS_PEND } from "../../../lib/frota.js";
 import { garantirFrota, carregarFrota, normFrota, hojeBR, stmtEvento, categoriaDoc } from "../../../lib/frota-base.js";
+import { sincronizarAbast } from "../../../lib/frota-abast.js";
 import { criarRascunho, criarCompleta, editarManut, resumoVeiculo, lerJob, duvidasLeitura, criarJob, lerArquivos, veiculoDe, textoVeiculo, CAMPO_POR_HORA } from "../../../lib/frota-man.js";
 
 export const PRIORIDADES = ["Baixa", "Média", "Alta", "Crítica"];
 export const DOCS_CAMPO = ["CRLV", "Seguro / apólice", "Laudo", "Certificado", "ART", "Nota do equipamento", "Outro"];
 
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet({ request, env, waitUntil }) {
   if (semBanco(env)) return resp(ERRO_BANCO, 503);
   const db = env.DB, q = new URL(request.url).searchParams;
   await garantirFrota(db);
@@ -34,7 +35,9 @@ export async function onRequestGet({ request, env }) {
       }) });
   }
   if (q.get("f")) {
-    const v = await resumoVeiculo(db, q.get("f"), { manut: 10 });
+    // 11/12/2026: atualiza os abastecimentos do Jotform no fundo (no máximo a cada 30 min); a próxima abertura já vê os novos
+    if (typeof waitUntil === "function") waitUntil(sincronizarAbast(env).catch(function () {}));
+    const v = await resumoVeiculo(db, q.get("f"), { manut: 10, consumo: true });
     if (!v || v.status === "inativo") return resp({ ok: false, erro: "nao_encontrado", msg: "Veículo não encontrado. Confira o número da frota." }, 404);
     ["chassi", "renavam", "patrimonio", "aquisicao_data", "aquisicao_obs", "valor_km", "legado", "planilha_em", "criado_por", "atualizado_por"].forEach(function (k) { delete v[k]; });
     return resp(Object.assign({ ok: true }, v, { foto: !!v.foto_id }));

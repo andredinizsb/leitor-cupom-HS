@@ -125,6 +125,7 @@ body{margin:0}
     app.innerHTML = top(H.rotulo(v), (v.placa || "sem placa") + " · " + H.med(v), "#/") + '<div class="fr-mbody">' +
       (!nome() ? msg("Escolha o seu nome na tela inicial antes de enviar.", "") : "") +
       '<div class="fr-hero-campo">' + H.foto(v, H.saBadge(v)) + '<div class="sel">' + H.stBadge(v) + H.tags(v, 3) + "</div></div>" +
+      kmConsumo(v) +
       '<div class="fr-tiles">' +
       '<a class="fr-tile main" href="' + base + 'nova"><span class="ic">' + I("wrench") + "</span><b>Registrar manutenção</b></a>" +
       '<a class="fr-tile" href="' + base + 'problema"><span class="ic">' + I("alert") + "</span><b>Registrar problema</b></a>" +
@@ -141,6 +142,20 @@ body{margin:0}
       try { var u = JSON.parse(localStorage.getItem("hsChkUltimo") || "{}"); if (op) u.frota = String(op).replace(/\s+/g, " ").trim(); if (nome()) u.condutor = nome(); localStorage.setItem("hsChkUltimo", JSON.stringify(u)); } catch (e) {}
       location.href = "/checklist/?direto=1";   // direto=1: pula a tela de abertura do checklist
     });
+  }
+  // 11/12/2026: último km (de onde veio) e consumo em km/l dos últimos 90 dias, com aviso quando faltar dado
+  function kmConsumo(v) {
+    var fontes = { "RDO": "RDO", "checklist": "checklist", "manutenção": "manutenção", "autorização": "autorização de abastecimento", "manual": "informado no escritório", "BaseKM": "RDO (planilha)", "Checklist": "checklist (planilha)", "planilha": "planilha" };
+    var h = '<div class="fr-rd" style="margin:12px 0"><div class="rh">Km e consumo</div>';
+    if (v.medidor !== "h") h += '<div class="rr"><span>Último km</span><b>' + (v.km_atual != null ? esc(H.n(v.km_atual)) + " km" + (v.medicao_em ? '<br><small class="fr-muted">' + esc(H.data(v.medicao_em) + (v.medicao_fonte ? " · " + (fontes[v.medicao_fonte] || v.medicao_fonte) : "")) + "</small>" : "") : '<span class="fr-muted">sem leitura nos últimos 120 dias</span>') + "</b></div>";
+    if (v.horimetro_atual != null) h += '<div class="rr"><span>Horímetro</span><b>' + esc(H.n(v.horimetro_atual, 1)) + " h</b></div>";
+    var c = v.consumo;
+    if (c) {
+      h += '<div class="rr' + (c.kml == null ? " q" : "") + '"><span>Consumo (' + c.dias + " dias)</span><b>" + (c.kml != null ? esc(String(c.kml).replace(".", ",")) + " km/l" : "sem dado") +
+        '<br><small class="fr-muted">' + esc(c.abastecimentos + " abastecimento(s)" + (c.km_rodado > 0 && c.kml != null ? " · " + H.n(c.km_rodado) + " km · " + H.n(c.litros, 1) + " L" : "") + (c.ultimo ? " · último " + H.data(c.ultimo) : "")) + "</small></b></div>";
+      (c.avisos || []).forEach(function (a) { h += '<div class="it"><div class="l2">' + I("info") + " " + esc(a) + "</div></div>"; });
+    }
+    return h + "</div>";
   }
   function nova() {
     if (!nome()) { app.innerHTML = top("Nova manutenção", "", "#/v/" + V.frota) + '<div class="fr-mbody">' + msg("Antes, escolha o seu nome na tela inicial.") + '<a class="btn lg block" href="#/">Escolher meu nome</a></div>'; return ligarGo(); }
