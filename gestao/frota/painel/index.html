@@ -19,7 +19,7 @@
 <main class="fr-main">
   <header class="hs-ph"><div class="tt"><div class="hs-crumbs"><a href="/gestao/painel/">Gestão</a> / Frota</div><h1>Painel da frota</h1>
     <p id="sub">Carregando…</p></div>
-    <div class="acoes"><a class="btn ghost" href="/gestao/frota/inventario/" id="lkInv"></a><a class="btn ghost" href="/gestao/frota/os/" id="lkOs" hidden></a><a class="btn ghost" href="/gestao/frota/indicadores/" id="lkInd" hidden></a><a class="btn" href="/gestao/frota/nova/" id="lkNova" hidden data-perfil></a></div></header>
+    <div class="acoes"><button type="button" class="btn ghost" id="lkAvisos" hidden></button><a class="btn ghost" href="/gestao/frota/inventario/" id="lkInv"></a><a class="btn ghost" href="/gestao/frota/os/" id="lkOs" hidden></a><a class="btn ghost" href="/gestao/frota/indicadores/" id="lkInd" hidden></a><a class="btn" href="/gestao/frota/nova/" id="lkNova" hidden data-perfil></a></div></header>
   <div id="app"><div class="hs-skel" style="height:120px"></div></div>
 </main>
 <script>
@@ -126,5 +126,6 @@
   carregar();
 })();
 </script>
+<script src="/ds/avisos.js?v=1"></script>
 </body>
 </html>

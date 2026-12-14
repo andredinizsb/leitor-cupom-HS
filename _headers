@@ -5,3 +5,5 @@
   Cache-Control: no-cache
 /ds/*
   Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache

@@ -1,4 +1,5 @@
 // POST /api/rdo/enviar — o encarregado lança o RDO do dia pelo celular (sem login, como o app de despesas)
+import { comChave } from "../../../lib/campo-idem.js";
 import { resp, origemOk, semBanco, ERRO_BANCO, txt, num, agora, aleatorio, assinaturaValida } from "../../../lib/aut.js";
 import { CLIMAS, ETAPAS, MAX_FOTOS, MAX_FOTO_B64, SEM_VEICULO, inteiro, dataHora, bool, proximoNumeroRdo, separarFoto, b64ParaBytes } from "../../../lib/rdo.js";
 import { ondeGuardar, comR2Contado, bytesB64 } from "../../../lib/fotos.js";
@@ -6,7 +7,8 @@ import { conferirCampo } from "../../../lib/acessos.js";
 
 function erro(cod, msg) { return resp({ ok: false, erro: cod, msg: msg }, 400); }
 
-export async function onRequestPost({ request, env }) {
+export const onRequestPost = comChave(tratarPost);   // envio repetido não grava em dobro (lib/campo-idem.js)
+async function tratarPost({ request, env }) {
   if (!origemOk(request)) return resp({ ok: false, erro: "origem_nao_permitida" }, 403);
   if (semBanco(env)) return resp(ERRO_BANCO, 503);
   let d;

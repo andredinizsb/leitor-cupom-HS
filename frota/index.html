@@ -29,8 +29,9 @@ body{margin:0}
 <body>
 <header class="hs-topbar"><img src="/icons/frota.svg" alt=""><span class="nm">Manutenção / Frota</span><span class="sp"></span><a class="apps" href="/inicio/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span class="l">Todos os apps</span></a></header>
 <main class="fr-app" id="app"><div class="fr-mbody"><div class="hs-skel" style="height:200px"></div></div></main>
+<script src="/ds/fila.js?v=1"></script>
 <script src="/ds/frota.js?v=4"></script>
-<script src="/ds/frota-nova.js?v=2"></script>
+<script src="/ds/frota-nova.js?v=3"></script>
 <script>
 (function () {
   "use strict";
@@ -45,6 +46,12 @@ body{margin:0}
   function ligarGo() { app.querySelectorAll("[data-go]").forEach(function (b) { b.addEventListener("click", function () { var g = b.getAttribute("data-go"); if (g === "@inicio") location.href = "/inicio/"; else ir(g); }); }); }
   function msg(t, cls) { return '<div class="msg ' + (cls || "") + '" role="status">' + esc(t) + "</div>"; }
 
+  // com ou sem internet: sem sinal, o envio fica guardado no aparelho e vai sozinho depois (ds/fila.js)
+  function mandar(corpo, titulo) {
+    return HSFila.enviar("/api/campo/frota", corpo, { app: "frota", titulo: titulo }).then(function (j) { if (!j.ok) { var e = new Error(j.msg || j.erro || "erro"); e.j = j; throw e; } return j; });
+  }
+  HSFila.aoEnviar("frota", function () {});
+  var GUARDADO = '<h2>Guardado no celular</h2><p class="fr-muted" style="margin:0">Sem internet agora. Vai sozinho para o escritório quando o sinal voltar.</p>';
   // listas do Jotform (nomes e placas), como o checklist
   H.carregarObras();   // nome das obras (local do último abastecimento)
   fetch("/api/opcoes").then(function (r) { return r.json(); }).then(function (j) { COLAB = (j && j.colaboradores) || []; PLACAS = (j && j.placa) || []; if (location.hash === "" || location.hash === "#/") rota(); }).catch(function () {});
@@ -113,7 +120,11 @@ body{margin:0}
     if (V && V.frota === f && tela) return mostrar(tela);
     app.innerHTML = top("Veículo " + f, "carregando…", "#/") + '<div class="fr-mbody"><div class="hs-skel" style="height:220px"></div></div>'; ligarGo();
     H.api("/api/campo/frota?f=" + encodeURIComponent(f)).then(function (j) { V = j; mostrar(tela); })
-      .catch(function (e) { app.innerHTML = top("Veículo " + f, "", "#/") + '<div class="fr-mbody">' + H.erroHtml(e) + "</div>"; ligarGo(); });
+      .catch(function (e) {
+        // sem internet e veículo nunca aberto neste aparelho: segue com o básico da lista, para não travar o registro
+        var basico = e && e.j ? Promise.resolve(null) : (LISTA ? Promise.resolve(LISTA) : H.api("/api/campo/frota?lista=1").then(function (j) { LISTA = j.veiculos; return LISTA; })).then(function (l) { return l.filter(function (v) { return v.frota === f; })[0] || null; }).catch(function () { return null; });
+        return basico.then(function (v) { if (v) { V = Object.assign({ semDetalhe: true }, v); return mostrar(tela); } throw e; });
+      }).catch(function (e) { app.innerHTML = top("Veículo " + f, "", "#/") + '<div class="fr-mbody">' + H.erroHtml(e) + "</div>"; ligarGo(); });
   }
   function mostrar(tela) {
     if (tela === "nova") return nova();
@@ -125,6 +136,7 @@ body{margin:0}
     var nP = (v.pendencias || []).length;
     app.innerHTML = top(H.rotulo(v), (v.placa || "sem placa") + " · " + H.med(v), "#/") + '<div class="fr-mbody">' +
       (!nome() ? msg("Escolha o seu nome na tela inicial antes de enviar.", "") : "") +
+      (v.semDetalhe ? msg("Sem internet: preventiva, documentos e pendências deste veículo não aparecem agora. Dá para registrar normalmente.", "warn") : "") +
       '<div class="fr-hero-campo">' + H.foto(v, H.saBadge(v)) + '<div class="sel">' + H.stBadge(v) + H.tags(v, 3) + "</div></div>" +
       ultimoAbast(v) + kmConsumo(v) +
       '<div class="fr-tiles">' +
@@ -172,7 +184,7 @@ body{margin:0}
   function nova() {
     if (!nome()) { app.innerHTML = top("Nova manutenção", "", "#/v/" + V.frota) + '<div class="fr-mbody">' + msg("Antes, escolha o seu nome na tela inicial.") + '<a class="btn lg block" href="#/">Escolher meu nome</a></div>'; return ligarGo(); }
     app.innerHTML = '<div id="nova"></div>';
-    HSNova.abrir(document.getElementById("nova"), { canal: "campo", frota: V.frota, cheia: true, colaborador: nome,
+    HSNova.abrir(document.getElementById("nova"), { canal: "campo", frota: V.frota, cheia: true, colaborador: nome, mandar: mandar, veiculo: V,
       voltar: function () { ir("#/v/" + encodeURIComponent(V.frota)); },
       trocar: function () { ir("#/"); },
       botoesFim: function () { return '<a class="btn lg block" href="#/v/' + encodeURIComponent(V.frota) + '">Voltar ao veículo</a><a class="btn ghost lg block" href="#/">Outro veículo</a>'; },
@@ -209,8 +221,8 @@ body{margin:0}
       campoFoto("Foto (opcional)") + '<div class="fr-note">' + I("info") + "<div>Vira uma pendência do veículo para o escritório resolver. Alta e Crítica: o escritório é avisado no painel.</div></div>",
       "Enviar", function (fotos) {
         var pr = app.querySelector("#pr .on");
-        return H.api("/api/campo/frota", { acao: "problema", frota: V.frota, colaborador: nome(), texto: app.querySelector("#tx").value.trim(), prioridade: pr ? pr.getAttribute("data-v") : "Média", arquivos: fotos.map(function (a) { return { nome: a.nome, dados: a.dados }; }) })
-          .then(function (j) { V = null; return "<h2>" + (j.ja_existe ? "Já estava registrado" : "Problema registrado") + '</h2><p class="fr-muted" style="margin:0">' + esc(j.ja_existe ? j.msg : j.os ? "Já virou a ordem de serviço " + j.os + " para o escritório." : "O escritório vai ver na lista de pendências do veículo.") + "</p>"; });
+        return mandar({ acao: "problema", frota: V.frota, colaborador: nome(), texto: app.querySelector("#tx").value.trim(), prioridade: pr ? pr.getAttribute("data-v") : "Média", arquivos: fotos.map(function (a) { return { nome: a.nome, dados: a.dados }; }) }, "Problema · frota " + V.frota)
+          .then(function (j) { V = null; return j.guardado ? GUARDADO + (pr && /^(Alta|Crítica)$/.test(pr.getAttribute("data-v")) ? '<div class="fr-note w" style="text-align:left">' + I("alert") + "<div>O escritório ainda NÃO foi avisado. Se for urgente, ligue.</div></div>" : "") : "<h2>" + (j.ja_existe ? "Já estava registrado" : "Problema registrado") + '</h2><p class="fr-muted" style="margin:0">' + esc(j.ja_existe ? j.msg : j.os ? "Já virou a ordem de serviço " + j.os + " para o escritório." : "O escritório vai ver na lista de pendências do veículo.") + "</p>"; });
       });
     app.querySelectorAll("#pr button").forEach(function (b) { b.addEventListener("click", function () { app.querySelectorAll("#pr button").forEach(function (x) { x.classList.toggle("on", x === b); }); }); });
   }
@@ -220,8 +232,8 @@ body{margin:0}
       campoFoto("Foto do documento") + '<div class="fr-note">' + I("info") + "<div>O escritório confere o documento e o vencimento antes de valer.</div></div>",
       "Enviar", function (fotos) {
         if (!fotos.length) return Promise.reject(new Error("Tire a foto do documento."));
-        return H.api("/api/campo/frota", { acao: "documento", frota: V.frota, colaborador: nome(), documento: app.querySelector("#dc").value, arquivos: fotos.map(function (a) { return { nome: a.nome, dados: a.dados }; }) })
-          .then(function () { V = null; return '<h2>Documento enviado</h2><p class="fr-muted" style="margin:0">O escritório confere e atualiza o vencimento.</p>'; });
+        return mandar({ acao: "documento", frota: V.frota, colaborador: nome(), documento: app.querySelector("#dc").value, arquivos: fotos.map(function (a) { return { nome: a.nome, dados: a.dados }; }) }, "Documento · frota " + V.frota)
+          .then(function (j) { V = null; return j.guardado ? GUARDADO : '<h2>Documento enviado</h2><p class="fr-muted" style="margin:0">O escritório confere e atualiza o vencimento.</p>'; });
       });
   }
   function pe(volta) { return '<div class="fr-mfoot"><button class="btn ghost lg block" type="button" data-go="' + volta + '">' + I("back") + "Voltar ao veículo</button></div>"; }

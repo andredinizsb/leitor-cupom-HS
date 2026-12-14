@@ -1,11 +1,13 @@
 // /api/compras/requisicao — lado do campo (sem login, como o pedido de autorização)
 //   POST {solicitante, empresa, destino, obra, obra_desc, frota, prioridade, data_necessaria, justificativa, local_entrega, itens[], anexo?} -> {numero, chave}
 //   GET  ?l=REQ-2026-0001:chave,REQ-2026-0002:chave  -> situação das requisições guardadas neste celular
+import { comChave } from "../../../lib/campo-idem.js";
 import { resp, origemOk, semBanco, ERRO_BANCO, agora, aleatorio } from "../../../lib/aut.js";
 import { garantir, proximaReq, evento, lerRequisicao, carregarReq, publicoReq, receber, pedidosComReceb } from "../../../lib/compras.js";
 import { conferirCampo } from "../../../lib/acessos.js";
 
-export async function onRequestPost({ request, env }) {
+export const onRequestPost = comChave(tratarPost);   // envio repetido não grava em dobro (lib/campo-idem.js)
+async function tratarPost({ request, env }) {
   if (!origemOk(request)) return resp({ ok: false, erro: "origem_nao_permitida" }, 403);
   if (semBanco(env)) return resp(ERRO_BANCO, 503);
   let d;

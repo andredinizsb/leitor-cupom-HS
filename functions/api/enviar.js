@@ -1,8 +1,10 @@
 // POST /api/enviar  — caminho de reserva: grava a despesa no Jotform mesmo com o servidor NFC-e fora do ar.
+import { comChave } from "../../lib/campo-idem.js";
 import { json, ORIGENS_OK, lerFormulario, lerNomes, enviarFormulario } from "../../lib/jotform.js";
 import { conferirCampo } from "../../lib/acessos.js";
 
-export async function onRequestPost({ request, env }) {
+export const onRequestPost = comChave(tratarPost);   // envio repetido não grava em dobro (lib/campo-idem.js)
+async function tratarPost({ request, env }) {
   const origem = request.headers.get("Origin") || "";
   if (origem && !ORIGENS_OK.includes(origem)) return json({ ok: false, erro: "origem_nao_permitida" }, 403, origem);
   let body;

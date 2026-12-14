@@ -9,6 +9,7 @@
 // POST { acao:"problema", frota, texto, prioridade, arquivos:[1 foto] }                     -> pendência (origem CAMPO)
 // POST { acao:"documento", frota, documento, arquivos:[1] }                                 -> documento "a conferir" + pedido de leitura (ler_doc_veiculo)
 // PIN e limite: conferirCampo (lib/acessos.js) + no máximo 20 envios por hora por colaborador/aparelho.
+import { comChave } from "../../../lib/campo-idem.js";
 import { criarOs } from "../../../lib/frota-os.js";
 import { resp, origemOk, semBanco, ERRO_BANCO, txt, agora } from "../../../lib/aut.js";
 import { conferirCampo, ipDe } from "../../../lib/acessos.js";
@@ -75,7 +76,8 @@ async function chaveOk(db, numero, chave) {
 function saida(r) { return r && r.ok ? resp(r) : resp(Object.assign({ ok: false }, r, { status: undefined }), (r && r.status) || 400); }
 function agoraLocal() { return new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 16); }
 
-export async function onRequestPost({ request, env }) {
+export const onRequestPost = comChave(tratarPost);   // envio repetido não grava em dobro (lib/campo-idem.js)
+async function tratarPost({ request, env }) {
   if (!origemOk(request)) return resp({ ok: false, erro: "origem_nao_permitida" }, 403);
   if (semBanco(env)) return resp(ERRO_BANCO, 503);
   let d;

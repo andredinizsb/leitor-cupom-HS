@@ -412,6 +412,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script src="/obras.js"></script>
+<script src="/ds/fila.js?v=1"></script>
 <script>
 (function () {
   "use strict";
@@ -1071,11 +1072,12 @@ function ligarObras(inp, desc) {
     // 1º tenta o servidor NFC-e; se ele não responder ou recusar, grava pelo formulário público (rota de reserva).
     function enviarUm(pl) {
       var body = JSON.stringify({ fields: pl.f, foto: window.__foto || null });
-      var viaServidor = (base && srvOnline !== false) ? postJson(base + "/enviar", body, HDR) : Promise.resolve({ ok: false, pulou: true });
+      var viaServidor = (base && srvOnline !== false && navigator.onLine !== false) ? postJson(base + "/enviar", body, HDR) : Promise.resolve({ ok: false, pulou: true });
       return viaServidor.then(function (j) {
         if (j && j.ok) return { i: pl.i, ok: true, via: "servidor" };
-        return postJson(API_RESERVA + "/enviar", body).then(function (j2) {
-          return { i: pl.i, ok: !!(j2 && j2.ok), via: "reserva", erro: j2 && j2.erro };
+        // sem internet, o lançamento fica guardado no aparelho e vai sozinho depois (ds/fila.js)
+        return HSFila.enviar(API_RESERVA + "/enviar", { fields: pl.f, foto: window.__foto || null }, { app: "despesas", titulo: "Despesa · obra " + obra + (pl.f["16"] ? " · R$ " + String(pl.f["16"]).replace(".", ",") : "") }).catch(function () { return { ok: false, rede: true }; }).then(function (j2) {
+          return { i: pl.i, ok: !!(j2 && j2.ok), guardado: !!(j2 && j2.guardado), via: "reserva", erro: j2 && j2.erro };
         });
       });
     }
@@ -1084,7 +1086,8 @@ function ligarObras(inp, desc) {
       var falhas = results.filter(function (r) { return !r.ok; });
       var enviados = 0; for (var k in sentItems) if (sentItems.hasOwnProperty(k)) enviados++;
       var viaReserva = results.some(function (r) { return r.ok && r.via === "reserva"; });
-      if (!falhas.length) { sucesso(obra, incluidos, viaReserva); }
+      var guardados = results.filter(function (r) { return r.guardado; }).length;
+      if (!falhas.length) { sucesso(obra, incluidos, viaReserva, guardados); }
       else {
         btn.disabled = false;
         if (!enviados) { msg("NÃO ENVIADO — nada foi gravado no formulário. Confira a internet e toque em Enviar de novo. Se continuar, anote os dados e avise o setor de compras.", "err"); return; }
@@ -1094,12 +1097,14 @@ function ligarObras(inp, desc) {
     });
   }
 
-  function sucesso(obra, n, viaReserva) {
+  HSFila.aoEnviar("despesas", function () {});
+  function sucesso(obra, n, viaReserva, guardados) {
     var total = document.getElementById("barTotal") ? document.getElementById("barTotal").textContent : "";
     var h = '<div class="card done"><div class="ic-ok">' + ic("circle-check", 38) + '</div>';
-    h += '<h2>' + (n > 1 ? (n + " despesas lançadas") : "Despesa lançada") + '</h2>';
+    h += '<h2>' + (guardados ? (guardados > 1 ? guardados + " despesas guardadas no celular" : "Despesa guardada no celular") : n > 1 ? (n + " despesas lançadas") : "Despesa lançada") + '</h2>';
     if (total) h += '<div class="big hs-num">' + esc(total) + '</div>';
-    h += '<p>Enviada' + (n > 1 ? "s" : "") + ' com sucesso para o formulário de despesas, ' + (String(obra) === OBRA_ORC ? 'orçamento / visita técnica (obra ' + esc(obra) + ')' : 'obra ' + esc(obra)) + '.' + (viaReserva ? ' <br><span class="t-small">(Gravado pelo envio direto, sem o servidor NFC-e.)</span>' : '') + '</p>';
+    if (guardados) h += '<p>Sem internet agora. ' + (guardados < n ? (n - guardados) + ' já foi enviada; o restante vai' : 'Vai') + ' sozinha para o formulário quando o sinal voltar. Não precisa lançar de novo.</p>';
+    else h += '<p>Enviada' + (n > 1 ? "s" : "") + ' com sucesso para o formulário de despesas, ' + (String(obra) === OBRA_ORC ? 'orçamento / visita técnica (obra ' + esc(obra) + ')' : 'obra ' + esc(obra)) + '.' + (viaReserva ? ' <br><span class="t-small">(Gravado pelo envio direto, sem o servidor NFC-e.)</span>' : '') + '</p>';
     h += '<button class="btn" id="btnNova" type="button">' + ic("camera") + '<span>Ler próxima nota</span></button>';
     h += '<button class="btn sub" id="btnNovaManual" type="button" style="margin-top:var(--s2)">' + ic("keyboard") + '<span>Digitar outra</span></button>';
     h += '<a class="btn sub" href="/inicio/" style="margin-top:var(--s2);text-decoration:none"><span>← Voltar ao início</span></a></div>';

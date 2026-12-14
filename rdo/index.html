@@ -164,6 +164,7 @@ textarea{min-height:96px;resize:vertical}
 </main>
 
 <script src="/obras.js"></script>
+<script src="/ds/fila.js?v=1"></script>
 <script>
 (function () {
   "use strict";
@@ -443,15 +444,18 @@ textarea{min-height:96px;resize:vertical}
       fotos: fotos.map(function (f) { return { dados: f.dados, etapa: f.etapa, legenda: f.legenda }; })
     };
     var postar = function () { var b = $("btnEnviar"); b.disabled = true; b.textContent = fotos.length ? "Enviando RDO e " + fotos.length + " foto(s)…" : "Enviando…"; enviando = true;
-    fetch("/api/rdo/enviar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) })
-      .then(function (r) { return r.json().catch(function () { return { ok: false, erro: "http_" + r.status }; }); })
+    HSFila.enviar("/api/rdo/enviar", corpo, { app: "rdo", titulo: "RDO da obra " + (corpo.obra || "-") + " · " + br(corpo.data_inicio).slice(0, 10),
+      info: { ini: corpo.data_inicio, obra: corpo.obra, cliente: corpo.cliente, frota: corpo.frota } })
       .then(function (j) {
         if (!j.ok) throw new Error(j.msg || "Não foi possível enviar (" + (j.erro || "erro") + ").");
-        var l = lsGet(LS_ENV, []); l.unshift({ n: j.numero, quando: new Date().toISOString(), ini: corpo.data_inicio, obra: corpo.obra, cliente: corpo.cliente, fotos: j.fotos || 0, frota: corpo.frota }); lsSet(LS_ENV, l.slice(0, 60));
+        if (!j.guardado) anotarEnviado(corpo.data_inicio, corpo.obra, corpo.cliente, corpo.frota, j);
         lsSet(LS_RESP, corpo.responsavel); lsSet(LS_COLAB, colabs);
         try { localStorage.removeItem(LS_RASC); } catch (e) {}
         limpar();
-        if (window.hsEnviado) { msg(""); hsEnviado({ app: "rdo", titulo: "RDO enviado", numero: j.numero, sub: "O escritório já recebeu o relatório do dia.", alerta: !!j.aviso,
+        if (j.guardado && window.hsEnviado) { msg(""); hsEnviado({ app: "rdo", titulo: "RDO guardado no celular", alerta: true, sub: "Sem internet agora. Ele vai sozinho para o escritório quando o sinal voltar; o número aparece em Enviados.",
+          linhas: [["Obra", [corpo.obra, corpo.obra_desc].filter(Boolean).join(" · ")], ["Início", corpo.data_inicio], ["Fim", corpo.data_fim], ["Fotos", corpo.fotos.length]],
+          aviso: "Abra o app de novo quando tiver internet e confira se a faixa amarela sumiu.", botoes: [{ txt: "Novo RDO", primario: true }] }); }
+        else if (window.hsEnviado) { msg(""); hsEnviado({ app: "rdo", titulo: "RDO enviado", numero: j.numero, sub: "O escritório já recebeu o relatório do dia.", alerta: !!j.aviso,
           linhas: [["Obra", [corpo.obra, corpo.obra_desc].filter(Boolean).join(" · ")], ["Cliente", corpo.cliente], ["Início", corpo.data_inicio], ["Fim", corpo.data_fim], ["Colaboradores", corpo.colaboradores.length], ["Fotos", j.fotos || 0]],
           aviso: j.aviso, compartilhar: "RDO " + j.numero + " enviado · Obra " + corpo.obra + (corpo.cliente ? " · " + corpo.cliente : "") + " · " + (j.fotos || 0) + " foto(s) · app HS Gestão",
           botoes: [{ txt: "Novo RDO", primario: true }, { txt: "Ver enviados", fn: function () { aba("enviados"); } }] }); }
@@ -467,6 +471,10 @@ textarea{min-height:96px;resize:vertical}
         ["Colaboradores", colabs.length], ["Veículo", corpo.frota + " · " + (Number(kmF) - Number(kmI)) + " km"], ["Fotos", fotos.length]],
       confirmar: "Assinar e enviar RDO", ok: function (png) { corpo.assinatura_resp = png; postar(); } }); });
   });
+  function anotarEnviado(ini, obra, cliente, frota, j) {
+    var l = lsGet(LS_ENV, []); l.unshift({ n: j.numero, quando: new Date().toISOString(), ini: ini, obra: obra, cliente: cliente, fotos: j.fotos || 0, frota: frota }); lsSet(LS_ENV, l.slice(0, 60));
+  }
+  HSFila.aoEnviar("rdo", function (i, j) { anotarEnviado(i.ini, i.obra, i.cliente, i.frota, j); });
   function limpar() {
     ["obra", "obraDesc", "cliente", "desc", "kmI", "kmF", "kmEI", "kmEF", "ocor", "climaM", "climaT"].forEach(function (id) { $(id).value = ""; });
     $("obraDesc").removeAttribute("data-auto"); $("obraDesc").placeholder = "Preenche sozinho ao escolher a obra";

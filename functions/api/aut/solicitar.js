@@ -1,8 +1,10 @@
 // POST /api/aut/solicitar — o colaborador pede uma autorização (fica Pendente até Suprimentos aprovar)
+import { comChave } from "../../../lib/campo-idem.js";
 import { resp, origemOk, semBanco, ERRO_BANCO, TIPOS, COMBUSTIVEIS, txt, num, soDigitos, agora, aleatorio, proximoNumero, historico } from "../../../lib/aut.js";
 import { conferirCampo } from "../../../lib/acessos.js";
 
-export async function onRequestPost({ request, env }) {
+export const onRequestPost = comChave(tratarPost);   // envio repetido não grava em dobro (lib/campo-idem.js)
+async function tratarPost({ request, env }) {
   if (!origemOk(request)) return resp({ ok: false, erro: "origem_nao_permitida" }, 403);
   if (semBanco(env)) return resp(ERRO_BANCO, 503);
   let d;

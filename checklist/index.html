@@ -71,6 +71,7 @@ textarea{min-height:80px;resize:vertical}
   </section>
   <section id="pEnviados" class="hide"><div id="lista"></div></section>
 </main>
+<script src="/ds/fila.js?v=1"></script>
 <script>
 (function () {
   "use strict";
@@ -196,13 +197,16 @@ textarea{min-height:80px;resize:vertical}
       itens_ok: vis.filter(function (i) { return resp[i] === "ok"; }), itens_problema: prob, obs: $("obs").value.trim(),
       lat: gps && gps.lat, lon: gps && gps.lon, precisao: gps && gps.precisao, fotos: fotos };
     var postar = function () { var b = $("btnEnviar"); b.disabled = true; b.textContent = fotos.length ? "Enviando checklist e " + fotos.length + " foto(s)…" : "Enviando…";
-    fetch("/api/checklist/enviar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) })
-      .then(function (r) { return r.json().catch(function () { return { ok: false, erro: "http_" + r.status }; }); })
+    HSFila.enviar("/api/checklist/enviar", corpo, { app: "checklist", titulo: "Checklist " + corpo.frota, info: { quando: corpo.data_check, frota: corpo.frota, km: corpo.hodometro, prob: prob.length } })
       .then(function (j) {
         if (!j.ok) throw new Error(j.msg || "Não foi possível enviar (" + (j.erro || "erro") + ").");
-        var l = lsGet(LS_ENV, []); l.unshift({ n: j.numero, quando: corpo.data_check, frota: corpo.frota, km: corpo.hodometro, prob: prob.length }); lsSet(LS_ENV, l.slice(0, 60));
+        if (!j.guardado) anotarEnviado({ quando: corpo.data_check, frota: corpo.frota, km: corpo.hodometro, prob: prob.length }, j);
         lsSet(LS_ULT, { frota: corpo.frota, condutor: corpo.condutor });
-        if (window.hsEnviado) { msg(""); hsEnviado({ app: "checklist", titulo: prob.length ? "Checklist enviado com problemas" : "Checklist enviado", numero: j.numero, alerta: prob.length > 0 || !!j.aviso,
+        if (j.guardado && window.hsEnviado) { msg(""); hsEnviado({ app: "checklist", titulo: "Checklist guardado no celular", alerta: true,
+          sub: "Sem internet agora. Ele vai sozinho quando o sinal voltar; o número aparece em Enviados.",
+          linhas: [["Veículo", corpo.frota], ["Condutor", corpo.condutor], ["Com problema", prob.length ? prob.join("; ") : "Nenhum"], ["Fotos", corpo.fotos.length]],
+          aviso: prob.length ? "A oficina ainda NÃO recebeu os problemas. Se o veículo não puder sair, avise o escritório por telefone." : "", botoes: [{ txt: "Novo checklist", primario: true }] }); }
+        else if (window.hsEnviado) { msg(""); hsEnviado({ app: "checklist", titulo: prob.length ? "Checklist enviado com problemas" : "Checklist enviado", numero: j.numero, alerta: prob.length > 0 || !!j.aviso,
           sub: prob.length ? prob.length + " item(ns) com problema já foram para a oficina. Avise o escritório se o veículo não puder sair." : "Veículo conferido. Boa viagem!",
           linhas: [["Veículo", corpo.frota], ["Condutor", corpo.condutor], ["Hodômetro", corpo.hodometro ? corpo.hodometro + " km" : ""], ["Com problema", prob.length ? prob.join("; ") : "Nenhum"], ["Fotos", j.fotos || 0]],
           aviso: j.aviso, compartilhar: "Checklist " + j.numero + " · " + corpo.frota + " · " + (prob.length ? prob.length + " problema(s)" : "sem problemas") + " · app HS Gestão",
@@ -220,6 +224,8 @@ textarea{min-height:80px;resize:vertical}
       linhas: [["Veículo", corpo.frota], ["Hodômetro", corpo.hodometro ? corpo.hodometro + " km" : ""], ["Com problema", prob.length ? prob.join("; ") : "Nenhum"], ["Fotos", fotos.length]],
       confirmar: "Assinar e enviar checklist", ok: function (png) { corpo.assinatura = png; postar(); } });
   });
+  function anotarEnviado(i, j) { var l = lsGet(LS_ENV, []); l.unshift({ n: j.numero, quando: i.quando, frota: i.frota, km: i.km, prob: i.prob }); lsSet(LS_ENV, l.slice(0, 60)); }
+  HSFila.aoEnviar("checklist", anotarEnviado);
   function listar() {
     var l = lsGet(LS_ENV, []);
     $("lista").innerHTML = l.length ? l.map(function (x) { return '<div class="card"><div class="num">' + esc(x.n) + '</div><div class="meta">' + esc(x.quando.replace("T", " ")) + ' · ' + esc(x.frota) + ' · ' + esc(x.km) + ' km' + (x.prob ? ' · ' + x.prob + ' problema(s)' : '') + '</div></div>'; }).join("") : '<div class="vazio">Nenhum checklist enviado deste celular ainda.</div>';

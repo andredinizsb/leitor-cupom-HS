@@ -109,7 +109,11 @@
       if (!f) { raiz.innerHTML = '<div class="msg">Escolha o veículo.</div>'; if (!campo) escolherVeiculo(); return; }
       raiz.innerHTML = '<div class="hs-skel" style="height:320px"></div>';
       api(urlVeic(f)).then(function (j) { V = j.veiculo || j; S.frota = V.frota; if (S.passo === 3 && S.job) acompanhar(); desenhar(); })
-        .catch(function (e) { raiz.innerHTML = H.erroHtml(e); });
+        .catch(function (e) {
+          // sem internet (campo): segue com o veículo que a tela já tem
+          if (campo && e && !e.j && o.veiculo && o.veiculo.frota === f) { V = o.veiculo; if (S.passo === 3) S.passo = 4; return desenhar(); }
+          raiz.innerHTML = H.erroHtml(e);
+        });
     }
     function escolherVeiculo() {
       var p = todosV ? Promise.resolve(todosV) : api("/api/gestao/frota-veiculos").then(function (j) { todosV = j.veiculos.filter(function (v) { return v.status !== "inativo"; }); return todosV; });
@@ -283,8 +287,9 @@
     function fim() {
       var r = S.fim;
       var txt = modo === "validar" ? "Validada. Já conta no histórico e vai para a planilha." : campo ? "O escritório vai conferir e validar." : modo === "editar" ? "Alteração salva." : "Lançada pelo escritório.";
-      var fila = campo && S.job && (!S.ia || S.ia.status !== "feito") && !S.usouLeitura;
-      raiz.innerHTML = '<div class="fr-m' + (o.cheia ? " cheia" : "") + '"><div class="fr-mbody"><div class="fr-done"><div class="ok">' + I("check") + "</div><h2>" + (modo === "validar" ? "Manutenção validada" : "Manutenção salva") + '</h2><p class="fr-muted" style="margin:0"><b>' + esc(r.numero) + "</b> · " + txt + "</p>" +
+      if (r.guardado) txt = "Sem internet agora. Vai sozinha para o escritório quando o sinal voltar.";
+      var fila = !r.guardado && campo && S.job && (!S.ia || S.ia.status !== "feito") && !S.usouLeitura;
+      raiz.innerHTML = '<div class="fr-m' + (o.cheia ? " cheia" : "") + '"><div class="fr-mbody"><div class="fr-done"><div class="ok">' + I("check") + "</div><h2>" + (modo === "validar" ? "Manutenção validada" : r.guardado ? "Manutenção guardada no celular" : "Manutenção salva") + '</h2><p class="fr-muted" style="margin:0">' + (r.numero ? "<b>" + esc(r.numero) + "</b> · " : "") + txt + "</p>" +
         (fila ? '<div class="fr-note w" style="text-align:left">' + I("info") + "<div>A leitura da nota ficou na fila. Quando o computador do escritório ligar, o resultado aparece para o escritório conferir.</div></div>" : "") + "</div></div>" +
         '<div class="fr-mfoot" style="flex-direction:column">' + (o.botoesFim ? o.botoesFim(r, V) : "") + "</div></div>";
       if (o.aoFim) o.aoFim(r, V, raiz);
@@ -335,6 +340,7 @@
     }
     function enviar(b) {
       if (!S.arqs.length) return;
+      if (campo && o.mandar && navigator.onLine === false) { S.aviso = "Sem internet: a foto fica guardada com o lançamento. Preencha à mão e salve; vai tudo junto quando o sinal voltar."; return ir(4); }
       b.disabled = true; b.textContent = "Enviando…";
       var corpo = campo ? { acao: "manutencao", rascunho: true, frota: S.frota, colaborador: o.colaborador ? o.colaborador() : "", itens_plano: S.itens, os_numero: S.os, arquivos: S.arqs.map(function (x) { return { nome: x.nome, dados: x.dados }; }) }
         : { acao: "rascunho", frota: S.frota, itens_plano: S.itens, os_numero: S.os, arquivos: S.arqs.map(function (x) { return { nome: x.nome, dados: x.dados }; }) };
@@ -344,7 +350,10 @@
         if (j.aviso) S.aviso = j.aviso;
         if (!S.job) { S.aviso = j.fila_cheia ? "A fila de leitura está cheia. Preencha à mão; a foto já está guardada." : "Preencha à mão; a foto já está guardada."; return ir(4); }
         ir(3);
-      }).catch(function (e) { S.erro = e.message; desenhar(); });
+      }).catch(function (e) {
+        if (campo && o.mandar && !e.j) { S.aviso = "Não deu para enviar a foto agora. Preencha à mão e salve: a foto vai junto, mesmo que o sinal só volte depois."; return ir(4); }
+        S.erro = e.message; desenhar();
+      });
     }
     // espera a leitura do robô do PC (até 90 s); PC desligado, erro ou demora = preencher à mão na hora
     function acompanhar() {
@@ -361,7 +370,11 @@
         if (parado && job.status === "pendente") { S.aviso = "O computador do escritório está desligado. A leitura chega depois; preencha à mão e o escritório confere."; return ir(4); }
         if (Date.now() - (S.desde || Date.now()) > ESPERA_MS) { S.aviso = "A leitura está demorando. Preencha à mão; o escritório confere quando ela chegar."; return ir(4); }
         timer = setTimeout(acompanhar, 3000);
-      }).catch(function () { timer = setTimeout(acompanhar, 5000); });
+      }).catch(function () {
+        if (raiz.__hsNova !== vivo || S.passo !== 3) return;
+        if (navigator.onLine === false || Date.now() - (S.desde || Date.now()) > ESPERA_MS) { S.aviso = "Sem internet para buscar a leitura. Preencha à mão; a foto já está com o escritório."; return ir(4); }
+        timer = setTimeout(acompanhar, 5000);
+      });
     }
     function revisar() {
       var f = S.form, falta = [];
@@ -383,7 +396,7 @@
       else c.acao = S.numero ? "finalizar" : "nova";
       if (modo !== "nova" || (!campo && S.numero)) c.numero = S.numero;
       if (b) { b.disabled = true; }
-      return api(url, c).then(function (j) {
+      return (campo && modo === "nova" && o.mandar ? o.mandar(c, "Manutenção · frota " + S.frota) : api(url, c)).then(function (j) {
         S.fim = j; limparRascunho(); S.arqs = []; fim();
       }).catch(function (e) {
         if (b) b.disabled = false;

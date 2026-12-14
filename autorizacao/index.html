@@ -160,6 +160,7 @@ video{width:100%;border-radius:10px;background:#000;max-height:46vh;object-fit:c
 </div></div>
 
 <script src="/obras.js"></script>
+<script src="/ds/fila.js?v=1"></script>
 <script src="/autorizacao/canhoto.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script>
@@ -287,15 +288,17 @@ video{width:100%;border-radius:10px;background:#000;max-height:46vh;object-fit:c
     if (!corpo.justificativa) { msg("msgPedir", ab ? "Informe o destino da viagem." : "Informe a justificativa."); return; }
     if (!ab && !itens.length) { msg("msgPedir", "Informe ao menos um item."); return; }
     $("btnEnviar").disabled = true; $("btnEnviar").textContent = "Enviando…";
-    postar(API + "/aut/solicitar", corpo).then(function (j) {
+    HSFila.enviar(API + "/aut/solicitar", corpo, { app: "aut", titulo: "Autorização · " + tipo + (corpo.veiculo ? " · " + corpo.veiculo : corpo.obra ? " · obra " + corpo.obra : "") }).then(function (j) {
       $("btnEnviar").disabled = false; $("btnEnviar").textContent = "Enviar pedido";
       if (!j.ok) { msg("msgPedir", j.msg || ("Não foi possível enviar (" + (j.erro || "erro") + ").")); return; }
       try { localStorage.setItem(LS_COLAB, corpo.colaborador); } catch (e) {}
-      guardar(j.numero, j.chave);
+      if (!j.guardado) guardar(j.numero, j.chave);
       $("fPedir").reset(); $("colab").value = corpo.colaborador; $("tipo").value = tipo; $("itens").innerHTML = ""; novoItem(); $("tipo").dispatchEvent(new Event("change"));
-      aba("minhas");
+      if (!j.guardado) aba("minhas");
       msg("msgPedir", "");
-      if (window.hsEnviado) hsEnviado({ app: "autorizacao", titulo: "Pedido enviado", numero: j.numero, sub: "Aguardando a aprovação do escritório. Quando for liberado, o canhoto aparece em Minhas.",
+      if (j.guardado && window.hsEnviado) hsEnviado({ app: "autorizacao", titulo: "Pedido guardado no celular", alerta: true, sub: "Sem internet agora. Ele vai sozinho para o escritório quando o sinal voltar e aparece em Minhas.",
+        linhas: [["Tipo", tipo], ["Empresa", empresa], ["Obra", corpo.obra], ["Veículo", corpo.veiculo]], aviso: "Ainda NÃO está autorizado: o escritório só vê o pedido depois que ele chegar. Se for urgente, ligue.", botoes: [{ txt: "Entendi", primario: true }] });
+      else if (window.hsEnviado) hsEnviado({ app: "autorizacao", titulo: "Pedido enviado", numero: j.numero, sub: "Aguardando a aprovação do escritório. Quando for liberado, o canhoto aparece em Minhas.",
         linhas: [["Tipo", tipo], ["Empresa", empresa], ["Obra", corpo.obra], ["Colaborador", corpo.colaborador], ["Veículo", corpo.veiculo]],
         botoes: [{ txt: "Acompanhar em Minhas", primario: true }].concat(ab ? [{ txt: "Depois de abastecer: lançar o cupom no Despesas", fn: function () {
           var fr = String(corpo.veiculo).split(/\s+/)[0].replace(/\D/g, ""); location.href = "/despesas/" + (fr ? "?f=" + encodeURIComponent(fr) : ""); } }] : [])
@@ -303,6 +306,7 @@ video{width:100%;border-radius:10px;background:#000;max-height:46vh;object-fit:c
     }).catch(function () { $("btnEnviar").disabled = false; $("btnEnviar").textContent = "Enviar pedido"; msg("msgPedir", "Sem conexão. Tente de novo."); });
   });
 
+  HSFila.aoEnviar("aut", function (i, j) { if (j.numero) guardar(j.numero, j.chave); });
   // ---- minhas autorizações ----
   var CARREGADAS = {};
   function cartao(a, k) {
@@ -517,14 +521,14 @@ video{width:100%;border-radius:10px;background:#000;max-height:46vh;object-fit:c
     if (!corpo.data_necessaria) return msg("Informe para quando precisa.");
     if (!corpo.justificativa) return msg("Diga para que é o material.");
     var b = $("btnReq"); b.disabled = true; b.textContent = "Enviando…";
-    fetch("/api/compras/requisicao", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) })
-      .then(function (r) { return r.json().catch(function () { return { ok: false, erro: "http_" + r.status }; }); })
+    HSFila.enviar("/api/compras/requisicao", corpo, { app: "req", titulo: "Cotação de material · " + itens.length + " item(ns)" })
       .then(function (j) {
         if (!j.ok) throw new Error(j.msg || "Não foi possível enviar (" + (j.erro || "erro") + ").");
-        guardar(j.numero, j.chave); try { localStorage.setItem(LS_COLAB, corpo.solicitante); } catch (e) {}
+        if (!j.guardado) guardar(j.numero, j.chave); try { localStorage.setItem(LS_COLAB, corpo.solicitante); } catch (e) {}
         $("rItens").innerHTML = ""; novoItem(); $("rJust").value = ""; $("rLocal").value = ""; $("rArq").value = ""; $("rArqInfo").textContent = ""; anexo = null; $("rData").value = hojeMais(3); $("rPrio").value = "Normal";
         var info = [["Para", dest === "Obra" ? "Obra" : dest === "Frota" ? corpo.frota : "Estoque"], ["Orçamento / proposta", corpo.orcamento], ["Itens", itens.length], ["Para quando", dataBR(corpo.data_necessaria)], ["Prioridade", corpo.prioridade]];
-        if (window.hsEnviado) hsEnviado({ app: "autorizacao", titulo: "Requisição enviada", numero: j.numero, sub: "Suprimentos recebeu. Acompanhe a cotação, o pedido e a previsão de entrega em Minhas.", linhas: info,
+        if (j.guardado && window.hsEnviado) hsEnviado({ app: "autorizacao", titulo: "Pedido guardado no celular", alerta: true, sub: "Sem internet agora. Ele vai sozinho para Suprimentos quando o sinal voltar e aparece em Minhas.", linhas: info, botoes: [{ txt: "Entendi", primario: true }] });
+        else if (window.hsEnviado) hsEnviado({ app: "autorizacao", titulo: "Requisição enviada", numero: j.numero, sub: "Suprimentos recebeu. Acompanhe a cotação, o pedido e a previsão de entrega em Minhas.", linhas: info,
           compartilhar: "Requisição " + j.numero + " · " + info[0][1] + " · " + itens.length + " item(ns) para " + dataBR(corpo.data_necessaria) + " · app HS Gestão",
           botoes: [{ txt: "Acompanhar em Minhas", primario: true, fn: function () { $("tMinhas").click(); } },
             { txt: "Avisar o Suprimentos no WhatsApp", fn: function () { window.open(zap("Olá, Suprimentos! Pedi a cotação " + j.numero + " pelo app." + quemSou() + "\n" + itens.map(function (x) { return "• " + x.descricao + " — " + String(x.qtd).replace(".", ",") + " " + x.unidade; }).join("\n") + "\nPara quando: " + dataBR(corpo.data_necessaria) + (corpo.orcamento ? "\nOrçamento/proposta: " + corpo.orcamento : "") + "\nPara: " + corpo.justificativa), "_blank"); } },
@@ -535,6 +539,7 @@ video{width:100%;border-radius:10px;background:#000;max-height:46vh;object-fit:c
       .then(function () { b.disabled = false; b.textContent = "Pedir cotação"; });
   });
 
+  HSFila.aoEnviar("req", function (i, j) { if (j.numero) guardar(j.numero, j.chave); });
   // ---- minhas requisições ----
   var ETAPAS = ["Nova", "Em cotação", "Aguardando aprovação", "Pedido emitido", "Entregue"];
   function cartao(r) {
