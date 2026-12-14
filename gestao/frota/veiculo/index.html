@@ -15,7 +15,7 @@
 <body data-mod="frota">
 <script src="/ds/shell.js?v=1"></script>
 <script src="/ds/frota.js?v=3"></script>
-<script src="/ds/frota-extra.js?v=1"></script>
+<script src="/ds/frota-extra.js?v=2"></script>
 <main class="fr-main">
   <div class="fr-crumb" id="crumb"><a href="/gestao/frota/painel/">Frota</a> › <a href="/gestao/frota/inventario/">Inventário</a></div>
   <div id="app"><div class="hs-skel" style="height:220px"></div></div>
@@ -30,6 +30,29 @@
   var ITENS = ["Troca de Óleo", "Inspeção mensal", "Revisão trimestral", "Revisão semestral", "Revisão anual", "Revisão de Freios", "Rodízio de Pneus", "Alinhamento/Balanc.", "Revisão da empilhadeira", "Manutenção em Tacógrafo"];
   function aba() { var a = (location.hash || "#geral").slice(1); return ABAS.some(function (x) { return x[0] === a; }) ? a : "geral"; }
 
+  // foto do veículo: reduz no próprio navegador (até 1600 px, JPEG) e grava como foto do veículo (VEI:<frota>, foto=1)
+  function reduzirFoto(a) {
+    return new Promise(function (ok, erro) {
+      if (!/^image[/]/.test(a.type || "")) return erro(new Error("Escolha uma imagem (foto JPG ou PNG)."));
+      var url = URL.createObjectURL(a), img = new Image();
+      img.onload = function () {
+        var M = 1600, k = Math.min(1, M / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        c.toBlob(function (b) { b ? ok(b) : erro(new Error("Não foi possível ler a imagem.")); }, "image/jpeg", 0.85);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); erro(new Error("Não foi possível abrir a imagem (formato não suportado pelo navegador).")); };
+      img.src = url;
+    });
+  }
+  function enviarFoto(a) {
+    var bt = document.getElementById("btFoto"); if (bt) { bt.style.opacity = ".6"; bt.style.pointerEvents = "none"; }
+    reduzirFoto(a).then(function (b) {
+      return fetch("/api/gestao/frota-arquivo?ref=" + encodeURIComponent("VEI:" + v.frota) + "&foto=1&nome=" + encodeURIComponent("foto-" + v.frota + ".jpg"), { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: b })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) throw new Error(j.msg || "Não foi possível gravar a foto (HTTP " + r.status + ")."); return j; }); });
+    }).then(function () { return carregar(); })
+      .catch(function (e) { if (bt) { bt.style.opacity = ""; bt.style.pointerEvents = ""; } H.dialogo({ titulo: "Foto do veículo", texto: e.message }); });
+  }
   function carregar() {
     if (!f) { app.innerHTML = '<div class="msg">Abra a ficha pelo <a href="/gestao/frota/inventario/">Inventário</a>.</div>'; return; }
     return Promise.all([H.api("/api/gestao/frota-veiculos?f=" + encodeURIComponent(f)), H.carregarObras()]).then(function (r) {
@@ -56,12 +79,15 @@
         (temNova ? '<a class="btn" data-perfil href="/gestao/frota/nova/?f=' + encodeURIComponent(v.frota) + '">' + I("plus") + "Nova manutenção</a>" : "") +
         (H.PRONTO.os ? '<a class="btn ghost" data-perfil href="/gestao/frota/os/?f=' + encodeURIComponent(v.frota) + '&nova=1">' + I("clip") + "Abrir OS</a>" : "") +
         '<button class="btn ghost" type="button" data-perfil id="btStatus">' + I("pen") + "Mudar status</button>" +
+        // 11/12/2026: foto do veículo (aparece no inventário, no painel e no app de campo)
+        '<label class="btn ghost" data-perfil style="cursor:pointer" id="btFoto">' + I("cam") + (v.foto_id ? "Trocar foto" : "Colocar foto") + '<input type="file" accept="image/*" id="inFoto" hidden></label>' +
         (H.PRONTO.dossie ? '<a class="btn ghost" href="/gestao/frota/veiculo/dossie/?f=' + encodeURIComponent(v.frota) + '">' + I("print") + "Dossiê para locação</a>" : '<button class="btn ghost fr-hide-sm" type="button" onclick="print()">' + I("print") + "Imprimir</button>") +
       "</div></div></div>" +
       '<nav class="fr-tabs" aria-label="Abas da ficha">' + ABAS.map(function (x) {
         var c = cnt[x[0]]; return '<a href="#' + x[0] + '" class="' + (x[0] === a ? "on" : "") + '"' + (x[0] === a ? ' aria-current="page"' : "") + ">" + x[1] + (c && c[0] ? '<span class="n ' + c[1] + '">' + c[0] + "</span>" : "") + "</a>";
       }).join("") + '</nav><div id="aba"></div>';
     document.getElementById("btStatus").addEventListener("click", mudarStatus);
+    document.getElementById("inFoto").addEventListener("change", function () { var a = this.files && this.files[0]; this.value = ""; if (a) enviarFoto(a); });
     var alvo = document.getElementById("aba");
     ({ geral: abaGeral, manut: abaManut, prev: abaPrev, docs: abaDocs, chk: abaChk, abast: abaAbast, rdo: abaRdo, custos: abaCustos }[a])(alvo);
   }

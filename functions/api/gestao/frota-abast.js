@@ -1,10 +1,12 @@
 // /api/gestao/frota-abast — abastecimento por frota (parte 6, §15): junção do cupom do Despesas (Jotform) com a autorização (km). Login do Access, ver _middleware.
 // GET  ?f=064&de=AAAA-MM-DD&ate=AAAA-MM-DD[&sync=1|forcar][&formato=csv]  -> { resumo, por_mes[], linhas[], sync }
 //      sync=1: sincroniza com o Jotform se a última foi há mais de 30 min (sync=forcar: agora). Sem chave/Jotform fora: mostra o que já foi lido.
+// POST { acao:"canhoto", frota, data, combustivel, litros, valor?, km?, posto?, canhoto?, obra?, colaborador?, obs?, confirmar? }  -> canhoto digitado pelo escritório (14/12)
+//      { acao:"excluir_canhoto", id }  -> marca o canhoto como excluído (nada é apagado)
 // POST { acao:"km", id, km }  -> corrige o km de um abastecimento (fonte "manual"; a sincronização não sobrescreve). Litros, valor e frota se corrigem NA DESPESA.
 import { resp, origemOk, semBanco, ERRO_BANCO, num } from "../../../lib/aut.js";
 import { garantirFrota, normFrota, dataIso, stmtEvento, hojeBR } from "../../../lib/frota-base.js";
-import { sincronizarAbast, listarAbast, csvAbast, NOME_ALERTA } from "../../../lib/frota-abast.js";
+import { sincronizarAbast, listarAbast, csvAbast, NOME_ALERTA, novoCanhoto, excluirCanhoto, COMBUSTIVEIS } from "../../../lib/frota-abast.js";
 
 export async function onRequestGet({ request, env, data }) {
   if (semBanco(env)) return resp(ERRO_BANCO, 503);
@@ -17,7 +19,7 @@ export async function onRequestGet({ request, env, data }) {
   if (p.get("formato") === "csv") {
     return new Response(csvAbast(r), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="abastecimento' + (f ? "-" + f : "") + "-" + r.de + "-a-" + r.ate + '.csv"', "Cache-Control": "no-store" } });
   }
-  return resp(Object.assign({ ok: true, quem: data && data.quem, frota: f, sync: sync, nomes_alerta: NOME_ALERTA }, r));
+  return resp(Object.assign({ ok: true, quem: data && data.quem, frota: f, sync: sync, nomes_alerta: NOME_ALERTA, combustiveis: COMBUSTIVEIS }, r));
 }
 
 export async function onRequestPost({ request, env, data }) {
@@ -39,5 +41,7 @@ export async function onRequestPost({ request, env, data }) {
     ]);
     return resp({ ok: true, id: a.id, km: k });
   }
+  if (d.acao === "canhoto") { const r = await novoCanhoto(db, d, quem); return resp(r, r.ok ? 200 : r.erro === "duplicado" ? 409 : r.erro === "nao_encontrado" ? 404 : 400); }
+  if (d.acao === "excluir_canhoto") { const r = await excluirCanhoto(db, d.id, quem); return resp(r, r.ok ? 200 : 400); }
   return resp({ ok: false, erro: "acao_invalida" }, 400);
 }

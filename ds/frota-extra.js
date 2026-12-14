@@ -7,11 +7,14 @@
   var NM = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
   function dec(n, c) { return n == null ? "—" : Number(n).toLocaleString("pt-BR", { minimumFractionDigits: c, maximumFractionDigits: c }); }
   var FONTE = { autorizacao: "autorização", rdo: "RDO", checklist: "checklist", manual: "corrigido" };
+  function ehCanhoto(l) { return String(l.despesa_id || "").indexOf("CANHOTO-") === 0; }
+  var ULT = {};   // 14/12: último combustível/posto/data digitados (para lançar o caderninho em sequência)
 
   /* ---------------- Abastecimento ---------------- */
   window.FrotaAbast = function (el, v) {
-    var de = H.somaDias(H.hoje(), -180);
+    var meses = 6, de = H.somaDias(H.hoje(), -183);
     function carregar(sync) {
+      de = H.somaDias(H.hoje(), -Math.round(meses * 30.5));
       el.innerHTML = '<div class="hs-skel" style="height:160px"></div>';
       return H.api("/api/gestao/frota-abast?f=" + encodeURIComponent(v.frota) + "&de=" + de + "&sync=" + (sync || "1")).then(desenhar).catch(function (e) { el.innerHTML = H.erroHtml(e); });
     }
@@ -21,9 +24,11 @@
       var mx = Math.max.apply(null, j.por_mes.map(function (m) { return m.valor; }).concat([1]));
       var nAl = 0; L.forEach(function (l) { if (l.alertas.length && l.alertas.indexOf("excluida") < 0) nAl++; });
       el.innerHTML = aviso +
-        '<div class="fr-acoes" style="margin-bottom:12px;align-items:center"><button class="btn ghost sm" type="button" id="abSync">' + I("refresh") + 'Atualizar agora</button>' +
+        '<div class="fr-acoes" style="margin-bottom:12px;align-items:center"><button class="btn sm" type="button" data-perfil id="abNovo">' + I("plus") + "Lançar canhoto</button>" +
+          '<button class="btn ghost sm" type="button" id="abSync">' + I("refresh") + 'Atualizar agora</button>' +
+          '<select id="abPer" aria-label="Período" style="width:auto">' + [[6, "Últimos 6 meses"], [12, "Últimos 12 meses"], [24, "Últimos 2 anos"], [60, "Últimos 5 anos"]].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === meses ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>" +
           '<a class="btn ghost sm" href="/api/gestao/frota-abast?f=' + encodeURIComponent(v.frota) + "&de=" + de + '&formato=csv">' + I("dl") + "Excel</a>" +
-          '<span class="fr-muted fr-small">Últimos 6 meses · lido do Despesas ' + (j.ultima_sync ? "em " + esc(H.dataHora(j.ultima_sync)) : "(ainda não lido)") + "</span></div>" +
+          '<span class="fr-muted fr-small">Lido do Despesas ' + (j.ultima_sync ? "em " + esc(H.dataHora(j.ultima_sync)) : "(ainda não lido)") + "</span></div>" +
         '<div class="fr-split"><div class="fr-card"><span>Gasto com combustível</span><b>' + H.brl(R.valor) + '</b></div><div class="fr-card"><span>Litros</span><b>' + dec(R.litros, 1) + " L</b></div>" +
           '<div class="fr-card"><span>Preço médio</span><b>' + (R.preco_medio ? "R$ " + dec(R.preco_medio, 3) + "/L" : "—") + '</b></div><div class="fr-card"><span>Consumo médio</span><b>' + (R.kml_medio ? dec(R.kml_medio, 2) + " km/L" : "—") + "</b></div></div>" +
         (j.por_mes.length ? '<div class="fr-card pad" style="margin-bottom:14px"><h3>Gasto por mês</h3><div class="fr-bars" role="img" aria-label="Gasto com combustível por mês">' + j.por_mes.map(function (m) {
@@ -33,15 +38,26 @@
         (L.length ? '<div class="fr-tw"><table class="fr-t"><thead><tr><th>Data</th><th>Combustível</th><th class="r">Litros</th><th class="r">Valor</th><th class="r">R$/L</th><th class="r">Km</th><th class="r">Km/L</th><th>Posto</th><th>Alertas</th></tr></thead><tbody>' +
           L.map(function (l) {
             var exc = l.alertas.indexOf("excluida") >= 0;
-            return "<tr" + (exc ? ' style="opacity:.55"' : "") + "><td>" + H.data(l.data) + (l.aut_numero ? '<br><span class="fr-muted fr-small">' + esc(l.aut_numero) + "</span>" : "") + "</td><td>" + esc(l.combustivel) + '</td><td class="r fr-num">' + dec(l.litros, 2) +
+            var can = ehCanhoto(l);
+            return "<tr" + (exc ? ' style="opacity:.55"' : "") + "><td>" + H.data(l.data) + (l.aut_numero ? '<br><span class="fr-muted fr-small">' + esc(l.aut_numero) + "</span>" : "") +
+              (can ? '<br><span class="fr-tag">' + esc(l.nf || "Canhoto") + "</span>" + (exc ? "" : ' <button class="btn ghost sm" type="button" data-perfil data-exc="' + l.id + '" title="Excluir este canhoto">Excluir</button>') : "") + "</td><td>" + esc(l.combustivel) + '</td><td class="r fr-num">' + dec(l.litros, 2) +
               '</td><td class="r fr-num">' + H.brl(l.valor) + '</td><td class="r fr-num">' + dec(l.preco_litro, 3) + '</td><td class="r fr-num">' +
               (l.combustivel === "Arla 32" || exc ? (l.km != null ? H.n(l.km) : "—") : '<button class="btn ghost sm" type="button" data-perfil data-km="' + l.id + '" title="Corrigir o km">' + (l.km != null ? H.n(l.km) : "informar") + "</button>") +
-              (l.km_fonte ? '<br><span class="fr-muted fr-small">' + esc(FONTE[l.km_fonte] || l.km_fonte) + "</span>" : "") + '</td><td class="r fr-num">' + dec(l.kml, 2) + "</td><td>" + esc(l.posto || "—") + "</td><td>" +
+              (l.km_fonte ? '<br><span class="fr-muted fr-small">' + esc(can && l.km_fonte === "manual" ? "canhoto" : FONTE[l.km_fonte] || l.km_fonte) + "</span>" : "") + '</td><td class="r fr-num">' + dec(l.kml, 2) + "</td><td>" + esc(l.posto || "—") + "</td><td>" +
               l.alertas.map(function (a) { return '<span class="fr-tag ' + (a === "consumo_fora" || a === "litros_acima_tanque" ? "d" : "w") + '">' + esc(NA[a] || a) + "</span>"; }).join(" ") + "</td></tr>";
-          }).join("") + "</tbody></table></div>" : '<div class="fr-card pad fr-muted">Nenhum abastecimento deste veículo nos últimos 6 meses no Despesas.</div>') +
-        '<p class="fr-rodape">Vem do cupom lançado no app Despesas (litros e valor) junto com a autorização de abastecimento (km). Nada é digitado de novo aqui.' +
+          }).join("") + "</tbody></table></div>" : '<div class="fr-card pad fr-muted">Nenhum abastecimento deste veículo no período (Despesas ou canhoto).</div>') +
+        '<p class="fr-rodape">Vem do cupom lançado no app Despesas (litros e valor) junto com a autorização de abastecimento (km). Abasteceu no posto pelo canhoto (sem cupom no app)? Use <b>Lançar canhoto</b>: o km do canhoto entra no último km e no consumo.' +
  ' Para abastecer: <a href="/autorizacao/">autorização</a> e depois o <a href="https://despesas.hsgestao.app/" target="_blank" rel="noopener">Despesas</a>.</p>';
       el.querySelector("#abSync").addEventListener("click", function () { carregar("forcar"); });
+      el.querySelector("#abPer").addEventListener("change", function () { meses = Number(this.value) || 6; carregar("0"); });
+      el.querySelector("#abNovo").addEventListener("click", function () { canhoto(j.combustiveis || ["Diesel S-10", "Diesel S-500", "Gasolina", "Etanol", "Arla 32"]); });
+      Array.prototype.forEach.call(el.querySelectorAll("[data-exc]"), function (b) {
+        b.addEventListener("click", function () {
+          var l = L.filter(function (x) { return String(x.id) === b.getAttribute("data-exc"); })[0];
+          H.dialogo({ titulo: "Excluir canhoto", texto: H.data(l.data) + " · " + esc(l.combustivel) + " · " + dec(l.litros, 2) + " L" + (l.km ? " · km " + H.n(l.km) : "") + ". Ele sai das contas, mas fica registrado no histórico.",
+            botao: "Excluir", perigo: true, salvar: function (f, fechar) { return H.api("/api/gestao/frota-abast", { acao: "excluir_canhoto", id: l.id }).then(function () { fechar(); return carregar("0"); }); } });
+        });
+      });
       Array.prototype.forEach.call(el.querySelectorAll("[data-km]"), function (b) {
         b.addEventListener("click", function () {
           var l = L.filter(function (x) { return String(x.id) === b.getAttribute("data-km"); })[0];
@@ -50,6 +66,37 @@
             salvar: function (f, fechar) { return H.api("/api/gestao/frota-abast", { acao: "km", id: l.id, km: H.valores(f).km }).then(function () { fechar(); return carregar("0"); }); } });
         });
       });
+    }
+    // canhoto: abastecimento no posto "no manual" (sem cupom no Despesas). O km é o principal.
+    function canhoto(COMB) {
+      var ini = ULT[v.frota] || {}, cv = String(v.combustivel || "");
+      var comb = ini.combustivel || (/diesel/i.test(cv) ? "Diesel S-10" : /etanol|lcool/i.test(cv) ? "Etanol" : /gasolina|flex/i.test(cv) ? "Gasolina" : "");
+      var d = H.dialogo({ titulo: "Lançar canhoto de abastecimento", texto: "Frota " + esc(v.frota) + " · " + esc(H.nome(v)) + (v.km_atual != null ? " · último km " + H.n(v.km_atual) : ""), botao: "Salvar canhoto",
+        corpo: '<div class="fr-form">' +
+          '<label>Data<input name="data" type="date" required max="' + H.hoje() + '" value="' + esc(ini.data || "") + '"></label>' +
+          '<label>Combustível<select name="combustivel" required><option value="">Escolha…</option>' + COMB.map(function (c) { return "<option" + (c === comb ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select></label>" +
+          '<label>Litros<input name="litros" inputmode="decimal" required placeholder="ex.: 120,5"></label>' +
+          '<label>Km no hodômetro<input name="km" inputmode="numeric" placeholder="ex.: 205.300"></label>' +
+          '<label>Valor (R$, se tiver)<input name="valor" inputmode="decimal" placeholder="opcional"></label>' +
+          '<label>Nº do canhoto<input name="canhoto" maxlength="40" placeholder="opcional"></label>' +
+          '<label class="full">Posto<input name="posto" maxlength="120" value="' + esc(ini.posto || "") + '" placeholder="nome do posto"></label>' +
+          '<label class="full">Observação<input name="obs" maxlength="200" placeholder="opcional (motorista, obra...)"></label>' +
+          '<label class="fr-check full" style="flex-direction:row"><input type="checkbox" name="outro"' + (ini.outro === false ? "" : " checked") + '><span class="grow">Lançar outro canhoto em seguida (caderninho)</span></label>' +
+          '<input type="hidden" name="confirmar" value=""></div>' +
+          '<p class="fr-rodape">O km é o mais importante: entra no último km do veículo e no consumo (km/l). O valor aqui é só informativo; o custo chega pela nota do posto.</p>',
+        salvar: function (f, fechar) {
+          var x = H.valores(f);
+          var corpo = { acao: "canhoto", frota: v.frota, data: x.data, combustivel: x.combustivel, litros: x.litros, km: x.km, valor: x.valor, canhoto: x.canhoto, posto: x.posto, obs: x.obs, confirmar: x.confirmar === "1" };
+          return H.api("/api/gestao/frota-abast", corpo).then(function () {
+            ULT[v.frota] = { data: x.data, combustivel: x.combustivel, posto: x.posto, outro: !!x.outro };
+            fechar();
+            return carregar("0").then(function () { if (x.outro) canhoto(COMB); });
+          }).catch(function (e) {
+            if (e.j && e.j.erro === "duplicado") { f.elements.confirmar.value = "1"; var b = f.querySelector('[data-x="ok"]'); if (b) b.textContent = "Lançar mesmo assim"; }
+            throw e;
+          });
+        } });
+      setTimeout(function () { var c = document.querySelector("dialog.fr-dlg [name=" + (ini.data ? "litros" : "data") + "]"); if (c) c.focus(); }, 50);
     }
     carregar("1");
   };
