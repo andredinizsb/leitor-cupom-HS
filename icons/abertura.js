@@ -1,7 +1,7 @@
 // HS Gestão · tela de abertura + ícone do app no topo (todas as telas, menos o Despesas, que já tem a sua).
 // Uso no fim do <body>: <script src="/icons/abertura.js" data-app="rdo"></script>
 // Apps de campo (autorizacao, rdo, checklist): abertura com "Começar", como no Despesas.
-// Escritório (hub, gestao, frota): abertura rápida que some sozinha. Aparece uma vez por sessão (até fechar o app).
+// Aparece uma vez por sessão (até fechar o app). Escritório (/gestao/...): sem abertura, só o ícone no topo (pedido do André, 14/12/2026).
 (function () {
   var s = document.currentScript, id = (s && s.getAttribute("data-app")) || "hub";
   var A = {
@@ -33,7 +33,8 @@
     lg.parentNode.replaceChild(im, lg);
   }
 
-  // 2) tela de abertura
+  // 2) tela de abertura (só campo e início; a gestão entra direto na tela)
+  if (/^\/gestao(\/|$)/.test(location.pathname)) return;
   var K = "hs_abertura_" + id;
   try { if (sessionStorage.getItem(K)) return; } catch (e) {}
   // vindo de outro app já no assunto (ex.: Checklist aberto pela frota, ?direto=1) ou pelo QR da cabine (?f=): sem abertura
