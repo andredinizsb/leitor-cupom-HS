@@ -14,7 +14,7 @@
 </head>
 <body data-mod="frota">
 <script src="/ds/shell.js?v=1"></script>
-<script src="/ds/frota.js?v=3"></script>
+<script src="/ds/frota.js?v=4"></script>
 <script src="/ds/frota-extra.js?v=2"></script>
 <main class="fr-main">
   <div class="fr-crumb" id="crumb"><a href="/gestao/frota/painel/">Frota</a> › <a href="/gestao/frota/inventario/">Inventário</a></div>
@@ -219,8 +219,8 @@
     return r.length ? Math.max(0, Math.min(1, Math.max.apply(null, r))) : 0;
   }
   function abaPrev(el) {
-    var COR = { vencida: "var(--danger)", proxima: "var(--warning)", em_dia: "var(--success)", sem_historico: "var(--fr-neutral)" };
-    var L = v.preventiva.slice().sort(function (a, b) { var o = { vencida: 0, proxima: 1, sem_historico: 2, em_dia: 3 }; return o[a.situacao] - o[b.situacao]; });
+    var COR = { vencida: "var(--danger)", proxima: "var(--warning)", em_dia: "var(--success)", sem_historico: "var(--fr-neutral)", corretiva: "var(--fr-neutral)" };
+    var L = v.preventiva.slice().sort(function (a, b) { var o = { vencida: 0, proxima: 1, sem_historico: 2, em_dia: 3, corretiva: 4 }; return o[a.situacao] - o[b.situacao]; });
     el.innerHTML = '<div class="fr-note w" style="margin-bottom:14px">' + I("alert") + "<div>Uma preventiva só sai de “vencida” quando a execução é registrada (uma manutenção com o item marcado). Não existe “marcar como feita” sem registro.</div></div>" +
       (L.length ? '<div class="fr-card">' + L.map(function (p) {
         var s = H.PREV[p.situacao] || H.PREV.sem_historico, url = "/gestao/frota/nova/?f=" + encodeURIComponent(v.frota) + "&item=" + encodeURIComponent(p.item);
