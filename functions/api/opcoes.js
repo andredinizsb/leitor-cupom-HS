@@ -1,12 +1,19 @@
-// GET /api/opcoes — listas de Tipo, Placa e Colaboradores lidas do formulário público (sem chave).
+// GET /api/opcoes — listas de Tipo, Placa e Colaboradores.
+// Tipo e Colaboradores: formulário público do Jotform (sem chave).
+// Placa (14/12/2026): cadastro da frota; se o banco falhar ou estiver vazio, a do formulário.
+// "placa_form" = opções do formulário: o Despesas grava no Jotform e precisa do texto exato de lá.
 import { json, lerFormulario, lerOpcoes } from "../../lib/jotform.js";
+import { veiculosDaLista, textoVeiculo } from "../../lib/frota-lista.js";
 
-export async function onRequestGet({ request }) {
+export async function onRequestGet({ request, env }) {
   const origem = request.headers.get("Origin") || "";
   try {
-    const op = lerOpcoes(await lerFormulario());
+    const r = await Promise.all([lerFormulario(), veiculosDaLista(env && env.DB)]);
+    const op = lerOpcoes(r[0]), V = r[1];
     if (!op.tipo.length) return json({ ok: false, erro: "opcoes_vazias" }, 502, origem);
-    return json(Object.assign({ ok: true, via: "formulario" }, op), 200, origem);
+    const saida = Object.assign({ ok: true, via: "formulario" }, op, { placa_form: op.placa, placa_via: V.length ? "cadastro" : "formulario" });
+    if (V.length) { saida.placa = V.map(textoVeiculo); saida.veiculos = V; }
+    return json(saida, 200, origem);
   } catch (e) {
     return json({ ok: false, erro: "opcoes_falhou" }, 502, origem);
   }

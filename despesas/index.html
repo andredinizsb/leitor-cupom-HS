@@ -587,7 +587,7 @@ function ligarObras(inp, desc) {
   }
   function aplicarOpcoes(j) {
     var tinha = OPT.tipo.length;
-    OPT.tipo = j.tipo || []; OPT.placa = j.placa || []; OPT.colaboradores = j.colaboradores || [];
+    OPT.tipo = j.tipo || []; OPT.placa = j.placa_form || j.placa || []; /* grava no Jotform: usa o texto de lá */ OPT.colaboradores = j.colaboradores || [];
     if (!tinha && OPT.tipo.length) refreshOpenConf(); // listas chegaram depois: reaplica na conferência aberta
   }
   // Listas pelo formulário público (reserva), usadas quando o servidor não responde.

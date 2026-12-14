@@ -214,6 +214,7 @@ video{width:100%;border-radius:10px;background:#000;max-height:46vh;object-fit:c
   }
   fetch(API + "/opcoes").then(function (r) { return r.json(); }).then(function (j) {
     if (!j || !j.ok || !(j.colaboradores || []).length) throw new Error("sem_lista");
+    if ((j.veiculos || []).length) { FROTA = j.veiculos; FROTA_CAD = true; }
     preencherLista("colab", j.colaboradores, "Selecione o colaborador…", colabSalvo());
     if ((j.placa || []).length) preencherLista("veic", j.placa.map(function (p) { return String(p).replace(/\s+/g, " ").trim(); }), "Selecione o veículo…"); else virarTexto("veic", "Frota ou placa");
     veiculoDaUrl();
@@ -241,9 +242,9 @@ video{width:100%;border-radius:10px;background:#000;max-height:46vh;object-fit:c
     $("lblJust").textContent = ab ? "Destino da viagem" : "Justificativa";
   });
   $("tipo").dispatchEvent(new Event("change"));
-  // marca/modelo do veículo (cadastro da frota da planilha)
-  var FROTA = [];
-  fetch("/autorizacao/frota.json").then(function (r) { return r.json(); }).then(function (j) { FROTA = j || []; }).catch(function () {});
+  // marca/modelo do veículo: cadastro da frota (vem no /api/opcoes); frota.json é só a reserva
+  var FROTA = [], FROTA_CAD = false;
+  fetch("/autorizacao/frota.json").then(function (r) { return r.json(); }).then(function (j) { if (!FROTA_CAD) FROTA = j || []; }).catch(function () {});
   document.addEventListener("change", function (e) {
     if (!e.target || e.target.id !== "veic") return;
     var v = e.target.value.toUpperCase();
