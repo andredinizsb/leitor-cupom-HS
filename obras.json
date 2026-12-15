@@ -16,7 +16,7 @@
 {"n":"4240","e":"HS","c":"Univalem","d":"Iluminação Pátio de Caminhões de Bagaço","a":1},
 {"n":"4316","e":"HS","c":"Gasa Etanol","d":"Adequação Civil Bacia Tancagem","a":1},
 {"n":"4341","e":"HS","c":"Univalem","d":"Adequações na Casa de Bomba Cascata","a":1},
-{"n":"4330","e":"HS","c":"Clealco Queiroz","d":"Manutenção Tubos e Leitos","a":1},
+{"n":"4330","e":"HS","c":"Clealco Queiroz","d":"Manutenção ES Tubos e Leitos","a":1},
 {"n":"4353","e":"HS","c":"EKO NES","d":"Instalações Elétricas Canteiro","a":1},
 {"n":"4354","e":"HS","c":"EKO NES","d":"Instalações Elétricas Refeitório","a":1},
 {"n":"1441","e":"MC","c":"Paraguaçu","d":"Manutenção Transformador 112,5kVA","a":1},
@@ -28,5 +28,11 @@
 {"n":"9000","e":"HS","c":"HS / MC (pré-venda)","d":"Custo para ORÇAMENTOS / VISITAS TÉCNICAS","a":1},
 {"n":"4446","e":"HS","c":"Raízen Rafard","d":"Substituição de cabos furtados da alimentação das motobombas de carregamento.","a":1},
 {"n":"7000","e":"HS","c":"Manutenção em Frota","d":"Custo para MANUTENÇÕES E GASTOS NO CARTÃO QUANDO O CONSERTO É NA REGIÃO DE VALPARAISO/ARAÇATUBA, OU SEJA, QUE NÃO ESTÁ ATRELADO/RELACIONADO A NENHUMA OBRA.","a":1},
-{"n":"8000","e":"HS","c":"Estoque","d":"Custo para COMPRA DE MATERIAIS PARA ESTOQUE","a":1}
+{"n":"8000","e":"HS","c":"Estoque","d":"Custo para COMPRA DE MATERIAIS PARA ESTOQUE","a":1},
+{"n":"4327","e":"HS","c":"EKO NES","d":"Locação de Munck","a":1},
+{"n":"4284","e":"HS","c":"Paraguaçu P.","d":"Podas anuais ES","a":1},
+{"n":"4345","e":"HS","c":"Univalem E2G","d":"Lançamento de Cabos Triturador Lignina","a":1},
+{"n":"4417","e":"HS","c":"Sylvamo TL","d":"Pacote HH Parada Janeiro","a":1},
+{"n":"4454","e":"HS","c":"Univalem E2G","d":"Instalação Infra na ETE","a":1},
+{"n":"4457","e":"HS","c":"Destivale","d":"HH Entressafra 26'27","a":1}
 ]
