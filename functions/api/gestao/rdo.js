@@ -1,12 +1,15 @@
 // GET /api/gestao/rdo?de=AAAA-MM-DD&ate=AAAA-MM-DD&q=texto[&formato=csv] — RDOs para o escritório (exige login do Access, ver _middleware)
 import { resp, semBanco, ERRO_BANCO } from "../../../lib/aut.js";
 import { lista, objeto, linhaPlanilha } from "../../../lib/rdo.js";
+import { enviarRdos } from "../../../lib/rdo-jotform.js";
 
 function c(v) { if (v == null) return ""; const s = String(v); return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
 function dia(v) { return /^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : null; }
 
-export async function onRequestGet({ request, env, data }) {
+export async function onRequestGet({ request, env, data, waitUntil }) {
   if (semBanco(env)) return resp(ERRO_BANCO, 503);
+  // 17/12: abrir a lista também tenta de novo os RDOs que ficaram pendentes para o Jotform (só os novos; os antigos vão pela carga)
+  if (typeof waitUntil === "function" && env.JOTFORM_API_KEY) waitUntil(enviarRdos(env, { max: 5 }).catch(function () {}));
   const u = new URL(request.url);
   const de = dia(u.searchParams.get("de")) || "2000-01-01", ate = dia(u.searchParams.get("ate")) || "2999-12-31";
   const q = (u.searchParams.get("q") || "").trim().toLowerCase();

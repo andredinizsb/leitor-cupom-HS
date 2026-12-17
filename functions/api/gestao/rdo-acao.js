@@ -8,8 +8,9 @@
 //   editar também vale para RDO finalizado (01/12): mantém status e assinaturas e marca o relatório para ser refeito no servidor
 import { resp, semBanco, ERRO_BANCO, txt, num, agora, assinaturaValida } from "../../../lib/aut.js";
 import { CLIMAS, ETAPAS, SEM_VEICULO, inteiro, dataHora, bool, lista, objeto } from "../../../lib/rdo.js";
+import { atualizarNoJotform } from "../../../lib/rdo-jotform.js";
 
-export async function onRequestPost({ request, env, data }) {
+export async function onRequestPost({ request, env, data, waitUntil }) {
   if (semBanco(env)) return resp(ERRO_BANCO, 503);
   let d;
   try { d = await request.json(); } catch (e) { return resp({ ok: false, erro: "json_invalido" }, 400); }
@@ -80,6 +81,8 @@ export async function onRequestPost({ request, env, data }) {
     // finalizado: apaga a marca de "relatório salvo" -> o Atualizar tudo da planilha refaz o PDF no servidor (com as fotos que já estão lá)
     if (fin) stmts.push(db.prepare("DELETE FROM relatorios WHERE tipo = 'rdo' AND numero = ?1").bind(numero));
     await db.batch(stmts);
+    // 17/12: a correção também vai para o envio do Jotform (se o RDO ainda não foi, vai já corrigido)
+    if (typeof waitUntil === "function") waitUntil(atualizarNoJotform(env, numero).catch(function () {}));
     return resp({ ok: true, numero: numero, refazer_relatorio: fin });
   }
 

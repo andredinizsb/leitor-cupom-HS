@@ -4,11 +4,12 @@ import { resp, origemOk, semBanco, ERRO_BANCO, txt, num, agora, aleatorio, assin
 import { CLIMAS, ETAPAS, MAX_FOTOS, MAX_FOTO_B64, SEM_VEICULO, inteiro, dataHora, bool, proximoNumeroRdo, separarFoto, b64ParaBytes } from "../../../lib/rdo.js";
 import { ondeGuardar, comR2Contado, bytesB64 } from "../../../lib/fotos.js";
 import { conferirCampo } from "../../../lib/acessos.js";
+import { prepararColunas, enviarRdos } from "../../../lib/rdo-jotform.js";
 
 function erro(cod, msg) { return resp({ ok: false, erro: cod, msg: msg }, 400); }
 
 export const onRequestPost = comChave(tratarPost);   // envio repetido não grava em dobro (lib/campo-idem.js)
-async function tratarPost({ request, env }) {
+async function tratarPost({ request, env, waitUntil }) {
   if (!origemOk(request)) return resp({ ok: false, erro: "origem_nao_permitida" }, 403);
   if (semBanco(env)) return resp(ERRO_BANCO, 503);
   let d;
@@ -99,5 +100,12 @@ async function tratarPost({ request, env }) {
     salvas++;
   }
   await cp.feito(numero);
+  // 17/12: o RDO também vai para o Jotform "HS | RDO - Campo", em segundo plano (não atrasa o celular; falhou = fica pendente e vai depois)
+  try {
+    await prepararColunas(db);
+    await db.prepare("UPDATE rdo SET jotform_status = 'pendente' WHERE numero = ?1 AND jotform_id IS NULL").bind(numero).run();
+    const ir = enviarRdos(env, { numeros: [numero], primeira: true }).then(function () { return enviarRdos(env, { max: 5 }); }).catch(function () {});
+    if (typeof waitUntil === "function") waitUntil(ir);
+  } catch (e) {}
   return resp({ ok: true, numero: numero, chave: chave, fotos: salvas, aviso: aviso });
 }
