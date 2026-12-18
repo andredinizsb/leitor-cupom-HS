@@ -121,7 +121,7 @@
     if (OPC) return Promise.resolve(OPC);
     if (window.HSObras) HSObras.carregar().then(function (l) { OBRAS = l || []; }).catch(function () {});
     return fetch("/api/opcoes").then(function (x) { return x.json(); }).then(function (j) {
-      OPC = { colabs: (j && j.colaboradores || []).map(function (c) { return String(c).replace(/\s+/g, " ").trim(); }), placas: (j && j.placa || []).map(function (p) { return String(p).replace(/\s+/g, " ").trim(); }) };
+      OPC = { colabs: (j && (j.colaboradores_rdo || j.colaboradores) || []).map(function (c) { return String(c).replace(/\s+/g, " ").trim(); }), placas: (j && j.placa || []).map(function (p) { return String(p).replace(/\s+/g, " ").trim(); }) };
       return OPC;
     }).catch(function () { OPC = { colabs: [], placas: [] }; return OPC; });
   }

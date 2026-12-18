@@ -247,7 +247,7 @@ textarea{min-height:96px;resize:vertical}
   }
   fetch("/api/opcoes").then(function (r) { return r.json(); }).then(function (j) {
     if (!j || !j.ok) throw new Error("sem_lista");
-    COLABS = (j.colaboradores || []).map(function (c) { return String(c).replace(/\s+/g, " ").trim(); });
+    COLABS = (j.colaboradores_rdo || j.colaboradores || []).map(function (c) { return String(c).replace(/\s+/g, " ").trim(); });
     var placas = (j.placa || []).map(function (p) { return String(p).replace(/\s+/g, " ").trim(); });
     opcoesVeiculo("frota", placas, "Selecione o veículo…");
     $("frotaExec").innerHTML = "<option>Sem veículo</option>" + placas.map(function (p) { return "<option>" + esc(p) + "</option>"; }).join("");
