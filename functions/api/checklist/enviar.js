@@ -5,11 +5,12 @@ import { MAX_FOTOS, MAX_FOTO_B64, inteiro, dataHora, separarFoto, b64ParaBytes }
 import { AVARIAS, SECOES, ITENS, avarias, proximoNumeroChk } from "../../../lib/checklist.js";
 import { ondeGuardar, comR2Contado, bytesB64 } from "../../../lib/fotos.js";
 import { conferirCampo } from "../../../lib/acessos.js";
+import { marcarPendente, enviarChecklists } from "../../../lib/checklist-jotform.js";
 
 function erro(cod, msg) { return resp({ ok: false, erro: cod, msg: msg }, 400); }
 
 export const onRequestPost = comChave(tratarPost);   // envio repetido não grava em dobro (lib/campo-idem.js)
-async function tratarPost({ request, env }) {
+async function tratarPost({ request, env, waitUntil }) {
   if (!origemOk(request)) return resp({ ok: false, erro: "origem_nao_permitida" }, 403);
   if (semBanco(env)) return resp(ERRO_BANCO, 503);
   let d;
@@ -63,5 +64,11 @@ async function tratarPost({ request, env }) {
       .bind(numero, i + 1, f.secao, f.legenda, f.tipo, bytesB64(f.b64), r2, dados, quando).run();
   }
   await cp.feito(numero);
+  // 18/12: o checklist também vai para o Jotform "Checklist Carros de Frota", em segundo plano (falhou = fica pendente e vai depois)
+  try {
+    await marcarPendente(db, numero);
+    const ir = enviarChecklists(env, { numeros: [numero], primeira: true }).then(function () { return enviarChecklists(env, { max: 5 }); }).catch(function () {});
+    if (typeof waitUntil === "function") waitUntil(ir);
+  } catch (e) {}
   return resp({ ok: true, numero: numero, fotos: fotos.length, problemas: prob.length, aviso: aviso });
 }
