@@ -155,7 +155,7 @@ export async function onRequest({ request, env, params }) {
     let d;
     try { d = await request.json(); } catch (e) { return resp({ ok: false, erro: "json_invalido" }, 400); }
     const H = { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } };
-    if (d.tipo === "rdo") return new Response(relatorioHtml("rdo", regRdoJotform(d.reg || {}), { fotos: [], base: u.origin }), H);
+    if (d.tipo === "rdo") return new Response(relatorioHtml("rdo", regRdoJotform(await comExecucao(env, d.reg || {})), { fotos: [], base: u.origin }), H);
     if (d.tipo === "despesas-obra" || d.tipo === "obras-geral" || d.tipo === "despesas-geral") return new Response(relatorioHtml(d.tipo, Object.assign({ empresa: "HS" }, d.reg || {}, { numero: d.tipo }), { base: u.origin }), H);
     const c = d.reg || {}, iso = /^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})/.exec(String(c.data || "")), itens = String(c.itens || "");
     const av = function (s) { const l = String(s || "").split(/,\s*/).map(function (x) { return x.trim(); }).filter(Boolean); return JSON.stringify(l); };
@@ -174,7 +174,8 @@ export async function onRequest({ request, env, params }) {
       requisicao: "SELECT numero, a, b, d FROM (SELECT r.numero, coalesce(r.empresa, '') AS a, substr(r.status || ' ' || " + CNT("compras_eventos e", "e.numero = r.numero") + " || '.' || " + CNT("compras_cot c", "c.numero = r.numero") +
         " || '.' || " + CNT("compras_cot c", "c.numero = r.numero AND c.respondida_em IS NOT NULL") + " || '.' || " + CNT("compras_receb x JOIN compras_pc p ON p.numero = x.pc", "p.req = r.numero") + " || '.' || " + CNT("compras_anexos n", "n.numero = r.numero") +
         ", 1, 40) AS b, substr(r.criado_em, 1, 10) AS d FROM compras_req r) q WHERE NOT EXISTS (SELECT 1 FROM relatorios x WHERE x.tipo = 'requisicao' AND x.numero = q.numero AND coalesce(x.estado, '') = q.b) ORDER BY q.numero",
-      rdo: "SELECT r.numero, coalesce(r.empresa, '') AS a, coalesce(r.obra, '') AS b, substr(r.data_inicio, 1, 10) AS d FROM rdo r WHERE r.status = 'Finalizado' AND NOT EXISTS (SELECT 1 FROM relatorios x WHERE x.tipo = 'rdo' AND x.numero = r.numero) ORDER BY r.numero",
+      // 18/12: layout novo do RDO (assinaturas/segurança/execução): PDF salvo antes disso é refeito no próximo Atualizar tudo
+      rdo: "SELECT r.numero, coalesce(r.empresa, '') AS a, coalesce(r.obra, '') AS b, substr(r.data_inicio, 1, 10) AS d FROM rdo r WHERE r.status = 'Finalizado' AND NOT EXISTS (SELECT 1 FROM relatorios x WHERE x.tipo = 'rdo' AND x.numero = r.numero AND x.salvo_em >= '2026-12-18T11:40') ORDER BY r.numero",
       checklist: "SELECT c.numero, coalesce(c.frota, '') AS a, '' AS b, substr(c.data_check, 1, 10) AS d FROM checklist c WHERE NOT EXISTS (SELECT 1 FROM relatorios x WHERE x.tipo = 'checklist' AND x.numero = c.numero) ORDER BY c.numero",
       autorizacao: "SELECT a.numero, coalesce(a.empresa, '') AS a, a.status AS b, substr(a.solicitado_em, 1, 10) AS d FROM autorizacoes a WHERE NOT EXISTS (SELECT 1 FROM relatorios x WHERE x.tipo = 'autorizacao' AND x.numero = a.numero AND coalesce(x.estado, '') = a.status) ORDER BY a.numero",
       pedido: "SELECT p.numero, coalesce(p.fornecedor, '') AS a, p.status AS b, substr(p.criado_em, 1, 10) AS d FROM compras_pc p WHERE p.status <> 'Aguardando aprovação' AND NOT EXISTS (SELECT 1 FROM relatorios x WHERE x.tipo = 'pedido' AND x.numero = p.numero AND coalesce(x.estado, '') = p.status) ORDER BY p.numero",
@@ -303,4 +304,30 @@ export async function onRequest({ request, env, params }) {
     return new Response(resumoHtml(tipo, r, fs.results || []), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
   }
   return resp({ ok: false, erro: "acao_desconhecida" }, 404);
+}
+
+// 18/12: RDO do histórico do Jotform com veículo da EXECUÇÃO diferente do deslocamento: a planilha só manda o do deslocamento,
+// então lê do Jotform (perguntas 64/65/66/67), guardado 15 min na memória para a rodada de PDFs não reler o formulário a cada RDO.
+let EXEC = null;
+function chaveExec(inicio, resp) { return String(inicio || "").trim().slice(0, 16) + "|" + String(resp || "").replace(/[\s\u00a0]+/g, " ").trim().toUpperCase(); }
+async function comExecucao(env, c) {
+  if (!env.JOTFORM_API_KEY || c.frota_exec) return c;
+  try {
+    if (!EXEC || Date.now() - EXEC.em > 15 * 60000) {
+      const m = {}, base = String(env.JOTFORM_API || "https://api.jotform.com").replace(/\/$/, "");
+      for (let o = 0; o < 20000; o += 1000) {
+        const r = await fetch(base + "/form/251662848752063/submissions?limit=1000&offset=" + o, { headers: { APIKEY: env.JOTFORM_API_KEY } });
+        const L = ((await r.json()) || {}).content || [];
+        for (const s of L) {
+          const a = s.answers || {}, g = function (q) { return a[q] ? a[q].answer : null; };
+          if (String(g("64") || "").toUpperCase() !== "NÃO" || !g("65")) continue;
+          m[chaveExec(a["3"] && a["3"].prettyFormat, g("81"))] = { frota_exec: g("65"), km_exec_inicial: g("66"), km_exec_final: g("67") };
+        }
+        if (L.length < 1000) break;
+      }
+      EXEC = { em: Date.now(), m: m };
+    }
+    const x = EXEC.m[chaveExec(c.inicio, c.responsavel)];
+    return x ? Object.assign({}, c, x) : c;
+  } catch (e) { return c; }
 }
