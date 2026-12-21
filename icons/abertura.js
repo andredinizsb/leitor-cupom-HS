@@ -19,6 +19,8 @@
       itens: [["Painel de custos", "Total por obra, categoria e mês"], ["Filtros", "Período, obra, categoria e colaborador"], ["Editar", "Corrija obra, tipo ou valor; fica registrado quem mudou"]] },
     frotacampo: { t: "Manutenção / Frota", ico: "frota", lead: "Registre manutenções e problemas dos veículos e confira preventiva e documentos.",
       itens: [["Veículo", "Escolha na lista ou leia o QR da cabine"], ["Manutenção", "Foto da nota: o escritório lê e confere"], ["Problemas", "Viram pendência para a oficina resolver"]] },
+    cintas: { t: "Gestão de Cintas", lead: "Consulte as cintas e acessórios de içamento, inspecione, movimente e tire foto pelo celular.",
+      itens: [["Painel", "Situação de cada peça, com o que fazer"], ["Inspeção", "Checklist, resultado do profissional e próxima data"], ["Fluxo", "Retirada, uso, devolução e conferência"]] },
     frota: { t: "Frota", lead: "Manutenções, pendências da oficina e documentos dos veículos.",
       itens: [["Manutenções", "Registre com a NF e acompanhe os gastos"], ["Pendências", "O que a oficina precisa resolver"], ["Documentos", "Vencimentos com alerta"]] }
   };

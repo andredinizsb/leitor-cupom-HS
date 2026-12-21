@@ -3,6 +3,7 @@
 // GET  ?f=064                         -> resumo do veículo: status, km, preventiva, documentos (situação), pendências, últimas 5 manutenções SEM valores [F-2]
 // GET  ?job=12&numero=MAN-…&chave=…   -> leitura da nota pelo robô do PC (só para o aparelho que enviou a foto)
 // GET  ?foto=064                      -> foto do veículo (quando está na nuvem)
+// GET  ?elevacao=064                  -> "Materiais de Elevação de Carga": cintas e acessórios de içamento que estão neste caminhão (Munck), com foto, NF, vencimento, condição, última inspeção e conformidades (lib/cintas.js)
 // POST { acao:"manutencao", rascunho:true, frota, arquivos:[{nome,dados}], colaborador }  -> grava a foto + pede a leitura; devolve { numero, chave, job }
 // POST { acao:"manutencao", frota, data, km, tipo, item, ..., colaborador }                 -> manutenção completa (situação "enviada": o escritório valida) [F-4]
 // POST { acao:"completar", numero, chave, data, km, tipo, item, ... }                       -> completa o rascunho enviado por este aparelho
@@ -18,6 +19,7 @@ import { b64ParaBytes } from "../../../lib/rdo.js";
 import { gravarArquivo, STATUS_PEND } from "../../../lib/frota.js";
 import { garantirFrota, carregarFrota, normFrota, hojeBR, stmtEvento, categoriaDoc } from "../../../lib/frota-base.js";
 import { sincronizarAbast } from "../../../lib/frota-abast.js";
+import { carregarTudo as cinTudo, painelElevacao, hojeBR as cinHoje, NORMAS_GERAIS, garantirCintas } from "../../../lib/cintas.js";
 import { criarRascunho, criarCompleta, editarManut, resumoVeiculo, lerJob, duvidasLeitura, criarJob, lerArquivos, veiculoDe, textoVeiculo, CAMPO_POR_HORA } from "../../../lib/frota-man.js";
 
 export const PRIORIDADES = ["Baixa", "Média", "Alta", "Crítica"];
@@ -41,7 +43,16 @@ export async function onRequestGet({ request, env, waitUntil }) {
     const v = await resumoVeiculo(db, q.get("f"), { manut: 10, consumo: true });
     if (!v || v.status === "inativo") return resp({ ok: false, erro: "nao_encontrado", msg: "Veículo não encontrado. Confira o número da frota." }, 404);
     ["chassi", "renavam", "patrimonio", "aquisicao_data", "aquisicao_obs", "valor_km", "legado", "planilha_em", "criado_por", "atualizado_por"].forEach(function (k) { delete v[k]; });
-    return resp(Object.assign({ ok: true }, v, { foto: !!v.foto_id }));
+    // Munck/guindauto carrega cintas e acessórios de içamento: a tela mostra o painel "Materiais de Elevação de Carga"
+    const tv = String((v.tipo || "") + " " + (v.categoria || "") + " " + (v.modelo || "") + " " + (v.descricao || "")).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    return resp(Object.assign({ ok: true }, v, { foto: !!v.foto_id, elevacao: /munck|guind/.test(tv) }));
+  }
+  if (q.get("elevacao")) {
+    const f = normFrota(q.get("elevacao")), v = f ? await veiculoDe(db, f) : null;
+    if (!v) return resp({ ok: false, erro: "nao_encontrado", msg: "Veículo não encontrado. Confira o número da frota." }, 404);
+    await garantirCintas(db);
+    const t = await cinTudo(db), hoje = cinHoje();
+    return resp({ ok: true, frota: v.frota, hoje: hoje, pecas: painelElevacao(t, v.frota, hoje), normas: NORMAS_GERAIS, planilha_em: t.planilha_em });
   }
   if (q.get("job")) {
     const numero = String(q.get("numero") || "");

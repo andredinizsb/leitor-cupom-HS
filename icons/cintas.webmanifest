@@ -1,0 +1,39 @@
+{
+  "id": "/cintas/",
+  "name": "HS Gestão de Cintas",
+  "short_name": "Cintas HS",
+  "description": "Cintas e acessórios de içamento: consultar, inspecionar, movimentar e fotografar (Campo).",
+  "lang": "pt-BR",
+  "start_url": "/cintas/",
+  "scope": "/cintas/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0E1217",
+  "theme_color": "#0E1217",
+  "icons": [
+    {
+      "src": "/icons/cintas-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/cintas-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/cintas-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/cintas.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
