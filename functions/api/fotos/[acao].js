@@ -10,6 +10,7 @@ import { resp, semBanco, ERRO_BANCO, txt, agora } from "../../../lib/aut.js";
 import { tokenOk, b64ParaBytes, brData } from "../../../lib/rdo.js";
 import { relatorioHtml, dadosRelatorio, dataUri, regRdoJotform } from "../../../lib/relatorio.js";
 import { ITENS } from "../../../lib/checklist.js";
+import { rdoDoApp, checklistDoApp } from "../../../lib/doapp.js";
 import { garantir as garantirCompras, norm as normCompras } from "../../../lib/compras.js";
 import { garantirFrota } from "../../../lib/frota-base.js";
 import { TABELAS, SQL_BYTES, DIAS_CHECKLIST, DIAS_FROTA, nomeFoto, nomeArquivoFrota, tsv, resumoHtml, resumoFrotaHtml, uso, situacao, comR2Contado } from "../../../lib/fotos.js";
@@ -155,8 +156,14 @@ export async function onRequest({ request, env, params }) {
     let d;
     try { d = await request.json(); } catch (e) { return resp({ ok: false, erro: "json_invalido" }, 400); }
     const H = { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } };
+    if (d.tipo === "rdo") {   // 22/12: RDO feito no app já tem o PDF dele: não gera a cópia "RDO JOTFORM" (a macro só salva com resposta 200)
+      const doApp = await rdoDoApp(db, d.reg || {});
+      if (doApp) return resp({ ok: false, erro: "do_app", numero: doApp, msg: "Este RDO foi feito no app (" + doApp + ")." }, 409);
+    }
     if (d.tipo === "rdo") return new Response(relatorioHtml("rdo", regRdoJotform(await comExecucao(env, d.reg || {})), { fotos: [], base: u.origin }), H);
     if (d.tipo === "despesas-obra" || d.tipo === "obras-geral" || d.tipo === "despesas-geral") return new Response(relatorioHtml(d.tipo, Object.assign({ empresa: "HS" }, d.reg || {}, { numero: d.tipo }), { base: u.origin }), H);
+    const chkApp = await checklistDoApp(db, d.reg || {});
+    if (chkApp) return resp({ ok: false, erro: "do_app", numero: chkApp, msg: "Este checklist foi feito no app (" + chkApp + ")." }, 409);
     const c = d.reg || {}, iso = /^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})/.exec(String(c.data || "")), itens = String(c.itens || "");
     const av = function (s) { const l = String(s || "").split(/,\s*/).map(function (x) { return x.trim(); }).filter(Boolean); return JSON.stringify(l); };
     const reg = { numero: txt(c.numero, 40) || "Jotform", data_check: iso ? iso[3] + "-" + iso[2] + "-" + iso[1] + "T" + iso[4] + ":" + iso[5] : "", frota: txt(c.frota, 80), condutor: txt(c.condutor, 120),
