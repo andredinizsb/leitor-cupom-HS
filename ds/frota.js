@@ -125,7 +125,8 @@
   HSF.rotMed = function (v) { return v.medidor === "h" ? "Horímetro" : "Km"; };
   // utilidade do veículo: "Caminhão Munck" -> "Munck"; "Carro", "Caminhonete", "Equipamento" ficam como estão
   HSF.uso = function (v) { var c = String(v.categoria || v.tipo || "").trim(); return c.replace(/^caminh[aã]o\s+/i, "").trim() || c; };
-  HSF.rotulo = function (v) { var n = [v.marca, v.modelo].filter(Boolean).join(" "), u = HSF.uso(v); return [v.frota, n, u && HSF.norm(n).indexOf(HSF.norm(u)) < 0 ? u : ""].filter(Boolean).join(" • "); };
+  // 22/12/2026 (André): "011 • FUB1B28 • VW Saveiro"; caminhões ganham a utilidade no fim: "061 • EPT5B36 • VW 24250 • Munck"
+  HSF.rotulo = function (v) { var n = [v.marca, v.modelo].filter(Boolean).join(" ") || v.descricao || "", c = String(v.categoria || v.tipo || ""), u = /^caminh[aã]o\s+/i.test(c) ? HSF.uso(v) : "", p = String(v.placa || "").toUpperCase(); if (/^EMP0+$/.test(p)) p = ""; return [v.frota, p, n, u && HSF.norm(n).indexOf(HSF.norm(u)) < 0 ? u : ""].filter(Boolean).join(" • "); };
   HSF.nome = function (v) { return [v.marca, v.modelo].filter(Boolean).join(" ") || v.descricao || "Veículo " + v.frota; };
   HSF.obras = {};
   HSF.obraTxt = function (n) { if (!n) return "—"; var o = HSF.obras[n]; return o ? n + " · " + o : String(n); };

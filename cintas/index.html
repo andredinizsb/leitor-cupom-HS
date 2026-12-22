@@ -52,6 +52,7 @@ body{margin:0}
 .ci-chips button.nc{background:var(--danger-subtle);border-color:var(--danger);color:var(--danger-text)}.ci-chips button.na{color:var(--text-muted);border-style:dashed}
 .ci-duas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ci-duas.tres{grid-template-columns:1fr 1fr 1fr}
 .ci-duas button{min-height:56px;display:flex;align-items:center;justify-content:center;gap:6px;text-align:center;padding:8px}
+.ci-duas button:disabled{opacity:.35;cursor:default}
 .ci-duas button.ok.on{background:var(--success-subtle);border-color:var(--success);color:var(--success-text);box-shadow:0 0 0 1px var(--success)}
 .ci-duas button.w.on{background:var(--warning-subtle);border-color:var(--warning);color:var(--warning-text);box-shadow:0 0 0 1px var(--warning)}
 .ci-duas button.nc.on{background:var(--danger-subtle);border-color:var(--danger);color:var(--danger-text);box-shadow:0 0 0 1px var(--danger)}
@@ -369,7 +370,7 @@ body{margin:0}
         '<label class="btn ghost lg block" style="cursor:pointer">' + I("cam") + (p.foto ? "Trocar a foto" : "Tirar foto da cinta") + '<input type="file" accept="image/*" capture="environment" id="arq" hidden></label><div id="ef"></div>' +
         '<div class="fr-rd">' + r("Capacidade", p.cap) + r("Comprimento (m)", p.cmp) + r("Local", p.local) + r("Última inspeção", p.ult ? dt(p.ult) : "Nunca") + r("Próxima", p.prox ? dt(p.prox) : "—") + "</div>" +
         '<details class="ci-det" id="mais"' + (aberto ? " open" : "") + '><summary>Nota fiscal, histórico e outras opções</summary>' +
-        '<div class="fr-rd">' + r("Nota fiscal", p.nf && p.nf !== "Sem NF" ? p.nf + " · " + dt(p.data_nf) : "Sem nota") + r("Fornecedor", p.fornecedor) + r("Tipo", p.cat) + r("Valor", H.brl(p.valor)) + r("Fabricante", p.fab) + r("Série / lote", p.ser) + r("Situação na planilha", p.sit) + "</div>" +
+        '<div class="fr-rd">' + r("Nota fiscal", p.nf && p.nf !== "Sem NF" ? p.nf + " · " + dt(p.data_nf) : "Sem nota") + r("Fornecedor", p.fornecedor) + r("Tipo", p.cat) + r("Valor", H.brl(p.valor)) + r("Fabricante", p.fab) + r("Série / lote", p.ser) + r("Certificado / laudo", p.lau) + r("Situação na planilha", p.sit) + "</div>" +
         (x ? histHtml(x.historico) : '<div class="fr-muted">Histórico indisponível sem internet.</div>') +
         bt(base + "/insp", "Nova inspeção completa", "ghost") + bt(base + "/mov", "Outra movimentação (quarentena, baixa, perda…)", "ghost") +
         '<div class="fr-note">' + I("info") + "<div><b>Normas:</b> " + esc(x ? x.peca.norma : "NR-11, NR-12, normas ABNT do tipo de peça e manual do fabricante, na edição vigente.") + "</div></div></details>");
@@ -471,15 +472,16 @@ body{margin:0}
     var opts = function (atual) { var v = {}; return (D.locais && D.locais.length ? D.locais : D.filtros.locais).concat(D.locais_fixos).filter(function (x) { if (!x || v[x]) return false; v[x] = 1; return true; }).map(function (x) { return "<option" + (x === atual ? " selected" : "") + ">" + esc(x) + "</option>"; }).join(""); };
     pagina(prim ? "Primeira inspeção" : "Inspeção", p.produto + " · " + p.tag, volta,
       '<div id="err"></div>' +
-      passo(1, p.foto ? "Foto (já tem; tire outra se quiser)" : "Foto da cinta", '<div id="th"></div><label class="btn ghost lg block" style="cursor:pointer">' + I("cam") + 'Tirar foto<input type="file" accept="image/*" capture="environment" id="arq" hidden></label>') +
-      passo(2, "A etiqueta do fabricante dá para ler?", duas("etq", [["S", "Sim"], ["N", "Não"]]) + '<div class="fr-fgrid" id="etqc" style="margin-top:10px">' + campo("fab", "Fabricante", p.fab) + campo("cap", "Capacidade", p.cap, 'placeholder="ex.: 6 t"') + campo("cmp", "Comprimento (m)", p.cmp, 'inputmode="decimal"') + campo("ser", "Nº série / lote", p.ser) + "</div>") +
-      passo(3, "Olhe a cinta inteira", duas("def", [["nao", I("check") + "Sem defeito", "ok"], ["sim", I("alert") + "Tem defeito", "nc"]]) +
+      passo(1, "Onde a cinta está e quando", '<div class="fr-fgrid"><div class="full"><label class="fr-l" for="loc">Onde está</label><select id="loc">' + opts(pend(p.local) ? D.locais_fixos[0] : p.local) + '</select></div><div class="full"><label class="fr-l" for="dta">Data da inspeção</label><input id="dta" type="date" max="' + hoje + '" value="' + hoje + '"></div></div>') +
+      passo(2, p.foto ? "Foto (já tem; tire outra se quiser)" : "Foto da cinta", '<div id="th"></div><label class="btn ghost lg block" style="cursor:pointer">' + I("cam") + 'Tirar foto<input type="file" accept="image/*" capture="environment" id="arq" hidden></label>') +
+      passo(3, "A etiqueta do fabricante dá para ler?", duas("etq", [["S", "Sim"], ["N", "Não / não tem"]]) + '<div class="fr-fgrid" id="etqc" style="margin-top:10px">' + campo("fab", "Fabricante", p.fab) + campo("cap", "Capacidade", p.cap, 'placeholder="ex.: 6 t"') + campo("cmp", "Comprimento (m)", p.cmp, 'inputmode="decimal"') + campo("ser", "Nº série / lote", p.ser) + "</div>" +
+        '<div style="margin-top:12px"><label class="fr-l" for="lau">Certificado / laudo do material (número)</label><input id="lau" maxlength="120" value="' + esc(p.lau || "") + '"></div>') +
+      passo(4, "Olhe a cinta inteira", '<div class="fr-note d" id="semetq" hidden style="margin-bottom:10px">' + I("alert") + "<div>Sem etiqueta legível a cinta <b>já conta como defeito</b>: não pode ser usada nem aprovada.</div></div>" + duas("def", [["nao", I("check") + "Sem defeito", "ok"], ["sim", I("alert") + "Tem defeito", "nc"]]) +
         '<p class="fr-muted" id="dic" style="margin:8px 0 0;font-size:13px"></p><div class="ci-chips" id="itens" style="margin-top:8px"></div>') +
-      passo(4, "Sua decisão", duas("res", [["APROVADO", "Aprovada", "ok"], ["QUARENTENA", "Separar", "w"], ["REPROVADO", "Reprovada", "nc"]]) +
+      passo(5, "Sua decisão", duas("res", [["APROVADO", "Aprovada", "ok"], ["QUARENTENA", "Separar", "w"], ["REPROVADO", "Reprovada", "nc"]]) +
         '<button type="button" class="link" id="nloc" style="margin-top:8px">Não achei a cinta</button>' +
         '<div id="prxb" style="margin-top:12px"><label class="fr-l" for="prx">Próxima inspeção (você define a data)</label><input id="prx" type="date" min="' + hoje + '"></div>') +
-      passo(5, "Quem inspecionou", '<input id="prof" aria-label="Profissional responsável" value="' + esc(ler(LS_PROF)) + '" placeholder="Nome do responsável" maxlength="80">') +
-      '<details class="ci-det"><summary>Mais detalhes (local, laudo, observação)</summary><div><label class="fr-l" for="loc">Onde a cinta está</label><select id="loc">' + opts(pend(p.local) ? D.locais_fixos[0] : p.local) + '</select></div><div class="fr-fgrid"><div><label class="fr-l" for="dta">Data</label><input id="dta" type="date" max="' + hoje + '" value="' + hoje + '"></div><div><label class="fr-l" for="qua">Registro / qualificação</label><input id="qua" maxlength="120"></div></div><div><label class="fr-l" for="lau">Laudo / certificado</label><input id="lau" maxlength="120"></div></details>' +
+      passo(6, "Quem inspecionou", '<input id="prof" aria-label="Profissional responsável" value="' + esc(ler(LS_PROF)) + '" placeholder="Nome do responsável" maxlength="80">') +
       '<div><label class="fr-l" for="obs">Observação</label><textarea id="obs" rows="2" maxlength="400"></textarea></div>',
       '<button class="btn lg" type="button" id="ok">Salvar inspeção</button>');
     ligarFoto(function (d) { fotoD = d; });
@@ -488,26 +490,37 @@ body{margin:0}
       el("itens").innerHTML = est.def !== "sim" ? "" : itens.map(function (k) { var v = ch[k]; return '<button type="button" data-k="' + esc(k) + '" class="' + (v === "NC" ? "nc" : v === "N/A" ? "na" : "") + '">' + esc(k.slice(4)) + (v === "N/A" ? " (não se aplica)" : "") + "</button>"; }).join("");
       el("itens").querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { var k = b.getAttribute("data-k"); ch[k] = !ch[k] ? "NC" : ch[k] === "NC" ? "N/A" : ""; chips(); }); });
     }
+    var gravado = "M · Identificação gravada", autoDef = false;
+    // sem etiqueta legível: marca "Tem defeito" sozinho e não deixa aprovar (NBR 15637: retirar de uso)
+    function regraEtiqueta() {
+      var sem = est.etq === "N";
+      if (sem) { if (est.def !== "sim") { est.def = "sim"; autoDef = true; } if (itens.indexOf(gravado) >= 0) ch[gravado] = "NC"; if (est.res === "APROVADO") est.res = ""; }
+      else { if (autoDef) { est.def = ""; autoDef = false; } if (est.etq === "S" && ch[gravado] === "NC") ch[gravado] = ""; }
+      el("semetq").hidden = !sem;
+      el("def").querySelectorAll("button").forEach(function (x) { var v = x.getAttribute("data-v"); x.disabled = sem && v === "nao"; x.classList.toggle("on", est.def === v); });
+      el("res").querySelectorAll("button").forEach(function (x) { var v = x.getAttribute("data-v"); x.disabled = sem && v === "APROVADO"; x.classList.toggle("on", est.res === v); });
+      chips(); vis();
+    }
     function vis() { el("etqc").hidden = est.etq !== "S"; el("prxb").hidden = est.res !== "APROVADO"; }
-    ["etq", "def", "res"].forEach(function (id) { el(id).querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { est[id] = b.getAttribute("data-v"); el(id).querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); el("nloc").classList.remove("on"); vis(); if (id === "def") chips(); }); }); });
+    ["etq", "def", "res"].forEach(function (id) { el(id).querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { est[id] = b.getAttribute("data-v"); el(id).querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); el("nloc").classList.remove("on"); vis(); if (id === "def") { autoDef = false; chips(); } if (id === "etq") regraEtiqueta(); }); }); });
     el("nloc").addEventListener("click", function () { est.res = "NÃO LOCALIZADO"; el("res").querySelectorAll("button").forEach(function (x) { x.classList.remove("on"); }); this.classList.add("on"); vis(); });
-    vis(); chips();
+    regraEtiqueta();
     el("ok").addEventListener("click", function () {
       var b = this, achou = est.res !== "NÃO LOCALIZADO", prof = val("prof");
       el("err").innerHTML = "";
       if (semNomeAviso()) return;
-      if (achou && !est.etq) return erro("Passo 2: a etiqueta dá para ler?");
-      if (achou && !est.def) return erro("Passo 3: diga se tem defeito.");
-      if (achou && est.def === "sim" && !itens.some(function (k) { return ch[k] === "NC"; })) return erro("Passo 3: toque no defeito que você viu.");
-      if (!est.res) return erro("Passo 4: escolha a sua decisão.");
+      if (achou && !est.etq) return erro("Passo 3: a etiqueta dá para ler?");
+      if (achou && !est.def) return erro("Passo 4: diga se tem defeito.");
+      if (achou && est.def === "sim" && est.etq !== "N" && !itens.some(function (k) { return ch[k] === "NC"; })) return erro("Passo 4: toque no defeito que você viu.");
+      if (!est.res) return erro("Passo 5: escolha a sua decisão.");
       if (est.res === "APROVADO" && est.etq === "N") return erro("Sem etiqueta do fabricante a cinta não pode ser aprovada. Escolha Separar ou Reprovada.");
-      if (est.res === "APROVADO" && !val("prx")) return erro("Passo 4: informe a data da próxima inspeção.");
-      if (!prof) return erro("Passo 5: informe quem inspecionou.");
+      if (est.res === "APROVADO" && !val("prx")) return erro("Passo 5: informe a data da próxima inspeção.");
+      if (!prof) return erro("Passo 6: informe quem inspecionou.");
       var checks = {};
       if (achou) itens.forEach(function (k) { checks[k] = ch[k] || "OK"; });
       salvar(LS_PROF, prof); b.disabled = true; b.textContent = "Salvando…";
-      mandar({ acao: "inspecao", tag: p.tag, tipo: prim ? "Levantamento + inspeção inicial" : "Periódica documentada", data: val("dta") || hoje, ident: est.etq || "Ilegível", resultado: est.res, profissional: prof, proxima: est.res === "APROVADO" ? val("prx") : "", checks: checks, obs: val("obs"),
-        fabricante: val("fab"), capacidade: val("cap"), comprimento: val("cmp"), serie: val("ser"), local: val("loc"), qualificacao: val("qua"), laudo: val("lau") }, "Inspeção · " + p.tag).then(function (j) {
+      mandar({ acao: "inspecao", tag: p.tag, tipo: prim ? "Levantamento + inspeção inicial" : "Periódica documentada", data: val("dta") || hoje, ident: est.etq || "Ilegível", resultado: est.res, profissional: prof, proxima: est.res === "APROVADO" ? val("prx") : "", checks: checks, obs: [est.etq === "N" && achou ? "Etiqueta do fabricante ilegível ou ausente." : "", val("obs")].filter(Boolean).join(" "),
+        fabricante: val("fab"), capacidade: val("cap"), comprimento: val("cmp"), serie: val("ser"), local: val("loc"), laudo: val("lau") }, "Inspeção · " + p.tag).then(function (j) {
         if (j.peca) aplicar(j.peca);
         return fotoDepois(p, fotoD).then(function () {
           fim(j.guardado ? "Guardado no celular" : est.res === "APROVADO" ? "Aprovada" : "Registrada e bloqueada", j.guardado ? "Sem internet: vai sozinho quando o sinal voltar." : p.produto + " · " + p.tag, null, botoesDepois(p.tag));

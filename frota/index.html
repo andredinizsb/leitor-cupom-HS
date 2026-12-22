@@ -91,7 +91,7 @@ body{margin:0}
     var k = H.norm(t || "").replace(/[\s-]/g, ""), el = document.getElementById("lista"); if (!el) return;
     var L = (LISTA || []).filter(function (v) { return !k || H.norm([v.frota, v.placa, v.marca, v.modelo, v.categoria].join(" ")).replace(/[\s-]/g, "").indexOf(k) >= 0; });
     el.innerHTML = L.length ? L.map(function (v) {
-      return '<a class="fr-vpick" href="#/v/' + encodeURIComponent(v.frota) + '"><div class="mini">' + H.foto(v) + '</div><div class="grow"><b>' + esc(H.rotulo(v)) + "</b><span>" + esc((v.placa || "sem placa") + (v.obra ? " · obra " + v.obra : "")) + '</span></div><span class="fr-dot ' + esc(v.saude || "neutral") + '" aria-label="' + esc((H.SA[v.saude] || H.SA.neutral)[0]) + '"></span></a>';
+      return '<a class="fr-vpick" href="#/v/' + encodeURIComponent(v.frota) + '"><div class="mini">' + H.foto(v) + '</div><div class="grow"><b>' + esc(H.rotulo(v)) + "</b><span>" + esc(v.obra ? "obra " + v.obra : "") + '</span></div><span class="fr-dot ' + esc(v.saude || "neutral") + '" aria-label="' + esc((H.SA[v.saude] || H.SA.neutral)[0]) + '"></span></a>';
     }).join("") : '<div class="fr-muted">Nenhum veículo encontrado.</div>';
   }
   // leitor de QR do próprio navegador (Android/Chrome); no iPhone, a câmera do celular já abre o link do QR
@@ -136,7 +136,7 @@ body{margin:0}
     if (tela === "elevacao") return elevacao();
     var v = V, base = "#/v/" + encodeURIComponent(v.frota) + "/";
     var nP = (v.pendencias || []).length;
-    app.innerHTML = top(H.rotulo(v), (v.placa || "sem placa") + " · " + H.med(v), "#/") + '<div class="fr-mbody">' +
+    app.innerHTML = top(H.rotulo(v), H.med(v), "#/") + '<div class="fr-mbody">' +
       (!nome() ? msg("Escolha o seu nome na tela inicial antes de enviar.", "") : "") +
       (v.semDetalhe ? msg("Sem internet: preventiva, documentos e pendências deste veículo não aparecem agora. Dá para registrar normalmente.", "warn") : "") +
       '<div class="fr-hero-campo">' + H.foto(v, H.saBadge(v)) + '<div class="sel">' + H.stBadge(v) + H.tags(v, 3) + "</div></div>" +
@@ -195,7 +195,7 @@ body{margin:0}
   }
   function formSimples(titulo, corpo, botao, enviar) {
     var volta = "#/v/" + encodeURIComponent(V.frota);
-    app.innerHTML = '<div class="fr-m cheia">' + top(titulo, V.frota + " · " + H.nome(V), volta) + '<div class="fr-mbody"><div id="err"></div>' + corpo + '</div><div class="fr-mfoot"><button class="btn ghost lg" type="button" data-go="' + volta + '">Voltar</button><button class="btn lg" type="button" id="ok">' + botao + "</button></div></div>";
+    app.innerHTML = '<div class="fr-m cheia">' + top(titulo, H.rotulo(V), volta) + '<div class="fr-mbody"><div id="err"></div>' + corpo + '</div><div class="fr-mfoot"><button class="btn ghost lg" type="button" data-go="' + volta + '">Voltar</button><button class="btn lg" type="button" id="ok">' + botao + "</button></div></div>";
     ligarGo();
     var fotos = [];
     app.querySelectorAll("[data-arq]").forEach(function (inp) {

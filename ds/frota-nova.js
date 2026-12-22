@@ -119,7 +119,7 @@
       var p = todosV ? Promise.resolve(todosV) : api("/api/gestao/frota-veiculos").then(function (j) { todosV = j.veiculos.filter(function (v) { return v.status !== "inativo"; }); return todosV; });
       p.then(function (L) {
         H.dialogo({ titulo: "Escolher o veículo", corpo: '<div class="fr-form"><label class="full">Veículo<select name="f">' + L.map(function (v) {
-          return '<option value="' + esc(v.frota) + '"' + (v.frota === S.frota ? " selected" : "") + ">" + esc(v.frota + " · " + H.nome(v) + (v.placa ? " · " + v.placa : "")) + "</option>"; }).join("") + "</select></label></div>",
+          return '<option value="' + esc(v.frota) + '"' + (v.frota === S.frota ? " selected" : "") + ">" + esc(H.rotulo(v)) + "</option>"; }).join("") + "</select></label></div>",
           botao: "Usar este", salvar: function (form, fechar) { var f = form.elements.f.value; fechar(); if (f !== S.frota) { S.itens = []; S.os = ""; } carregarVeiculo(f); } });
       }).catch(function (e) { raiz.innerHTML = H.erroHtml(e); });
     }
@@ -174,7 +174,7 @@
     function desenhar() {
       if (raiz.__hsNova !== vivo) return;
       if (S.fim) return fim();
-      var st = S.passo, sub = V ? V.frota + " · " + H.nome(V) + (V.placa ? " · " + V.placa : "") : "";
+      var st = S.passo, sub = V ? H.rotulo(V) : "";
       var h = '<div class="fr-m' + (o.cheia ? " cheia" : "") + '"><div class="fr-mtop"><button class="back" type="button" data-a="voltar" aria-label="Voltar">' + I("back") + '</button><div class="tt"><b>' + titulo() + (S.numero ? " · " + esc(S.numero) : "") + "</b><span>" + esc(sub) + "</span></div></div>" +
         '<div class="fr-stepper" aria-hidden="true">' + PASSOS.map(function (p, i) { return '<i class="' + (i < st ? "on" : "") + '"></i>'; }).join("") + '</div><div class="fr-steplbl">Passo ' + st + " de 5 · <b>" + PASSOS[st - 1] + "</b></div>";
       var c = st === 1 ? p1() : st === 2 ? p2() : st === 3 ? p3() : st === 4 ? p4() : p5();
@@ -193,7 +193,7 @@
       var os = (H.PRONTO.os && V.os_abertas && V.os_abertas.length) ? '<div><span class="fr-l">É de uma OS aberta?</span><div style="display:flex;flex-direction:column;gap:8px">' + V.os_abertas.map(function (x) {
         return '<label class="fr-check"><input type="radio" name="os" value="' + esc(x.numero) + '"' + (S.os === x.numero ? " checked" : "") + '><span class="grow">' + esc(x.numero + " · " + (x.titulo || "")) + "</span></label>"; }).join("") +
         '<label class="fr-check"><input type="radio" name="os" value=""' + (!S.os ? " checked" : "") + '><span class="grow">Não é de OS</span></label></div></div>' : "";
-      var b = '<div class="fr-vpick sel">' + mini(V) + '<div class="grow"><b>' + esc(V.frota + " · " + H.nome(V)) + "</b><span>" + esc((V.placa || "sem placa") + " · " + H.med(V)) + "</span></div>" +
+      var b = '<div class="fr-vpick sel">' + mini(V) + '<div class="grow"><b>' + esc(H.rotulo(V)) + "</b><span>" + esc(H.med(V)) + "</span></div>" +
         (modo === "nova" && (campo ? o.trocar : true) ? '<button class="btn ghost sm" type="button" data-a="trocar">Trocar</button>' : "") + "</div>" +
         // 11/12: itens do plano, pendências abertas e "Outro" aparecem direto (vão juntos em itens_plano: "Pendência: …", "Outro: …")
         '<div><span class="fr-l">O que foi feito nesta manutenção?</span><div style="display:flex;flex-direction:column;gap:8px">' + prev.map(chk).join("") +
@@ -274,7 +274,7 @@
       var f = S.form, tot = total();
       var rr = function (a, b2) { return '<div class="rr"><span>' + a + "</span><b>" + esc(b2 == null || b2 === "" ? "—" : b2) + "</b></div>"; };
       var nArq = S.arqs.length + anexos.length;
-      var b = '<div class="fr-rd"><div class="rh">Resumo</div>' + rr("Veículo", V.frota + " · " + H.nome(V)) + rr("Data · " + (V.medidor === "h" ? "horímetro" : "km"), H.data(f.data) + " · " + (V.medidor === "h" ? (f.horimetro || "—") + " h" : (f.km ? H.n(numBR(f.km)) + " km" : "—"))) +
+      var b = '<div class="fr-rd"><div class="rh">Resumo</div>' + rr("Veículo", H.rotulo(V)) + rr("Data · " + (V.medidor === "h" ? "horímetro" : "km"), H.data(f.data) + " · " + (V.medidor === "h" ? (f.horimetro || "—") + " h" : (f.km ? H.n(numBR(f.km)) + " km" : "—"))) +
         rr("Tipo · documento", [f.tipo, f.doc_tipo].filter(Boolean).join(" · ")) + rr("Item", f.item) + rr("Oficina", f.oficina) + rr("Nº", f.nf) +
         (S.itens.length ? rr("Atende", S.itens.join(", ")) : "") + (S.os ? rr("OS", S.os) : "") + rr("Anexos", nArq ? nArq + " arquivo(s)" : "nenhum") +
         '<div class="tot"><span>Total</span><span class="fr-num">' + H.brl(tot) + "</span></div></div>" +

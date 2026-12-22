@@ -71,7 +71,7 @@
     function canhoto(COMB) {
       var ini = ULT[v.frota] || {}, cv = String(v.combustivel || "");
       var comb = ini.combustivel || (/diesel/i.test(cv) ? "Diesel S-10" : /etanol|lcool/i.test(cv) ? "Etanol" : /gasolina|flex/i.test(cv) ? "Gasolina" : "");
-      var d = H.dialogo({ titulo: "Lançar canhoto de abastecimento", texto: "Frota " + esc(v.frota) + " · " + esc(H.nome(v)) + (v.km_atual != null ? " · último km " + H.n(v.km_atual) : ""), botao: "Salvar canhoto",
+      var d = H.dialogo({ titulo: "Lançar canhoto de abastecimento", texto: esc(H.rotulo(v)) + (v.km_atual != null ? " · último km " + H.n(v.km_atual) : ""), botao: "Salvar canhoto",
         corpo: '<div class="fr-form">' +
           '<label>Data<input name="data" type="date" required max="' + H.hoje() + '" value="' + esc(ini.data || "") + '"></label>' +
           '<label>Combustível<select name="combustivel" required><option value="">Escolha…</option>' + COMB.map(function (c) { return "<option" + (c === comb ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select></label>" +

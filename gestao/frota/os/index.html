@@ -69,7 +69,7 @@
     var opV = VEIC.filter(function (v) { return fr[v.frota] || v.frota === F.frota; });
     app.innerHTML = '<div class="fr-filtros">' +
       '<label class="fr-busca">' + I("search") + '<span class="sr-only">Buscar</span><input id="fq" type="search" placeholder="Nº da OS, frota, placa, oficina…" value="' + esc(F.q) + '"></label>' +
-      '<select id="fv" aria-label="Veículo"><option value="">Todos os veículos</option>' + opV.map(function (v) { return '<option value="' + esc(v.frota) + '"' + (v.frota === F.frota ? " selected" : "") + ">" + esc(v.frota + " · " + H.nome(v)) + "</option>"; }).join("") + "</select>" +
+      '<select id="fv" aria-label="Veículo"><option value="">Todos os veículos</option>' + opV.map(function (v) { return '<option value="' + esc(v.frota) + '"' + (v.frota === F.frota ? " selected" : "") + ">" + esc(H.rotulo(v)) + "</option>"; }).join("") + "</select>" +
       '<select id="fp" aria-label="Prioridade"><option value="">Prioridade</option>' + PRIS.slice().reverse().map(function (p) { return "<option" + (p === F.pri ? " selected" : "") + ">" + p + "</option>"; }).join("") + "</select>" +
       '<label class="fr-check" style="min-height:44px"><input type="checkbox" id="ff"' + (F.fechadas ? " checked" : "") + "> Mostrar concluídas antigas e canceladas</label></div>" +
       '<div class="fr-board">' + ETAPAS.map(function (e) {
@@ -201,7 +201,7 @@
   function novaOs(pre) {
     var d = H.dialogo({ titulo: "Nova ordem de serviço", botao: "Abrir OS",
       corpo: '<div class="fr-form1"><label class="fr-l" for="nv">Veículo</label><select id="nv" name="frota" required><option value="">Escolha…</option>' +
-        VEIC.filter(function (v) { return v.status !== "inativo"; }).map(function (v) { return '<option value="' + esc(v.frota) + '"' + (v.frota === pre.frota ? " selected" : "") + ">" + esc(v.frota + " · " + H.nome(v) + (v.placa ? " · " + v.placa : "")) + "</option>"; }).join("") + "</select>" +
+        VEIC.filter(function (v) { return v.status !== "inativo"; }).map(function (v) { return '<option value="' + esc(v.frota) + '"' + (v.frota === pre.frota ? " selected" : "") + ">" + esc(H.rotulo(v)) + "</option>"; }).join("") + "</select>" +
         '<div id="nx"></div>' +
         '<label class="fr-l" for="nt">O que precisa ser feito</label><input id="nt" name="titulo" maxlength="120" placeholder="Ex.: Freio traseiro fazendo barulho">' +
         '<label class="fr-l" for="nd">Detalhes (opcional)</label><textarea id="nd" name="descricao" rows="3"></textarea>' +

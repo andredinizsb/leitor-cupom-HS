@@ -96,7 +96,7 @@
       '<div class="fr-g2">' +
         '<div class="fr-card pad"><h3>' + H.I("alert") + "Atenção agora</h3>" +
           (aten.length ? '<div class="fr-list">' + aten.slice(0, 10).map(function (a) {
-            return '<a class="fr-li" href="' + H.urlFicha(a.v.frota) + '"><span class="fr-dot danger"></span><div class="grow"><b>' + H.esc(a.v.frota + " · " + H.curto(a.t)) + "</b><span>" + H.esc(H.nome(a.v) + (a.v.placa ? " · " + a.v.placa : "")) + '</span></div><span class="btn ghost sm fr-hide-sm">Abrir</span></a>';
+            return '<a class="fr-li" href="' + H.urlFicha(a.v.frota) + '"><span class="fr-dot danger"></span><div class="grow"><b>' + H.esc(a.v.frota + " · " + H.curto(a.t)) + "</b><span>" + H.esc(H.rotulo(a.v)) + '</span></div><span class="btn ghost sm fr-hide-sm">Abrir</span></a>';
           }).join("") + (aten.length > 10 ? '<p class="fr-rodape">e mais ' + (aten.length - 10) + ' itens: veja o <a href="/gestao/frota/inventario/?saude=danger">inventário dos críticos</a>.</p>' : "") + "</div>"
             : '<div class="fr-vazio">Nada crítico agora.</div>') + "</div>" +
         '<div class="fr-card pad"><h3>' + H.I("phone") + "Lançadas pelo Campo · a validar</h3>" +
