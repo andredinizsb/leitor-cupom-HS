@@ -149,6 +149,16 @@ body{margin:0}
   function marcavel(p, marcada, extra) { return '<label class="ci-p sel c-' + st(p)[1] + '">' + miolo(p, extra) + '<input type="checkbox" class="chk" data-t="' + esc(p.tag) + '"' + (marcada ? " checked" : "") + "></label>"; }
   function acha(p, q) { return !q || H.norm([p.tag, p.produto, p.nf, p.fornecedor, p.local].join(" ")).indexOf(q) >= 0; }
   function veiculos() { var v = {}; (D.locais || []).concat(D.filtros.locais).forEach(function (x) { if (/ • /.test(x)) v[x] = 1; }); return Object.keys(v).sort(); }
+  // 22/12: "onde está" mostra os fixos e os muncks; as demais frotas ficam em "Outro…"
+  function localSel(id, atual, fixos, vazio) {
+    var vs = veiculos(), mk = vs.filter(function (v) { return /munck/i.test(v); }), resto = vs.filter(function (v) { return mk.indexOf(v) < 0 && v !== vazio; });
+    var princ = fixos.concat(mk.filter(function (v) { return v !== vazio; })), outro = resto.indexOf(atual) >= 0;
+    var op = function (v, sel) { return "<option" + (sel ? " selected" : "") + ">" + esc(v) + "</option>"; };
+    return '<select id="' + id + '">' + (vazio != null ? '<option value="">Escolha…</option>' : "") + princ.map(function (v) { return op(v, v === atual); }).join("") + '<option value="__outro"' + (outro ? " selected" : "") + ">Outro…</option></select>" +
+      '<select id="' + id + '2" aria-label="Outra frota" style="margin-top:8px"' + (outro ? "" : " hidden") + '><option value="">Escolha a frota…</option>' + resto.map(function (v) { return op(v, v === atual); }).join("") + "</select>";
+  }
+  function ligaLocal(id) { el(id).addEventListener("change", function () { el(id + "2").hidden = el(id).value !== "__outro"; }); }
+  function localVal(id) { if (!el(id)) return ""; return el(id).value === "__outro" ? val(id + "2") : val(id); }
   function ehIcar(v) { return /munck|guind|empilhadeira/i.test(v); }
   function campoBusca(ph, valor) { return '<label class="fr-busca" style="flex:none">' + I("search") + '<input id="q" type="search" placeholder="' + esc(ph) + '" value="' + esc(valor || "") + '" autocomplete="off"></label>'; }
   function pagina(t, s, volta, corpo, pe) {
@@ -469,10 +479,9 @@ body{margin:0}
     var duas = function (id, ops) { return '<div class="ci-duas ' + (ops.length > 2 ? "tres" : "") + '" id="' + id + '">' + ops.map(function (o) { return '<button type="button" data-v="' + o[0] + '" class="' + (o[2] || "") + (est[id] === o[0] ? " on" : "") + '">' + o[1] + "</button>"; }).join("") + "</div>"; };
     var passo = function (n, t, c) { return '<section class="ci-passo"><h3><i>' + n + "</i>" + t + "</h3>" + c + "</section>"; };
     var campo = function (id, rot, v, extra) { return '<div><label class="fr-l" for="' + id + '">' + rot + '</label><input id="' + id + '" value="' + esc(pend(v) ? "" : v) + '" maxlength="60" ' + (extra || "") + "></div>"; };
-    var opts = function (atual) { var v = {}; return (D.locais && D.locais.length ? D.locais : D.filtros.locais).concat(D.locais_fixos).filter(function (x) { if (!x || v[x]) return false; v[x] = 1; return true; }).map(function (x) { return "<option" + (x === atual ? " selected" : "") + ">" + esc(x) + "</option>"; }).join(""); };
     pagina(prim ? "Primeira inspeção" : "Inspeção", p.produto + " · " + p.tag, volta,
       '<div id="err"></div>' +
-      passo(1, "Onde a cinta está e quando", '<div class="fr-fgrid"><div class="full"><label class="fr-l" for="loc">Onde está</label><select id="loc">' + opts(pend(p.local) ? D.locais_fixos[0] : p.local) + '</select></div><div class="full"><label class="fr-l" for="dta">Data da inspeção</label><input id="dta" type="date" max="' + hoje + '" value="' + hoje + '"></div></div>') +
+      passo(1, "Onde a cinta está e quando", '<div class="fr-fgrid"><div class="full"><label class="fr-l" for="loc">Onde está</label>' + localSel("loc", pend(p.local) ? D.locais_fixos[0] : p.local, D.locais_fixos) + '</div><div class="full"><label class="fr-l" for="dta">Data da inspeção</label><input id="dta" type="date" max="' + hoje + '" value="' + hoje + '"></div></div>') +
       passo(2, p.foto ? "Foto (já tem; tire outra se quiser)" : "Foto da cinta", '<div id="th"></div><label class="btn ghost lg block" style="cursor:pointer">' + I("cam") + 'Tirar foto<input type="file" accept="image/*" capture="environment" id="arq" hidden></label>') +
       passo(3, "A etiqueta do fabricante dá para ler?", duas("etq", [["S", "Sim"], ["N", "Não / não tem"]]) + '<div class="fr-fgrid" id="etqc" style="margin-top:10px">' + campo("fab", "Fabricante", p.fab) + campo("cap", "Capacidade", p.cap, 'placeholder="ex.: 6 t"') + campo("cmp", "Comprimento (m)", p.cmp, 'inputmode="decimal"') + campo("ser", "Nº série / lote", p.ser) + "</div>" +
         '<div style="margin-top:12px"><label class="fr-l" for="lau">Certificado / laudo do material (número)</label><input id="lau" maxlength="120" value="' + esc(p.lau || "") + '"></div>') +
@@ -505,6 +514,7 @@ body{margin:0}
     ["etq", "def", "res"].forEach(function (id) { el(id).querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { est[id] = b.getAttribute("data-v"); el(id).querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); el("nloc").classList.remove("on"); vis(); if (id === "def") { autoDef = false; chips(); } if (id === "etq") regraEtiqueta(); }); }); });
     el("nloc").addEventListener("click", function () { est.res = "NÃO LOCALIZADO"; el("res").querySelectorAll("button").forEach(function (x) { x.classList.remove("on"); }); this.classList.add("on"); vis(); });
     regraEtiqueta();
+    ligaLocal("loc");
     el("ok").addEventListener("click", function () {
       var b = this, achou = est.res !== "NÃO LOCALIZADO", prof = val("prof");
       el("err").innerHTML = "";
@@ -515,12 +525,13 @@ body{margin:0}
       if (!est.res) return erro("Passo 5: escolha a sua decisão.");
       if (est.res === "APROVADO" && est.etq === "N") return erro("Sem etiqueta do fabricante a cinta não pode ser aprovada. Escolha Separar ou Reprovada.");
       if (est.res === "APROVADO" && !val("prx")) return erro("Passo 5: informe a data da próxima inspeção.");
+      if (achou && el("loc").value === "__outro" && !val("loc2")) return erro("Passo 1: escolha a frota onde a cinta está.");
       if (!prof) return erro("Passo 6: informe quem inspecionou.");
       var checks = {};
       if (achou) itens.forEach(function (k) { checks[k] = ch[k] || "OK"; });
       salvar(LS_PROF, prof); b.disabled = true; b.textContent = "Salvando…";
       mandar({ acao: "inspecao", tag: p.tag, tipo: prim ? "Levantamento + inspeção inicial" : "Periódica documentada", data: val("dta") || hoje, ident: est.etq || "Ilegível", resultado: est.res, profissional: prof, proxima: est.res === "APROVADO" ? val("prx") : "", checks: checks, obs: [est.etq === "N" && achou ? "Etiqueta do fabricante ilegível ou ausente." : "", val("obs")].filter(Boolean).join(" "),
-        fabricante: val("fab"), capacidade: val("cap"), comprimento: val("cmp"), serie: val("ser"), local: val("loc"), laudo: val("lau") }, "Inspeção · " + p.tag).then(function (j) {
+        fabricante: val("fab"), capacidade: val("cap"), comprimento: val("cmp"), serie: val("ser"), local: localVal("loc"), laudo: val("lau") }, "Inspeção · " + p.tag).then(function (j) {
         if (j.peca) aplicar(j.peca);
         return fotoDepois(p, fotoD).then(function () {
           fim(j.guardado ? "Guardado no celular" : est.res === "APROVADO" ? "Aprovada" : "Registrada e bloqueada", j.guardado ? "Sem internet: vai sozinho quando o sinal voltar." : p.produto + " · " + p.tag, null, botoesDepois(p.tag));
@@ -540,16 +551,17 @@ body{margin:0}
       '<button class="btn lg" type="button" id="ok">Registrar</button>');
     el("tm").querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () {
       tipo = b.getAttribute("data-v"); el("tm").querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); });
-      el("cm").innerHTML = (tipo === "Transferência" ? '<div><label class="fr-l" for="pa">Para qual caminhão?</label><select id="pa"><option value="">Escolha…</option>' + veiculos().filter(function (x) { return x !== p.local; }).map(function (x) { return "<option>" + esc(x) + "</option>"; }).join("") + "</select></div>" : "") +
+      el("cm").innerHTML = (tipo === "Transferência" ? '<div><label class="fr-l" for="pa">Para qual caminhão?</label>' + localSel("pa", "", [], p.local) + "</div>" : "") +
         '<div><label class="fr-l" for="obs">' + (tipo === "Baixa / descarte" ? "Motivo da baixa" : tipo === "Extravio" ? "Onde e quando foi vista pela última vez" : "Observação") + '</label><textarea id="obs" rows="3" maxlength="400"></textarea></div>';
+      if (tipo === "Transferência") ligaLocal("pa");
     }); });
     el("ok").addEventListener("click", function () {
       var b = this; el("err").innerHTML = "";
       if (semNomeAviso()) return;
       if (!tipo) return erro("Toque no que aconteceu.");
-      if (tipo === "Transferência" && !val("pa")) return erro("Escolha o caminhão.");
+      if (tipo === "Transferência" && !localVal("pa")) return erro("Escolha o caminhão.");
       b.disabled = true;
-      mandar({ acao: "movimento", tag: p.tag, tipo: tipo, para: val("pa"), responsavel: semNum(nome()), obs: val("obs"), confirmar: true }, tipo + " · " + p.tag).then(function (j) {
+      mandar({ acao: "movimento", tag: p.tag, tipo: tipo, para: localVal("pa"), responsavel: semNum(nome()), obs: val("obs"), confirmar: true }, tipo + " · " + p.tag).then(function (j) {
         if (j.peca) aplicar(j.peca);
         fim("Registrado", j.guardado ? "Guardado no celular; vai quando voltar o sinal." : p.produto + " · " + p.tag);
       }).catch(function (e) { b.disabled = false; erro(e.message); });
