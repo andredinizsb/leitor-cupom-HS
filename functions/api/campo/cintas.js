@@ -20,7 +20,7 @@ export async function onRequestGet({ request, env }) {
   if (q.get("lista")) {
     const L = await C.listaPecas(db), pecas = L.pecas;
     return resp({ ok: true, hoje: L.hoje, aviso_dias: L.aviso, planilha_em: L.planilha_em, pecas: pecas.map(C.slim), filtros: C.filtrosDe(pecas), locais: await C.locaisLista(db), pendentes_planilha: await C.pendentesQtde(db),
-      tipos_insp: C.TIPOS_INSP, resultados: C.RESULTADOS, tipos_mov: C.TIPOS_MOV, locais_fixos: C.LOCAIS_FIXOS, etapas: C.ETAPAS, normas: C.NORMAS_GERAIS });
+      tipos_insp: C.TIPOS_INSP, resultados: C.RESULTADOS, tipos_mov: C.TIPOS_MOV, locais_fixos: C.LOCAIS_FIXOS, etapas: C.ETAPAS, modelos: C.MODELOS, normas: C.NORMAS_GERAIS });
   }
   if (q.get("tag")) {
     const tag = C.normTag(q.get("tag")), p = await db.prepare("SELECT * FROM cin_pecas WHERE tag = ?1").bind(tag).first();
