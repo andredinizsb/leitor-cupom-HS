@@ -19,49 +19,56 @@
 <style>
 body{margin:0}
 .fr-app,.fr-m,.fr-mbody{min-width:0;max-width:100%;box-sizing:border-box}.fr-mtop{min-width:0}.fr-mtop .tt{flex:1;min-width:0;overflow:hidden;contain:inline-size}.fr-mtop .tt span,.fr-mtop .tt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
-.ci-kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.ci-kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:10px 12px;min-width:0}
-.ci-kpi span{display:block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted)}
-.ci-kpi b{display:block;font-size:22px;line-height:1.2;margin-top:2px}
-.ci-kpi small{display:block;font-size:12px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ci-kpi.ok b{color:var(--success-text)}.ci-kpi.w b{color:var(--warning-text)}.ci-kpi.d b{color:var(--danger-text)}
-.ci-kpi.wide{grid-column:1/-1}
-.ci-flux{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
-.ci-flux button{flex:none;min-width:104px;text-align:left;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:var(--r-lg);padding:8px 10px;font:inherit;cursor:pointer}
-.ci-flux button b{display:block;font-size:20px;line-height:1.1}.ci-flux button span{display:block;font-size:11.5px;color:var(--text-muted);line-height:1.25}
-.ci-flux button.on{border-color:var(--primary);background:var(--primary-subtle)}
-.ci-filtros{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ci-filtros .full{grid-column:1/-1}
-.ci-filtros label{font-size:12px;font-weight:600;color:var(--text-muted);display:block;margin:0 0 2px}
-.ci-filtros :is(select,input){width:100%;min-height:42px;font-size:15px;padding:7px 10px}
+[hidden]{display:none!important}
+.ci-acao{display:flex;align-items:center;gap:14px;padding:16px;min-height:80px;border-radius:var(--r-xl);border:1px solid var(--border);background:var(--surface);color:var(--text);text-decoration:none;box-shadow:var(--shadow-xs)}
+.ci-acao .ic{width:52px;height:52px;border-radius:16px;flex:none;display:grid;place-items:center;background:var(--primary-subtle);color:var(--primary-text)}
+.ci-acao .ic svg{width:28px;height:28px}
+.ci-acao .tx{flex:1;min-width:0}.ci-acao b{display:block;font-size:18px;line-height:1.25}.ci-acao .tx span{display:block;font-size:13.5px;color:var(--text-muted)}
+.ci-acao.p{background:var(--primary);border-color:transparent;color:var(--on-primary)}.ci-acao.p .ic{background:rgba(255,255,255,.2);color:var(--on-primary)}.ci-acao.p .tx span{color:inherit;opacity:.9}
+.ci-acao .n{min-width:30px;height:30px;border-radius:999px;background:var(--warning);color:var(--on-warning);display:grid;place-items:center;font-weight:800;font-size:14px;padding:0 8px}
+.ci-sec{font-size:13px;font-weight:700;color:var(--text-muted);margin:4px 0 0}
+.ci-sec .link,#nloc{font-size:13px}
+.ci-nf{font-size:12px;color:var(--text-muted);margin:6px 0 -2px;font-weight:600}
 .ci-lista{display:flex;flex-direction:column;gap:8px}
-.ci-p{display:flex;gap:10px;background:var(--surface);border:1px solid var(--border);border-left:5px solid var(--fr-neutral,#98A2B3);border-radius:var(--r-lg);padding:10px;color:var(--text);text-decoration:none;cursor:pointer;width:100%;text-align:left;font:inherit;box-sizing:border-box}
-.ci-p.g-ok{border-left-color:var(--success)}.ci-p.g-w{border-left-color:var(--warning)}.ci-p.g-d{border-left-color:var(--danger)}
-.ci-p .ft{width:64px;height:64px;border-radius:10px;background:var(--surface-muted);flex:none;display:grid;place-items:center;color:var(--text-muted);overflow:hidden;font-size:10px;text-align:center}
+.ci-p{display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:10px;color:var(--text);text-decoration:none;cursor:pointer;width:100%;text-align:left;box-sizing:border-box}
+.ci-p .ft{width:68px;height:68px;border-radius:12px;background:var(--surface-muted);flex:none;display:grid;place-items:center;color:var(--text-muted);overflow:hidden;font-size:10px;text-align:center}
 .ci-p .ft img{width:100%;height:100%;object-fit:cover}
-.ci-p .tx{min-width:0;flex:1;font-size:13px;line-height:1.35}.ci-p .tx>b{display:block;font-size:14px;word-break:break-all}
-.ci-p .tx .m{color:var(--text-muted)}.ci-p .tx .do{margin-top:3px;font-weight:600}
-.ci-p .chk{align-self:center}
-.ci-sec{font-size:13px;color:var(--text-muted);margin:2px 0 0}
+.ci-p .tx{min-width:0;flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.ci-p .tx b{font-size:14.5px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ci-p .m{font-size:12px;color:var(--text-muted);overflow-wrap:anywhere}
+.ci-p.sel:has(input:checked){border-color:var(--primary);background:var(--primary-subtle);box-shadow:0 0 0 1px var(--primary)}
+.ci-p .chk{width:28px;height:28px;flex:none;accent-color:var(--primary)}
+.ci-st{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--surface-muted);color:var(--text-muted)}
+.ci-st.s-ok{background:var(--success-subtle);color:var(--success-text)}.ci-st.s-w{background:var(--warning-subtle);color:var(--warning-text)}
+.ci-st.s-d{background:var(--danger-subtle);color:var(--danger-text)}.ci-st.s-i{background:var(--primary-subtle);color:var(--primary-text)}
+.ci-caixa{border:1px solid var(--border);border-left:6px solid var(--border-control);border-radius:var(--r-lg);padding:12px 14px;background:var(--surface)}
+.ci-caixa p{margin:8px 0 0;font-size:16px;font-weight:600}.ci-caixa .ci-st{font-size:14px}
+.ci-caixa.c-ok{border-left-color:var(--success)}.ci-caixa.c-w{border-left-color:var(--warning)}.ci-caixa.c-d{border-left-color:var(--danger)}.ci-caixa.c-i{border-left-color:var(--primary)}
 .ci-big{width:100%;aspect-ratio:4/3;border-radius:var(--r-lg);background:var(--surface-muted);display:grid;place-items:center;overflow:hidden;color:var(--text-muted);border:1px solid var(--border)}
 .ci-big img{width:100%;height:100%;object-fit:contain;background:#000}
-.ci-it{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border)}
-.ci-it:first-child{border-top:0}.ci-it>span{font-size:14px;flex:1;min-width:0}
-.ci-it .fr-toggle{flex:none;gap:4px;flex-wrap:nowrap}.ci-it .fr-toggle button{min-height:38px;min-width:46px;flex:none;padding:4px 8px;font-size:13px}
-.ci-it .fr-toggle button.on.nc{background:var(--danger-subtle);border-color:var(--danger);color:var(--danger-text)}
-.ci-it .fr-toggle button.on.ok{background:var(--success-subtle);border-color:var(--success);color:var(--success-text)}
-.ci-grp{padding:8px 14px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);background:var(--surface-muted);border-bottom:1px solid var(--border);display:flex;justify-content:space-between}
-.ci-in{padding:4px 14px 8px}
+.ci-chips{display:flex;flex-wrap:wrap;gap:8px}.ci-chips.col{flex-direction:column}
+.ci-chips button,.ci-duas button{min-height:46px;border-radius:var(--r-md);border:1px solid var(--border-control);background:var(--surface);color:var(--text);font:600 14px var(--ff);cursor:pointer;padding:8px 14px}
+.ci-chips button.on,.ci-duas button.on{background:var(--primary-subtle);border-color:var(--primary);color:var(--primary-text);box-shadow:0 0 0 1px var(--primary)}
+.ci-chips button.nc{background:var(--danger-subtle);border-color:var(--danger);color:var(--danger-text)}.ci-chips button.na{color:var(--text-muted);border-style:dashed}
+.ci-duas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ci-duas.tres{grid-template-columns:1fr 1fr 1fr}
+.ci-duas button{min-height:56px;display:flex;align-items:center;justify-content:center;gap:6px;text-align:center;padding:8px}
+.ci-duas button.ok.on{background:var(--success-subtle);border-color:var(--success);color:var(--success-text);box-shadow:0 0 0 1px var(--success)}
+.ci-duas button.w.on{background:var(--warning-subtle);border-color:var(--warning);color:var(--warning-text);box-shadow:0 0 0 1px var(--warning)}
+.ci-duas button.nc.on{background:var(--danger-subtle);border-color:var(--danger);color:var(--danger-text);box-shadow:0 0 0 1px var(--danger)}
+#nloc{background:none;border:0;color:var(--text-muted);text-decoration:underline;padding:6px 0;cursor:pointer}#nloc.on{color:var(--danger-text);font-weight:700}
+.ci-passo h3{display:flex;align-items:center;gap:10px;font-size:15px;margin:0 0 10px}
+.ci-passo h3 i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-size:13px;flex:none}
+.ci-decl{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);cursor:pointer;margin-top:8px;font-size:14px}
+.ci-decl input{width:26px;height:26px;flex:none;accent-color:var(--primary)}
+.ci-det summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--primary-text);min-height:40px;display:flex;align-items:center}
+.ci-det>*:not(summary){margin-top:10px}
 .ci-hist .rr{align-items:flex-start}.ci-hist .rr small{display:block;color:var(--text-muted);font-weight:400}
-.ci-flow{counter-reset:p;display:flex;flex-direction:column;gap:8px}
-.ci-flow a,.ci-flow button.pas{display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:12px;color:var(--text);text-decoration:none;font:inherit;text-align:left;cursor:pointer;width:100%;box-sizing:border-box}
-.ci-flow .nn{width:34px;height:34px;border-radius:50%;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-weight:800;flex:none}
-.ci-flow b{display:block;font-size:15px}.ci-flow span.d{font-size:12.5px;color:var(--text-muted);display:block}.ci-flow .n{margin-left:auto;font-weight:800;font-size:18px}
 .ci-msg{border-radius:var(--r-md);padding:10px 12px;font-size:14px;background:var(--danger-subtle);color:var(--danger-text)}
-.ci-msg.i{background:var(--primary-subtle);color:var(--text)}.ci-msg.w{background:var(--warning-subtle);color:var(--text)}
+.ci-msg.i{background:var(--primary-subtle);color:var(--text)}
 </style>
 </head>
 <body>
-<header class="hs-topbar"><img src="/icons/cintas.svg" alt=""><span class="nm">Gestão de Cintas</span><span class="sp"></span><a class="apps" href="/inicio/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/></svg><span>Todos os apps</span></a></header>
+<header class="hs-topbar"><img src="/icons/cintas.svg" alt=""><span class="nm">Cintas</span><span class="sp"></span><a class="apps" href="/inicio/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/></svg><span>Todos os apps</span></a></header>
 <main class="fr-app" id="app"><div class="fr-mbody"><div class="hs-skel" style="height:200px"></div></div></main>
 <script src="/ds/fila.js?v=1"></script>
 <script src="/ds/frota.js?v=4"></script>
@@ -69,56 +76,85 @@ body{margin:0}
 (function () {
   "use strict";
   var H = HSF, I = H.I, esc = H.esc, app = document.getElementById("app");
-  var LS_NOME = "hsCintasColab", LS_PROF = "hsCintasProf", LS_FILTRO = "hsCintasFiltro";
-  var D = null, DT = 0, COLAB = [], F = { local: "Todos", cat: "Todas", forn: "", sit: "Ativas (sem baixadas)", etapa: "", q: "", mais: 30 };
-  var SITS = ["Ativas (sem baixadas)", "Todas", "Bloqueadas", "A vencer", "Liberadas", "Pendente levantamento", "Não localizadas / baixadas"];
-  var ORD = { "Bloqueadas": 1, "A vencer": 2, "Liberadas": 3, "Pendente levantamento": 4, "Não localizadas / baixadas": 5 };
-  var GCLS = { "Liberadas": "g-ok", "A vencer": "g-w", "Bloqueadas": "g-d", "Pendente levantamento": "", "Não localizadas / baixadas": "g-d" };
-  var GBADGE = { "Liberadas": "s-ok", "A vencer": "s-warn", "Bloqueadas": "s-danger", "Pendente levantamento": "s-neutral", "Não localizadas / baixadas": "s-danger" };
-  var ET_CURTO = ["Estoque central", "Retirada", "Utilização", "Devolução", "Inspeção e armazenamento"];
+  var LS_NOME = "hsCintasColab", LS_PROF = "hsCintasProf", LS_VEIC = "hsCintasVeic";
+  var D = null, DT = 0, COLAB = [];
+  var QUER = { q: "", mais: 30 };
 
+  function ler(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function salvar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function pinNome() { try { var p = JSON.parse(localStorage.getItem("hsPinCampo") || "null"); return p && p.nome ? String(p.nome) : ""; } catch (e) { return ""; } }
-  function nome() { return pinNome() || localStorage.getItem(LS_NOME) || localStorage.getItem("hsFrotaColab") || ""; }
-  function primeiro() { return nome().replace(/^\d+\s+/, "").split(" ")[0]; }
+  function nome() { return pinNome() || ler(LS_NOME) || ler("hsFrotaColab"); }
+  function semNum(n) { return String(n || "").replace(/^\d+\s+/, ""); }
+  function primeiro() { return semNum(nome()).split(" ")[0]; }
   function top(t, s, volta) { return '<div class="fr-mtop">' + (volta ? '<button class="back" type="button" data-go="' + volta + '" aria-label="Voltar">' + I("back") + "</button>" : "") + '<div class="tt"><b>' + esc(t) + "</b><span>" + esc(s || "") + "</span></div></div>"; }
   function ir(h) { if (location.hash === h) rota(); else location.hash = h; }
   function ligarGo() { app.querySelectorAll("[data-go]").forEach(function (b) { b.addEventListener("click", function () { var g = b.getAttribute("data-go"); if (g === "@inicio") location.href = "/inicio/"; else ir(g); }); }); }
-  function msg(t, c) { return '<div class="ci-msg ' + (c || "") + '" role="status">' + esc(t) + "</div>"; }
+  function el(i) { return document.getElementById(i); }
+  function val(id) { var e = el(id); return e ? e.value.trim() : ""; }
+  function msg(t, c) { return '<div class="ci-msg ' + (c || "") + '" role="alert">' + esc(t) + "</div>"; }
+  function erro(t) { var e = el("err"); if (!e) return; e.innerHTML = msg(t); e.scrollIntoView({ block: "center", behavior: "smooth" }); }
+  function dt(iso) { return iso ? H.data(iso) : "—"; }
+  function pend(x) { return !x || /^Pendente/.test(x); }
   function mandar(corpo, titulo) {
+    corpo.colaborador = nome();
     return HSFila.enviar("/api/campo/cintas", corpo, { app: "cintas", titulo: titulo }).then(function (j) { if (!j.ok) { var e = new Error(j.msg || j.erro || "erro"); e.j = j; throw e; } return j; });
   }
   HSFila.aoEnviar("cintas", function () {});
-  var GUARDADO = '<h2>Guardado no celular</h2><p class="fr-muted" style="margin:0">Sem internet agora. Vai sozinho para o escritório quando o sinal voltar. Se a peça estiver bloqueada, o envio será recusado na chegada.</p>';
   fetch("/api/opcoes").then(function (r) { return r.json(); }).then(function (j) { COLAB = (j && j.colaboradores) || []; if (!location.hash || location.hash === "#/") rota(); }).catch(function () {});
-  try { var sv = JSON.parse(localStorage.getItem(LS_FILTRO) || "null"); if (sv) { F.local = sv.local || F.local; F.cat = sv.cat || F.cat; F.sit = sv.sit || F.sit; } } catch (e) {}
-  function guardarFiltro() { try { localStorage.setItem(LS_FILTRO, JSON.stringify({ local: F.local, cat: F.cat, sit: F.sit })); } catch (e) {} }
 
   // ---------- dados ----------
   function carregar(forca) {
-    // a lista fica 60 s na memória; depois disso, abrir outra tela busca de novo (o aparelho pode ficar horas com o app aberto). Sem internet, segue com a última.
+    // a lista fica 60 s na memória; o aparelho pode ficar horas com o app aberto. Sem internet, segue com a última.
     if (D && !forca && Date.now() - DT < 60000) return Promise.resolve(D);
     return H.api("/api/campo/cintas?lista=1").then(function (j) { D = j; DT = Date.now(); return j; }, function (e) { if (D) return D; throw e; });
   }
   function peca(tag) { return ((D && D.pecas) || []).filter(function (p) { return p.tag === tag; })[0] || null; }
   function aplicar(p) { if (!p || !D) return; for (var i = 0; i < D.pecas.length; i++) if (D.pecas[i].tag === p.tag) { D.pecas[i] = Object.assign({}, D.pecas[i], p); return; } }
-  function dt(iso) { return iso ? H.data(iso) : "—"; }
-  function pend(x) { return !x || /^Pendente/.test(x); }
-  function mascara(p) {
-    if (F.local !== "Todos" && p.local !== F.local) return false;
-    if (F.cat !== "Todas" && p.cat !== F.cat) return false;
-    var fb = F.forn.trim();
-    if (fb && fb !== "Todos os fornecedores") { var f = String(p.fornecedor || ""); if (!(f === fb || String(p.nf) === fb || f.toLowerCase().indexOf(fb.toLowerCase()) >= 0)) return false; }
-    return true;
-  }
-  function indicadores(L) {
-    var n = function (f) { return L.filter(f).length; }, v = function (f) { return L.filter(f).reduce(function (a, p) { return a + (Number(p.valor) || 0); }, 0); };
-    var perd = function (p) { return p.sit === "BAIXADO / DESCARTADO" || p.sit === "NÃO LOCALIZADO" || p.sit === "REPROVADO – BLOQUEADO"; };
-    var ult = L.slice().sort(function (a, b) { return (b.data_nf || "") < (a.data_nf || "") ? -1 : 1; })[0];
-    return { n: L.length, lib: n(function (p) { return p.lib === "SIM"; }), venc: n(function (p) { return /A VENCER/.test(p.sit); }),
-      bloq: n(function (p) { return p.lib === "NÃO" && p.grupo === "Bloqueadas"; }), pend: n(function (p) { return p.grupo === "Pendente levantamento"; }),
-      baix: n(function (p) { return p.grupo === "Não localizadas / baixadas"; }), valor: v(function () { return true; }), perd: v(perd), ult: ult };
-  }
+
+  // ---------- situação em palavras simples ----------
   function etapaN(p) { var m = /^(\d) ·/.exec(p.etapa || ""); return m ? +m[1] : 0; }
+  function emUso(p) { return etapaN(p) === 2 || etapaN(p) === 3; }
+  function voltou(p) { return etapaN(p) === 4; }
+  function livre(p) { return etapaN(p) === 1 && !p.bloq; }
+  function nunca(p) { return p.grupo === "Pendente levantamento"; }
+  function fora(p) { return p.grupo === "Não localizadas / baixadas"; }
+  function num(local) { var m = /^(\S+) • /.exec(local || ""); return m ? m[1] : ""; }
+  function motivo(p) {
+    var s = p.sit || "";
+    if (/VENCIDA/.test(s)) return "Inspeção vencida";
+    if (/QUARENTENA/.test(s)) return "Separada com problema";
+    if (/REPROVADO/.test(s)) return "Reprovada";
+    if (/SEM IDENTIFICA/.test(s)) return "Sem etiqueta do fabricante";
+    if (/SEM INSPEÇÃO PERIÓDICA/.test(s)) return "Falta a inspeção completa";
+    if (/AGUARDANDO/.test(s)) return "Falta o resultado";
+    if (/EXTERNA/.test(s)) return "Em inspeção fora";
+    return "";
+  }
+  // [texto, cor] — a primeira coisa que a pessoa precisa saber
+  function st(p) {
+    if (fora(p)) return ["Fora de uso", "d"];
+    if (nunca(p)) return ["Falta inspecionar", "n"];
+    if (p.lib !== "SIM") return ["Não usar", "d"];
+    if (emUso(p)) return ["Em uso" + (num(p.local) ? " · " + num(p.local) : ""), "i"];
+    if (voltou(p)) return ["Voltou · conferir", "w"];
+    if (p.grupo === "A vencer") return ["Pode usar · vence " + dt(p.prox).slice(0, 5), "w"];
+    return ["Pode usar", "ok"];
+  }
+  function selo(p) { var s = st(p); return '<span class="ci-st s-' + s[1] + '">' + esc(s[0]) + "</span>"; }
+  function foto(p) { return p.foto ? '<img src="/api/campo/cintas?foto=' + encodeURIComponent(p.tag) + '" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode(\'sem foto\'))">' : I("cam"); }
+  function sub(p) { var a = []; if (!pend(p.cap)) a.push(p.cap); if (!pend(p.cmp)) a.push(p.cmp + " m"); a.push(p.tag); return a.join(" · "); }
+  function miolo(p, extra) { return '<span class="ft">' + foto(p) + '</span><span class="tx"><b>' + esc(p.produto) + '</b><span class="m">' + esc(sub(p)) + "</span>" + selo(p) + (extra ? '<span class="m">' + esc(extra) + "</span>" : "") + "</span>"; }
+  function cartao(p, href, extra) { return '<a class="ci-p c-' + st(p)[1] + '" href="' + (href || "#/p/" + encodeURIComponent(p.tag)) + '">' + miolo(p, extra) + "</a>"; }
+  function marcavel(p, marcada, extra) { return '<label class="ci-p sel c-' + st(p)[1] + '">' + miolo(p, extra) + '<input type="checkbox" class="chk" data-t="' + esc(p.tag) + '"' + (marcada ? " checked" : "") + "></label>"; }
+  function acha(p, q) { return !q || H.norm([p.tag, p.produto, p.nf, p.fornecedor, p.local].join(" ")).indexOf(q) >= 0; }
+  function veiculos() { var v = {}; (D.locais || []).concat(D.filtros.locais).forEach(function (x) { if (/ • /.test(x)) v[x] = 1; }); return Object.keys(v).sort(); }
+  function ehIcar(v) { return /munck|guind|empilhadeira/i.test(v); }
+  function campoBusca(ph, valor) { return '<label class="fr-busca" style="flex:none">' + I("search") + '<input id="q" type="search" placeholder="' + esc(ph) + '" value="' + esc(valor || "") + '" autocomplete="off"></label>'; }
+  function pagina(t, s, volta, corpo, pe) {
+    app.innerHTML = '<div class="fr-m cheia">' + top(t, s, volta) + '<div class="fr-mbody">' + corpo + "</div>" + (pe ? '<div class="fr-mfoot">' + pe + "</div>" : "") + "</div>"; ligarGo();
+  }
+  function vazio(t) { return '<div class="fr-muted" style="text-align:center;padding:18px 6px">' + esc(t) + "</div>"; }
+  function semNomeAviso() { if (nome()) return false; erro("Antes, escolha o seu nome na tela inicial."); return true; }
 
   // ---------- rotas ----------
   window.addEventListener("hashchange", rota);
@@ -126,145 +162,231 @@ body{margin:0}
   function rota() {
     var h = (location.hash || "#/").slice(2).split("/").map(decodeURIComponent);
     window.scrollTo(0, 0);
-    app.innerHTML = top("Gestão de Cintas", "carregando…", "@inicio") + '<div class="fr-mbody"><div class="hs-skel" style="height:220px"></div></div>'; ligarGo();
+    if (!D) { app.innerHTML = top("Cintas", "carregando…", "@inicio") + '<div class="fr-mbody"><div class="hs-skel" style="height:220px"></div></div>'; ligarGo(); }
     carregar().then(function () {
-      if (h[0] === "p" && h[1]) return h[2] === "insp" ? formInsp(h[1], h[3] === "pre") : h[2] === "mov" ? formMov(h[1], h[3]) : detalhe(h[1]);
-      if (h[0] === "fluxo") return fluxo();
-      if (h[0] === "retirada") return lote("retirada", h[1] || "");
-      if (h[0] === "devolucao") return lote("devolucao", h[1] || "");
+      if (h[0] === "p" && h[1]) {
+        if (h[2] === "insp") return h[3] === "pre" ? formProblema(h[1]) : formInsp(h[1]);
+        if (h[2] === "problema") return formProblema(h[1]);
+        if (h[2] === "conferir") return formConferir(h[1]);
+        if (h[2] === "mov") return formMov(h[1]);
+        return detalhe(h[1]);
+      }
+      if (h[0] === "pegar" || h[0] === "retirada") return pegar(h[1] || "");
+      if (h[0] === "devolver" || h[0] === "devolucao") return devolver(h[1] || "");
+      if (h[0] === "inspecionar") return fila();
+      if (h[0] === "buscar") return buscar();
       home();
-    }).catch(function (e) { app.innerHTML = top("Gestão de Cintas", "", "@inicio") + '<div class="fr-mbody">' + H.erroHtml(e) + '<button class="btn lg block" type="button" id="tn">Tentar de novo</button></div>'; ligarGo(); document.getElementById("tn").addEventListener("click", rota); });
+    }).catch(function (e) { app.innerHTML = top("Cintas", "", "@inicio") + '<div class="fr-mbody">' + H.erroHtml(e) + '<button class="btn lg block" type="button" id="tn">Tentar de novo</button></div>'; ligarGo(); el("tn").addEventListener("click", function () { D = null; rota(); }); });
   }
 
-  // ---------- painel ----------
+  // ---------- início: o que você vai fazer? ----------
   function home() {
-    var semNome = !nome(), L = D.pecas;
-    app.innerHTML = top(semNome ? "Escolha o seu nome" : "Olá, " + primeiro(), "Gestão de Cintas e acessórios de içamento", "@inicio") + '<div class="fr-mbody">' +
-      (semNome || !pinNome() ? '<div><label class="fr-l" for="colab">Seu nome</label><select id="colab"><option value="">Selecione…</option>' + COLAB.map(function (c) { return "<option" + (c === nome() ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select></div>" : "") +
-      '<div id="aviso"></div><div class="ci-kpis" id="kpis"></div>' +
-      '<div class="ci-sec">Fluxo de controle (toque para filtrar)</div><div class="ci-flux" id="flux"></div>' +
-      '<div class="fr-tiles"><a class="fr-tile main" href="#/fluxo"><span class="ic">' + I("clip") + "</span><b>Fluxo de controle</b></a>" +
-      '<a class="fr-tile" href="#/retirada"><span class="ic">' + I("up") + "</span><b>Retirar cintas</b></a>" +
-      '<a class="fr-tile" href="#/devolucao"><span class="ic">' + I("back") + "</span><b>Devolver cintas</b></a>" +
-      '<button class="fr-tile" type="button" id="rel"><span class="ic">' + I("file") + "</span><b>Relatório em PDF</b></button></div>" +
-      '<div class="ci-filtros"><div><label for="fl">Local / veículo</label><select id="fl"></select></div><div><label for="fc">Categoria</label><select id="fc"></select></div>' +
-      '<div class="full"><label for="ff">Fornecedor ou nº da NF</label><input id="ff" list="dforn" placeholder="Todos os fornecedores" value="' + esc(F.forn) + '"><datalist id="dforn"></datalist></div>' +
-      '<div><label for="fs">Situação</label><select id="fs"></select></div><div><label for="fq">Buscar TAG / peça</label><input id="fq" type="search" placeholder="TAG ou texto" value="' + esc(F.q) + '"></div></div>' +
-      '<div class="ci-sec" id="cont"></div><div class="ci-lista" id="lista"></div></div>';
-    ligarGo();
-    var c = document.getElementById("colab"); if (c) c.addEventListener("change", function () { try { localStorage.setItem(LS_NOME, c.value); } catch (e) {} });
-    var opt = function (arr, sel, todos) { return [todos].concat(arr).map(function (x) { return "<option" + (x === sel ? " selected" : "") + ">" + esc(x) + "</option>"; }).join(""); };
-    document.getElementById("fl").innerHTML = opt(D.filtros.locais, F.local, "Todos");
-    document.getElementById("fc").innerHTML = opt(D.filtros.categorias, F.cat, "Todas");
-    document.getElementById("fs").innerHTML = SITS.map(function (x) { return "<option" + (x === F.sit ? " selected" : "") + ">" + esc(x) + "</option>"; }).join("");
-    document.getElementById("dforn").innerHTML = ["Todos os fornecedores"].concat(D.filtros.fornecedores).map(function (x) { return '<option value="' + esc(x) + '">'; }).join("");
-    [["fl", "local"], ["fc", "cat"], ["fs", "sit"]].forEach(function (x) { document.getElementById(x[0]).addEventListener("change", function () { F[x[1]] = this.value; F.mais = 30; guardarFiltro(); desenhar(); }); });
-    document.getElementById("ff").addEventListener("input", function () { F.forn = this.value; F.mais = 30; desenhar(); });
-    document.getElementById("fq").addEventListener("input", function () { F.q = this.value; F.mais = 30; desenhar(); });
-    document.getElementById("rel").addEventListener("click", relatorio);
-    if (D.pendentes_planilha) document.getElementById("aviso").innerHTML = msg(D.pendentes_planilha + " registro(s) feito(s) no celular ainda vão entrar na planilha (no “Atualizar tudo”).", "i");
-    desenhar();
-  }
-  function desenhar() {
-    var base = D.pecas.filter(mascara), ind = indicadores(base), el = function (i) { return document.getElementById(i); };
-    el("kpis").innerHTML =
-      '<div class="ci-kpi"><span>Peças no filtro</span><b>' + ind.n + "</b></div>" +
-      '<div class="ci-kpi ok"><span>Liberadas p/ uso</span><b>' + ind.lib + "</b></div>" +
-      '<div class="ci-kpi w"><span>Inspeção a vencer</span><b>' + ind.venc + "</b></div>" +
-      '<div class="ci-kpi d"><span>Bloqueadas</span><b>' + ind.bloq + "</b></div>" +
-      '<div class="ci-kpi"><span>Pendente levantamento</span><b>' + ind.pend + "</b></div>" +
-      '<div class="ci-kpi d"><span>Não localizadas / baixadas</span><b>' + ind.baix + "</b></div>" +
-      '<div class="ci-kpi"><span>Valor das peças (NF)</span><b>' + esc(H.brk(ind.valor)) + "</b></div>" +
-      '<div class="ci-kpi d"><span>Valor perdido / reprovado</span><b>' + esc(H.brk(ind.perd)) + "</b></div>" +
-      '<div class="ci-kpi wide"><span>Última nota (no filtro)</span><b style="font-size:15px">' + (ind.ult ? "NF " + esc(ind.ult.nf) + " · " + esc(dt(ind.ult.data_nf)) : "—") + "</b><small>" + (ind.ult ? esc(ind.ult.fornecedor) : "") + "</small></div>";
-    var por = [0, 0, 0, 0, 0, 0]; base.forEach(function (p) { var k = etapaN(p); if (k) por[k]++; });
-    el("flux").innerHTML = [1, 2, 3, 4, 5].map(function (k) { return '<button type="button" data-e="' + k + '" class="' + (F.etapa == k ? "on" : "") + '"><b>' + por[k] + "</b><span>" + k + " · " + ET_CURTO[k - 1] + "</span></button>"; }).join("");
-    el("flux").querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { F.etapa = F.etapa == b.getAttribute("data-e") ? "" : b.getAttribute("data-e"); F.mais = 30; desenhar(); }); });
-    var L = base.filter(function (p) {
-      if (F.etapa && etapaN(p) != F.etapa) return false;
-      if (F.sit === "Ativas (sem baixadas)") { if (p.grupo === "Não localizadas / baixadas") return false; } else if (F.sit !== "Todas" && p.grupo !== F.sit) return false;
-      var q = H.norm(F.q); if (q && H.norm([p.tag, p.produto, p.nf, p.fornecedor].join(" ")).indexOf(q) < 0) return false;
-      return true;
-    }).sort(function (a, b) { return (ORD[a.grupo] - ORD[b.grupo]) || ((b.data_nf || "") < (a.data_nf || "") ? -1 : (b.data_nf || "") > (a.data_nf || "") ? 1 : 0) || (a.tag < b.tag ? -1 : 1); });
-    el("cont").textContent = L.length + " peça(s) na lista" + (F.etapa ? " · etapa " + F.etapa : "");
-    var mostra = L.slice(0, F.mais);
-    el("lista").innerHTML = L.length ? mostra.map(cartao).join("") + (L.length > mostra.length ? '<button class="btn ghost lg block" type="button" id="mais">Mostrar mais (' + (L.length - mostra.length) + ")</button>" : "") : '<div class="fr-muted">Nenhuma peça com esses filtros.</div>';
-    var mb = document.getElementById("mais"); if (mb) mb.addEventListener("click", function () { F.mais += 40; desenhar(); });
-  }
-  function foto(p, cls) { return p.foto ? '<img src="/api/campo/cintas?foto=' + encodeURIComponent(p.tag) + '" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode(\'sem foto\'))">' : "sem foto"; }
-  function etiqueta(p) {
-    if (pend(p.fab) && pend(p.cap)) return "Etiqueta ainda não conferida (copiar na 1ª inspeção)";
-    return "Fab.: " + p.fab + " · Cap.: " + p.cap + " · Compr.: " + p.cmp + " · Série: " + p.ser;
-  }
-  function cartao(p) {
-    return '<a class="ci-p ' + (GCLS[p.grupo] || "") + '" href="#/p/' + encodeURIComponent(p.tag) + '"><div class="ft">' + foto(p) + '</div><div class="tx"><b>' + esc(p.tag) + "</b>" + H.badge(p.sit, GBADGE[p.grupo] || "s-neutral") +
-      '<div>' + esc(p.produto) + '</div><div class="m">' + (p.nf && p.nf !== "Sem NF" ? "NF " + esc(p.nf) + " · " + esc(dt(p.data_nf)) + " · " : "Sem NF · ") + esc(p.fornecedor) + " · " + esc(H.brl(p.valor)) + " · " + esc(p.peca_linha) + '</div>' +
-      '<div class="m">' + esc(etiqueta(p)) + '</div><div class="m">' + esc(p.local) + (p.ult ? " · última insp. " + esc(dt(p.ult)) : " · nunca inspecionada") + (p.prox ? " · próxima " + esc(dt(p.prox)) : "") + "</div>" +
-      (p.acao && p.acao !== "—" ? '<div class="do">' + esc(p.acao) + "</div>" : "") + '<div class="m">Etapa: ' + esc(p.etapa) + "</div></div></a>";
-  }
-  function relatorio() {
-    if (!nome()) return H.dialogo({ titulo: "Relatório", texto: "Escolha o seu nome na tela inicial antes." });
-    H.dialogo({ titulo: "Relatório de gestão das cintas", botao: "Pedir o relatório",
-      texto: "O computador do escritório monta o relatório em PDF (indicadores, situação por veículo e fornecedor, pendências, perdas e vencimentos) e guarda no servidor, na pasta RELATORIOS\\CINTAS. Pedir agora?",
-      salvar: function (f, fechar) {
-        return mandar({ acao: "relatorio", colaborador: nome() }, "Relatório das cintas").then(function (j) { fechar(); H.dialogo({ titulo: j.guardado ? "Guardado no celular" : "Pedido enviado", texto: j.guardado ? "Vai quando voltar o sinal." : esc(j.msg || "") }); });
-      } });
+    var uso = D.pecas.filter(emUso), conf = D.pecas.filter(voltou), falta = D.pecas.filter(nunca), ok = D.pecas.filter(livre);
+    var botao = function (href, ic, t, s, n, cls) { return '<a class="ci-acao ' + (cls || "") + '" href="' + href + '"><span class="ic">' + I(ic) + '</span><span class="tx"><b>' + t + "</b><span>" + esc(s) + "</span></span>" + (n ? '<span class="n">' + n + "</span>" : "") + "</a>"; };
+    var porV = {}; uso.forEach(function (p) { (porV[p.local] = porV[p.local] || []).push(p); });
+    var meu = ler(LS_VEIC), chaves = Object.keys(porV).sort(function (a, b) { return (b === meu) - (a === meu) || a.localeCompare(b); });
+    pagina(nome() ? "Olá, " + primeiro() : "Cintas", "Cintas e acessórios de içamento", "@inicio",
+      (!pinNome() ? '<div><label class="fr-l" for="colab">' + (nome() ? "Você é" : "Primeiro, quem é você?") + '</label><select id="colab"><option value="">Escolha o seu nome…</option>' + COLAB.map(function (c) { return "<option" + (c === nome() ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select></div>" : "") +
+      botao("#/pegar", "up", "Pegar cinta", ok.length ? ok.length + " pronta(s) para usar" : "Nenhuma pronta ainda", "", ok.length ? "p" : "") +
+      botao("#/devolver", "back", "Devolver cinta", uso.length ? uso.length + " em uso agora" : "Nenhuma em uso", "", "") +
+      botao("#/buscar", "search", "Procurar uma cinta", "Ver situação ou avisar um problema", "", "") +
+      botao("#/inspecionar", "clip", "Inspecionar", (conf.length ? conf.length + " voltou · " : "") + falta.length + " nunca inspecionada(s)", conf.length || "", ok.length ? "" : "p") +
+      chaves.map(function (v) { return '<div class="ci-sec">Com o ' + esc(v) + '</div><div class="ci-lista">' + porV[v].map(function (p) { return cartao(p); }).join("") + "</div>"; }).join("") +
+      (D.pendentes_planilha ? '<p class="fr-muted" style="text-align:center;margin:0">' + D.pendentes_planilha + " registro(s) esperando entrar na planilha.</p>" : ""));
+    var c = el("colab"); if (c) c.addEventListener("change", function () { salvar(LS_NOME, c.value); home(); });
   }
 
-  // ---------- fluxo de controle ----------
-  function fluxo() {
-    var c = [0, 0, 0, 0, 0, 0]; D.pecas.forEach(function (p) { var k = etapaN(p); if (k) c[k]++; });
-    var pas = [
-      [1, "Estoque central", "Cintas aprovadas, identificadas e disponíveis.", "#/fluxo/1", c[1]],
-      [2, "Retirada pelo munqueiro", "Quem retirou, quais cintas, data e equipamento.", "#/retirada", c[2]],
-      [3, "Utilização", "Antes de usar, o munqueiro verifica a cinta (pré-uso) e avisa qualquer anormalidade.", "#/fluxo/3", c[3]],
-      [4, "Devolução", "A cinta volta ao ponto de controle para conferência.", "#/devolucao", c[4]],
-      [5, "Inspeção e armazenamento", "O responsável confere, atualiza e devolve ao estoque aprovado ou à quarentena.", "#/fluxo/5", c[5]]];
-    var h = (location.hash || "").split("/");
-    if (h[2]) return etapa(+h[2]);
-    app.innerHTML = top("Fluxo de controle", "5 etapas da cinta", "#/") + '<div class="fr-mbody"><div class="ci-flow">' + pas.map(function (x) {
-      return '<a href="' + x[3] + '"><span class="nn">' + x[0] + '</span><span><b>' + esc(x[1]) + '</b><span class="d">' + esc(x[2]) + '</span></span><span class="n">' + x[4] + "</span></a>"; }).join("") + "</div>" +
-      '<div class="fr-note">' + I("info") + "<div>Nas etapas 2 e 4 o app faz em lote. Na 3, toque na peça e escolha “Verificação pré-uso”. Na 5, toque na peça e faça a inspeção: o resultado é sempre do profissional.</div></div></div>"; ligarGo();
+  // ---------- pegar ----------
+  function pegar(tagIni) {
+    var vs = veiculos(), veic = vs.indexOf(ler(LS_VEIC)) >= 0 ? ler(LS_VEIC) : "", marc = {}, q = "";
+    if (tagIni && peca(tagIni)) marc[tagIni] = true;
+    var disp = D.pecas.filter(livre), falta = D.pecas.filter(nunca).length;
+    if (!disp.length) return pagina("Pegar cinta", "", "#/", '<div class="fr-note w">' + I("info") + "<div>Ainda não há cinta pronta para sair. Só sai cinta <b>inspecionada e aprovada</b>. Faltam " + falta + ' para inspecionar.</div></div><a class="btn lg block" href="#/inspecionar">Inspecionar agora</a>');
+    pagina("Pegar cinta", "Só aparecem as que podem ser usadas", "#/",
+      '<div id="err"></div><div><span class="fr-l">1. Para qual caminhão?</span><div class="ci-chips" id="vs">' + vs.map(function (v) { return '<button type="button" data-v="' + esc(v) + '" class="' + (v === veic ? "on" : "") + '"' + (ehIcar(v) || v === veic ? "" : " hidden") + ">" + esc(v) + "</button>"; }).join("") + '<button type="button" id="outros">Outro veículo…</button></div></div>' +
+      '<div><span class="fr-l">2. Quais cintas? Toque para marcar</span>' + (disp.length > 6 ? campoBusca("Buscar", "") : "") + '</div><div class="ci-lista" id="lst"></div>' +
+      '<label class="ci-decl"><input type="checkbox" id="olhei"><span><b>3. Olhei as cintas marcadas</b><br>Sem corte, rasgo, deformação ou etiqueta faltando.</span></label>',
+      '<button class="btn lg" type="button" id="ok">Pegar</button>');
+    function marcadas() { return Object.keys(marc).filter(function (k) { return marc[k]; }); }
+    function cont() { var n = marcadas().length; el("ok").textContent = n ? "Pegar " + n + " cinta(s)" : "Pegar"; }
+    function lista() {
+      var L = disp.filter(function (p) { return marc[p.tag] || acha(p, H.norm(q)); });
+      el("lst").innerHTML = L.length ? L.slice(0, 80).map(function (p) { return marcavel(p, marc[p.tag]); }).join("") : vazio("Nada encontrado.");
+      el("lst").querySelectorAll("input").forEach(function (c) { c.addEventListener("change", function () { marc[c.getAttribute("data-t")] = c.checked; cont(); }); });
+      cont();
+    }
+    if (el("q")) el("q").addEventListener("input", function () { q = this.value; lista(); });
+    el("outros").addEventListener("click", function () { el("vs").querySelectorAll("button").forEach(function (x) { x.hidden = false; }); this.hidden = true; });
+    el("vs").querySelectorAll("button[data-v]").forEach(function (b) { b.addEventListener("click", function () { veic = b.getAttribute("data-v"); el("vs").querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); }); });
+    lista();
+    el("ok").addEventListener("click", function () {
+      var tags = marcadas(), b = this;
+      el("err").innerHTML = "";
+      if (semNomeAviso()) return;
+      if (!veic) return erro("Toque no caminhão que vai usar.");
+      if (!tags.length) return erro("Marque pelo menos uma cinta.");
+      if (!el("olhei").checked) return erro("Olhe as cintas e marque o quadro 3. Se alguma tiver problema, desmarque-a e avise em “Procurar uma cinta”.");
+      b.disabled = true; b.textContent = "Registrando…"; salvar(LS_VEIC, veic);
+      emFila(tags, function (t) {
+        var p = peca(t);
+        return mandar({ acao: "movimento", tag: t, tipo: "Retirada", data: D.hoje, para: veic, responsavel: semNum(nome()) }, "Pegar · " + t).then(function (j) {
+          if (j.peca) aplicar(j.peca);
+          return mandar({ acao: "inspecao", tag: t, tipo: "Pré-uso (operador)", data: D.hoje, ident: p.ident, resultado: "APROVADO", profissional: semNum(nome()), checks: {}, obs: "" }, "Olhada antes de usar · " + t).then(function (k) { if (k.peca) aplicar(k.peca); return j.guardado || k.guardado; });
+        });
+      }).then(function (r) { resultado(r, tags.length, "cinta(s) com o " + veic, "Quando terminar o serviço, toque em “Devolver cinta”."); });
+    });
   }
-  function etapa(k) {
-    var L = D.pecas.filter(function (p) { return etapaN(p) === k; });
-    var tit = ["", "Estoque central", "Retirada", "Em utilização", "Aguardando conferência", "Inspeção e armazenamento"][k];
-    app.innerHTML = top(k + " · " + tit, L.length + " peça(s)", "#/fluxo") + '<div class="fr-mbody"><div class="ci-lista">' + (L.length ? L.slice(0, 80).map(cartao).join("") : '<div class="fr-muted">Nenhuma peça nesta etapa.</div>') + "</div></div>"; ligarGo();
+  // envia uma por vez, na ordem; junta o que deu certo, o que ficou guardado e o que foi recusado
+  function emFila(tags, fn) {
+    var r = { feitos: 0, guard: 0, falhas: [] };
+    return tags.reduce(function (pr, t) {
+      return pr.then(function () { return fn(t).then(function (guardado) { r.feitos++; if (guardado) r.guard++; }).catch(function (e) { r.falhas.push(t + ": " + e.message); }); });
+    }, Promise.resolve()).then(function () { return r; });
+  }
+  function resultado(r, total, frase, dica) {
+    fim((r.feitos === total ? "" : r.feitos + " de " + total + " — ") + r.feitos + " " + frase, (r.guard ? "Sem internet: ficou guardado no celular e vai sozinho quando o sinal voltar." : dica) || "", r.falhas);
+  }
+  function fim(titulo, texto, falhas, botoes) {
+    app.innerHTML = '<div class="fr-m cheia"><div class="fr-mbody"><div class="fr-done"><div class="ok">' + I(falhas && falhas.length ? "alert" : "check") + "</div><h2>" + esc(titulo) + "</h2>" + (texto ? '<p class="fr-muted" style="margin:0">' + esc(texto) + "</p>" : "") +
+      (falhas && falhas.length ? '<div class="ci-msg" style="text-align:left">Não foi registrado:<br>' + falhas.map(esc).join("<br>") + "</div>" : "") + '</div></div><div class="fr-mfoot" style="flex-direction:column">' + (botoes || '<a class="btn lg block" href="#/">Pronto</a>') + "</div></div>";
+    window.scrollTo(0, 0);
   }
 
-  // ---------- peça ----------
+  // ---------- devolver ----------
+  function devolver(tagIni) {
+    var uso = D.pecas.filter(emUso), marc = {}, ruim = {};
+    if (tagIni && peca(tagIni)) marc[tagIni] = true;
+    if (!uso.length) return pagina("Devolver cinta", "", "#/", vazio("Nenhuma cinta está em uso agora."));
+    var porV = {}; uso.forEach(function (p) { (porV[p.local] = porV[p.local] || []).push(p); });
+    var meu = ler(LS_VEIC), chaves = Object.keys(porV).sort(function (a, b) { return (b === meu) - (a === meu) || a.localeCompare(b); });
+    pagina("Devolver cinta", "Toque nas que estão voltando", "#/",
+      '<div id="err"></div>' + chaves.map(function (v) { return '<div><div class="ci-sec" style="margin-bottom:6px">Com o ' + esc(v) + ' · <button type="button" class="link" data-todas="' + esc(v) + '">marcar todas</button></div><div class="ci-lista">' + porV[v].map(function (p) { return marcavel(p, marc[p.tag]); }).join("") + "</div></div>"; }).join("") +
+      '<div id="como" hidden><span class="fr-l">Voltaram em ordem?</span><div class="ci-duas" id="est"><button type="button" data-v="ok">' + I("check") + "Sim, todas boas</button><button type=\"button\" data-v=\"ruim\">" + I("alert") + 'Alguma com problema</button></div><div id="prob"></div></div>',
+      '<button class="btn lg" type="button" id="ok">Devolver</button>');
+    var estado = "";
+    function marcadas() { return Object.keys(marc).filter(function (k) { return marc[k]; }); }
+    function problemas() {
+      el("prob").innerHTML = estado !== "ruim" ? "" : '<span class="fr-l" style="margin-top:12px">Qual está com problema?</span>' + marcadas().map(function (t) { return '<label class="ci-decl"><input type="checkbox" data-r="' + esc(t) + '"' + (ruim[t] ? " checked" : "") + "><span><b>" + esc(peca(t).produto) + "</b><br>" + esc(t) + "</span></label>"; }).join("") +
+        '<label class="fr-l" for="obs" style="margin-top:12px">O que aconteceu?</label><textarea id="obs" rows="3" maxlength="400" placeholder="ex.: rasgo perto do olhal"></textarea>';
+      el("prob").querySelectorAll("input").forEach(function (c) { c.addEventListener("change", function () { ruim[c.getAttribute("data-r")] = c.checked; }); });
+    }
+    function cont() { var n = marcadas().length; el("como").hidden = !n; el("ok").textContent = n ? "Devolver " + n + " cinta(s)" : "Devolver"; if (estado === "ruim") { var o = val("obs"); problemas(); if (el("obs")) el("obs").value = o; } }
+    var caixas = app.querySelectorAll("input[data-t]");
+    caixas.forEach(function (c) { c.addEventListener("change", function () { marc[c.getAttribute("data-t")] = c.checked; cont(); }); });
+    app.querySelectorAll("[data-todas]").forEach(function (b) { b.addEventListener("click", function () { var v = b.getAttribute("data-todas"); caixas.forEach(function (c) { var t = c.getAttribute("data-t"); if (peca(t).local === v) { c.checked = true; marc[t] = true; } }); cont(); }); });
+    el("est").querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { estado = b.getAttribute("data-v"); el("est").querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); problemas(); }); });
+    cont();
+    el("ok").addEventListener("click", function () {
+      var tags = marcadas(), b = this, obs = val("obs");
+      el("err").innerHTML = "";
+      if (semNomeAviso()) return;
+      if (!tags.length) return erro("Marque as cintas que estão voltando.");
+      if (!estado) return erro("Diga se voltaram em ordem.");
+      if (estado === "ruim") {
+        if (!tags.some(function (t) { return ruim[t]; })) return erro("Marque qual cinta está com problema.");
+        if (!obs) return erro("Escreva o que aconteceu.");
+      }
+      b.disabled = true; b.textContent = "Registrando…";
+      emFila(tags, function (t) {
+        var p = peca(t), mau = estado === "ruim" && ruim[t];
+        return mandar({ acao: "movimento", tag: t, tipo: "Devolução", data: D.hoje, para: D.locais_fixos[0], responsavel: semNum(nome()), obs: mau ? obs : "" }, "Devolver · " + t).then(function (j) {
+          if (j.peca) aplicar(j.peca);
+          if (!mau) return j.guardado;
+          return mandar(problema(p, obs), "Problema · " + t).then(function (k) { if (k.peca) aplicar(k.peca); return j.guardado || k.guardado; });
+        });
+      }).then(function (r) { resultado(r, tags.length, "cinta(s) devolvida(s)", estado === "ruim" ? "A cinta com problema ficou bloqueada. Deixe-a separada das outras." : "Deixe no local de conferência do estoque."); });
+    });
+  }
+  // "achei um problema" = verificação pré-uso que separa a peça (fica bloqueada até o responsável avaliar)
+  function problema(p, obs) { return { acao: "inspecao", tag: p.tag, tipo: "Pré-uso (operador)", data: D.hoje, ident: D_IDENT(p.ident), resultado: "QUARENTENA", profissional: semNum(nome()), checks: {}, obs: obs }; }
+  function D_IDENT(v) { return v === "S" || v === "N" ? v : "Ilegível"; }
+
+  // ---------- procurar ----------
+  function buscar() {
+    pagina("Procurar cinta", "Nome, número da etiqueta HS ou nota", "#/", campoBusca("ex.: 16754, sling 6 t, manilha", QUER.q) + '<div class="ci-lista" id="lst"></div>');
+    function lista() {
+      var q = H.norm(QUER.q), L = D.pecas.filter(function (p) { return acha(p, q); }).sort(function (a, b) { return (nunca(a) - nunca(b)) || a.produto.localeCompare(b.produto, "pt-BR") || (a.tag < b.tag ? -1 : 1); });
+      el("lst").innerHTML = L.length ? L.slice(0, QUER.mais).map(function (p) { return cartao(p); }).join("") + (L.length > QUER.mais ? '<button class="btn ghost lg block" type="button" id="mais">Mostrar mais (' + (L.length - QUER.mais) + ")</button>" : "") : vazio("Nenhuma cinta encontrada.");
+      if (el("mais")) el("mais").addEventListener("click", function () { QUER.mais += 40; lista(); });
+    }
+    el("q").addEventListener("input", function () { QUER.q = this.value; QUER.mais = 30; lista(); });
+    lista();
+  }
+
+  // ---------- inspecionar: o que está esperando o responsável ----------
+  function paraInspecionar() {
+    var conf = D.pecas.filter(voltou), ruins = D.pecas.filter(function (p) { return !voltou(p) && !nunca(p) && !fora(p) && p.lib !== "SIM"; }),
+      venc = D.pecas.filter(function (p) { return !voltou(p) && p.grupo === "A vencer"; }), falta = D.pecas.filter(nunca);
+    return [["Voltaram: conferir", conf], ["Bloqueadas: avaliar", ruins], ["Vencendo", venc], ["Nunca inspecionadas", falta]];
+  }
+  function fila() {
+    var q = "", mais = 30;
+    pagina("Inspecionar", "Para o responsável pela inspeção", "#/", campoBusca("Buscar por nome, etiqueta ou nota", "") + '<div id="lst" style="display:flex;flex-direction:column;gap:14px"></div>');
+    function lista() {
+      var n = H.norm(q), h = "";
+      paraInspecionar().forEach(function (g, i) {
+        var L = g[1].filter(function (p) { return acha(p, n); });
+        if (!L.length) return;
+        var falta = i === 3, corte = falta ? mais : 60, nf = null;
+        h += '<div><div class="ci-sec" style="margin-bottom:6px">' + g[0] + " (" + L.length + ')</div><div class="ci-lista">';
+        if (falta) L = L.slice().sort(function (a, b) { return (b.data_nf || "").localeCompare(a.data_nf || "") || (a.tag < b.tag ? -1 : 1); });
+        L.slice(0, corte).forEach(function (p) {
+          if (falta && p.nf !== nf) { nf = p.nf; h += '<div class="ci-nf">' + esc((nf && nf !== "Sem NF" ? "Nota " + nf + " · " + dt(p.data_nf) : "Sem nota") + " · " + p.fornecedor) + "</div>"; }
+          h += cartao(p, "#/p/" + encodeURIComponent(p.tag) + (voltou(p) && p.lib === "SIM" ? "/conferir" : "/insp"));
+        });
+        h += "</div>" + (L.length > corte && falta ? '<button class="btn ghost lg block" type="button" id="mais" style="margin-top:8px">Mostrar mais (' + (L.length - corte) + ")</button>" : "") + "</div>";
+      });
+      el("lst").innerHTML = h || vazio("Nada esperando inspeção.");
+      if (el("mais")) el("mais").addEventListener("click", function () { mais += 40; lista(); });
+    }
+    el("q").addEventListener("input", function () { q = this.value; mais = 30; lista(); });
+    lista();
+  }
+  function proxima(tag) { var L = []; paraInspecionar().forEach(function (g) { L = L.concat(g[1]); }); return L.filter(function (p) { return p.tag !== tag; })[0] || null; }
+  function botoesDepois(tag) {
+    var n = proxima(tag);
+    return (n ? '<a class="btn lg block" href="#/p/' + encodeURIComponent(n.tag) + (voltou(n) && n.lib === "SIM" ? "/conferir" : "/insp") + '">Próxima cinta</a>' : "") + '<a class="btn ghost lg block" href="#/inspecionar">Ver a lista</a><a class="btn ghost lg block" href="#/">Início</a>';
+  }
+
+  // ---------- uma cinta ----------
   function detalhe(tag) {
-    var p = peca(tag); if (!p) { app.innerHTML = top("Peça", "", "#/") + '<div class="fr-mbody">' + msg("Peça não encontrada.") + "</div>"; return ligarGo(); }
-    var base = "#/p/" + encodeURIComponent(tag) + "/";
+    var p = peca(tag); if (!p) return pagina("Cinta", "", "#/", msg("Cinta não encontrada."));
+    var base = "#/p/" + encodeURIComponent(tag);
     function pintar(x) {
       var r = function (k, v) { return '<div class="rr"><span>' + esc(k) + "</span><b>" + esc(v == null || v === "" ? "—" : v) + "</b></div>"; };
-      app.innerHTML = top(p.tag, p.produto, "#/") + '<div class="fr-mbody"><div class="ci-big" id="gf">' + foto(p) + '</div>' +
-        '<label class="btn ghost lg block" style="cursor:pointer">' + I("cam") + (p.foto ? "Trocar a foto" : "Tirar foto") + '<input type="file" accept="image/*" capture="environment" id="arq" hidden></label><div id="ef"></div>' +
-        '<div class="fr-rd"><div class="rh">Situação</div><div style="padding:12px 14px">' + H.badge(p.sit, GBADGE[p.grupo] || "s-neutral") + '<div style="margin-top:6px;font-weight:600">' + esc(p.acao) + '</div><div class="fr-muted" style="margin-top:4px">Etapa: ' + esc(p.etapa) + "</div></div></div>" +
-        '<div class="fr-tiles"><a class="fr-tile main" href="' + base + 'insp"><span class="ic">' + I("clip") + '</span><b>Inspecionar</b></a><a class="fr-tile" href="' + base + 'insp/pre"><span class="ic">' + I("eye") + '</span><b>Verificação pré-uso</b></a>' +
-        '<a class="fr-tile" href="' + base + 'mov"><span class="ic">' + I("refresh") + "</span><b>Movimentar</b></a></div>" +
-        '<div class="fr-rd"><div class="rh">Nota fiscal de origem</div>' + r("NF", p.nf && p.nf !== "Sem NF" ? p.nf + " · " + dt(p.data_nf) : "Sem NF") + r("Fornecedor", p.fornecedor) + r("Categoria", p.cat) + r("Valor", H.brl(p.valor)) + r("Peça", p.peca_linha) + "</div>" +
-        '<div class="fr-rd"><div class="rh">Etiqueta do fabricante</div>' + r("Fabricante", p.fab) + r("Capacidade", p.cap) + r("Comprimento (m)", p.cmp) + r("Nº série / lote", p.ser) + r("Identificação legível", p.ident) + "</div>" +
-        '<div class="fr-rd"><div class="rh">Inspeção e local</div>' + r("Local atual", p.local) + r("Última inspeção", p.ult ? dt(p.ult) + (p.ult_tipo ? " · " + p.ult_tipo : "") : "Nunca inspecionada") + r("Resultado", p.res) + r("Profissional", p.ult_prof) + r("Próxima inspeção", p.prox ? dt(p.prox) : "—") + "</div>" +
-        '<div class="fr-note">' + I("info") + "<div><b>O que as normas pedem:</b> " + esc(x ? x.peca.norma : "NR-11, NR-12, ABNT NBR 15637 (cintas), NBR 13541 (cabo de aço), NBR 13545 (manilhas) e manual do fabricante, na edição vigente.") + " Critério de descarte e periodicidade: conforme a norma e o fabricante; o resultado é do profissional.</div></div>" +
-        (x ? histHtml(x.historico) : '<div class="fr-muted">Histórico indisponível sem internet.</div>') + "</div>";
-      ligarGo();
-      document.getElementById("arq").addEventListener("change", function () { enviarFoto(p, this.files && this.files[0]); });
+      var bt = function (href, t, cls) { return '<a class="btn lg block ' + (cls || "") + '" href="' + href + '">' + t + "</a>"; };
+      var frase, acoes = "";
+      if (fora(p)) frase = "Esta cinta não deve mais ser usada.";
+      else if (nunca(p)) { frase = "Ainda não foi inspecionada. Não pode sair."; acoes = bt(base + "/insp", "Inspecionar agora"); }
+      else if (p.lib !== "SIM") { frase = motivo(p) + ". Não use."; acoes = bt(base + "/insp", "Inspecionar"); }
+      else if (emUso(p)) { frase = "Está com o " + p.local + "."; acoes = bt("#/devolver/" + encodeURIComponent(tag), "Devolver") + bt(base + "/problema", "Achei um problema", "ghost"); }
+      else if (voltou(p)) { frase = "Voltou do serviço. O responsável precisa conferir."; acoes = bt(base + "/conferir", "Conferir"); }
+      else { frase = "Está no estoque, pronta para usar."; acoes = bt("#/pegar/" + encodeURIComponent(tag), "Pegar esta cinta") + bt(base + "/problema", "Achei um problema", "ghost"); }
+      var aberto = el("mais") && el("mais").open;
+      pagina(p.produto, p.tag, "#/",
+        (p.foto ? '<div class="ci-big" id="gf">' + foto(p) + "</div>" : '<div id="gf"></div>') +
+        '<div class="ci-caixa c-' + st(p)[1] + '">' + selo(p) + "<p>" + esc(frase) + "</p></div>" + acoes +
+        '<label class="btn ghost lg block" style="cursor:pointer">' + I("cam") + (p.foto ? "Trocar a foto" : "Tirar foto da cinta") + '<input type="file" accept="image/*" capture="environment" id="arq" hidden></label><div id="ef"></div>' +
+        '<div class="fr-rd">' + r("Capacidade", p.cap) + r("Comprimento (m)", p.cmp) + r("Local", p.local) + r("Última inspeção", p.ult ? dt(p.ult) : "Nunca") + r("Próxima", p.prox ? dt(p.prox) : "—") + "</div>" +
+        '<details class="ci-det" id="mais"' + (aberto ? " open" : "") + '><summary>Nota fiscal, histórico e outras opções</summary>' +
+        '<div class="fr-rd">' + r("Nota fiscal", p.nf && p.nf !== "Sem NF" ? p.nf + " · " + dt(p.data_nf) : "Sem nota") + r("Fornecedor", p.fornecedor) + r("Tipo", p.cat) + r("Valor", H.brl(p.valor)) + r("Fabricante", p.fab) + r("Série / lote", p.ser) + r("Situação na planilha", p.sit) + "</div>" +
+        (x ? histHtml(x.historico) : '<div class="fr-muted">Histórico indisponível sem internet.</div>') +
+        bt(base + "/insp", "Nova inspeção completa", "ghost") + bt(base + "/mov", "Outra movimentação (quarentena, baixa, perda…)", "ghost") +
+        '<div class="fr-note">' + I("info") + "<div><b>Normas:</b> " + esc(x ? x.peca.norma : "NR-11, NR-12, normas ABNT do tipo de peça e manual do fabricante, na edição vigente.") + "</div></div></details>");
+      el("arq").addEventListener("change", function () { enviarFoto(p, this.files && this.files[0]); });
     }
     pintar(null);
-    H.api("/api/campo/cintas?tag=" + encodeURIComponent(tag)).then(function (x) { if (location.hash.indexOf("#/p/") === 0) { aplicar(x.peca); p = peca(tag) || p; pintar(x); } }).catch(function () {});
+    H.api("/api/campo/cintas?tag=" + encodeURIComponent(tag)).then(function (x) { if (location.hash === base) { aplicar(x.peca); p = peca(tag) || p; pintar(x); } }).catch(function () {});
   }
   function histHtml(h) {
-    var i = (h.insp || []).slice(0, 8).map(function (x) {
-      var nc = Object.keys(x.checks || {}).filter(function (k) { return x.checks[k] === "NC"; }).length, ok = Object.keys(x.checks || {}).filter(function (k) { return x.checks[k] === "OK"; }).length;
-      return '<div class="rr"><span>' + esc(dt(x.data)) + "</span><b>" + esc(x.tipo) + " · " + esc(x.resultado) + "<small>" + esc([x.profissional, ok + " OK / " + nc + " NC", x.proxima ? "próxima " + dt(x.proxima) : "", x.obs].filter(Boolean).join(" · ")) + "</small></b></div>"; }).join("");
-    var m = (h.mov || []).slice(0, 8).map(function (x) {
-      return '<div class="rr"><span>' + esc(dt(x.data)) + "</span><b>" + esc(x.tipo) + (x.para ? " → " + esc(x.para) : "") + "<small>" + esc([x.responsavel, x.obs, /^⛔|^⚠/.test(x.consist || "") ? x.consist : ""].filter(Boolean).join(" · ")) + "</small></b></div>"; }).join("");
-    return '<div class="fr-rd ci-hist"><div class="rh">Inspeções</div>' + (i || '<div class="rr"><span>Nenhuma inspeção</span><b>—</b></div>') + '</div><div class="fr-rd ci-hist"><div class="rh">Movimentações</div>' + (m || '<div class="rr"><span>Nenhuma movimentação</span><b>—</b></div>') + "</div>";
+    var L = (h.insp || []).map(function (x) { return { data: x.data, t: x.tipo + " · " + x.resultado, s: [x.profissional, x.obs].filter(Boolean).join(" · ") }; })
+      .concat((h.mov || []).map(function (x) { return { data: x.data, t: x.tipo + (x.para ? " → " + x.para : ""), s: [x.responsavel, x.obs].filter(Boolean).join(" · ") }; }))
+      .sort(function (a, b) { return b.data.localeCompare(a.data); }).slice(0, 12);
+    return '<div class="fr-rd ci-hist"><div class="rh">Histórico</div>' + (L.length ? L.map(function (x) { return '<div class="rr"><span>' + esc(dt(x.data)) + "</span><b>" + esc(x.t) + "<small>" + esc(x.s) + "</small></b></div>"; }).join("") : '<div class="rr"><span>Nada registrado</span><b>—</b></div>') + "</div>";
   }
   function prepararFoto(f) {
-    return new Promise(function (ok, erro) {
-      if (!f || !/^image\//.test(f.type)) return erro(new Error("Escolha uma foto."));
+    return new Promise(function (ok, falha) {
+      if (!f || !/^image\//.test(f.type)) return falha(new Error("Escolha uma foto."));
       var url = URL.createObjectURL(f), img = new Image();
       img.onload = function () {
         var s = Math.min(1, 1100 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
@@ -272,164 +394,157 @@ body{margin:0}
         var q = 0.78, d = c.toDataURL("image/jpeg", q); while (d.length > 520000 && q > 0.4) { q -= 0.08; d = c.toDataURL("image/jpeg", q); }
         ok(d);
       };
-      img.onerror = function () { URL.revokeObjectURL(url); erro(new Error("Não foi possível abrir a foto.")); };
+      img.onerror = function () { URL.revokeObjectURL(url); falha(new Error("Não foi possível abrir a foto.")); };
       img.src = url;
     });
   }
   function enviarFoto(p, f) {
-    var er = document.getElementById("ef"); if (!f) return;
-    if (!nome()) { er.innerHTML = msg("Escolha o seu nome na tela inicial antes."); return; }
+    var er = el("ef"); if (!f) return;
+    if (!nome()) { er.innerHTML = msg("Antes, escolha o seu nome na tela inicial."); return; }
     er.innerHTML = msg("Enviando a foto…", "i");
     prepararFoto(f).then(function (d) {
-      document.getElementById("gf").innerHTML = '<img src="' + d + '" alt="">';
-      return mandar({ acao: "foto", tag: p.tag, dados: d, colaborador: nome() }, "Foto · " + p.tag);
-    }).then(function (j) { p.foto = true; er.innerHTML = msg(j.guardado ? "Foto guardada no celular. Vai quando voltar o sinal." : "Foto enviada. O computador do escritório guarda no servidor.", "i"); }).catch(function (e) { er.innerHTML = msg(e.message); });
+      el("gf").className = "ci-big"; el("gf").innerHTML = '<img src="' + d + '" alt="">';
+      return mandar({ acao: "foto", tag: p.tag, dados: d }, "Foto · " + p.tag);
+    }).then(function (j) { p.foto = true; er.innerHTML = msg(j.guardado ? "Foto guardada no celular. Vai quando voltar o sinal." : "Foto salva.", "i"); }).catch(function (e) { er.innerHTML = msg(e.message); });
+  }
+  function blocoFoto(t) { return '<div><span class="fr-l">' + t + '</span><div id="th"></div><label class="btn ghost lg block" style="cursor:pointer">' + I("cam") + 'Tirar foto<input type="file" accept="image/*" capture="environment" id="arq" hidden></label></div>'; }
+  function ligarFoto(guardar) { el("arq").addEventListener("change", function () { var f = this.files && this.files[0]; if (!f) return; prepararFoto(f).then(function (d) { guardar(d); el("th").innerHTML = '<div class="fr-thumbs"><div class="th"><img src="' + d + '" alt="Foto"></div></div>'; }).catch(function (e) { erro(e.message); }); }); }
+  function fotoDepois(p, d) { if (!d) return Promise.resolve(); return mandar({ acao: "foto", tag: p.tag, dados: d }, "Foto · " + p.tag).then(function () { var q = peca(p.tag); if (q) q.foto = true; }).catch(function () {}); }
+
+  // ---------- achei um problema ----------
+  function formProblema(tag) {
+    var p = peca(tag), volta = "#/p/" + encodeURIComponent(tag), fotoD = null; if (!p) return ir("#/");
+    if (nunca(p)) return ir(volta + "/insp");
+    pagina("Achei um problema", p.produto + " · " + p.tag, volta,
+      '<div id="err"></div><div class="fr-note w">' + I("alert") + "<div>A cinta fica <b>bloqueada</b> até o responsável avaliar. Separe-a das outras.</div></div>" +
+      '<div><label class="fr-l" for="obs">O que você viu?</label><textarea id="obs" rows="4" maxlength="400" placeholder="ex.: corte na borda, etiqueta arrancada"></textarea></div>' + blocoFoto("Foto do problema (ajuda muito)"),
+      '<button class="btn lg" type="button" id="ok">Bloquear e avisar</button>');
+    ligarFoto(function (d) { fotoD = d; });
+    el("ok").addEventListener("click", function () {
+      var b = this, obs = val("obs");
+      if (semNomeAviso()) return;
+      if (!obs) return erro("Escreva o que você viu.");
+      b.disabled = true;
+      mandar(problema(p, obs), "Problema · " + p.tag).then(function (j) {
+        if (j.peca) aplicar(j.peca);
+        return fotoDepois(p, fotoD).then(function () { fim("Cinta bloqueada", j.guardado ? "Sem internet: ficou guardado no celular e vai sozinho." : "Separe-a. O responsável vai avaliar."); });
+      }).catch(function (e) { b.disabled = false; erro(e.message); });
+    });
+  }
+
+  // ---------- conferência na volta ----------
+  function formConferir(tag) {
+    var p = peca(tag), volta = "#/p/" + encodeURIComponent(tag); if (!p) return ir("#/");
+    if (p.lib !== "SIM" || !p.prox || p.prox <= D.hoje) return ir(volta + "/insp");
+    pagina("Conferir a volta", p.produto + " · " + p.tag, "#/inspecionar",
+      '<div id="err"></div><div class="ci-caixa c-w">' + selo(p) + "<p>Olhe a cinta inteira. A próxima inspeção completa continua em <b>" + esc(dt(p.prox)) + "</b>.</p></div>" +
+      '<div><label class="fr-l" for="prof">Quem está conferindo</label><input id="prof" maxlength="80" value="' + esc(ler(LS_PROF) || semNum(nome())) + '"></div>' +
+      '<a class="btn ghost lg block" href="' + volta + '/insp">Achei um problema</a>',
+      '<button class="btn lg" type="button" id="ok">Está boa: volta ao estoque</button>');
+    el("ok").addEventListener("click", function () {
+      var b = this, prof = val("prof");
+      if (semNomeAviso()) return;
+      if (!prof) return erro("Informe quem está conferindo.");
+      b.disabled = true; salvar(LS_PROF, prof);
+      mandar({ acao: "inspecao", tag: p.tag, tipo: "Extraordinária", data: D.hoje, ident: p.ident, resultado: "APROVADO", proxima: p.prox, profissional: prof, checks: {}, obs: "Conferência na devolução" }, "Conferência · " + p.tag).then(function (j) {
+        if (j.peca) aplicar(j.peca);
+        fim("Conferida", j.guardado ? "Guardado no celular; vai quando voltar o sinal." : "Voltou para o estoque e pode ser usada de novo.", null, botoesDepois(p.tag));
+      }).catch(function (e) { b.disabled = false; erro(e.message); });
+    });
   }
 
   // ---------- inspeção ----------
-  function toggle(id, valores, atual, cls) {
-    return '<div class="fr-toggle" id="' + id + '">' + valores.map(function (v) { return '<button type="button" data-v="' + esc(v[0]) + '" class="' + (atual === v[0] ? "on " : "") + (cls || "") + '">' + esc(v[1] || v[0]) + "</button>"; }).join("") + "</div>";
-  }
-  function ligarToggle(id, fn) { var g = document.getElementById(id); if (!g) return; g.querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { g.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); if (fn) fn(b.getAttribute("data-v")); }); }); }
-  function val(id) { var e = document.getElementById(id); return e ? e.value.trim() : ""; }
-  function tog(id) { var b = document.querySelector("#" + id + " .on"); return b ? b.getAttribute("data-v") : ""; }
-  function formInsp(tag, pre) {
-    var p = peca(tag), volta = "#/p/" + encodeURIComponent(tag), itens = [];
-    if (!p) { ir("#/"); return; }
-    var T = /têxtil|amarração/i.test(p.cat), M = /manilha|linga|laço|acessório/i.test(p.cat), ST = ["Cortes", "Rasgos", "Perfurações", "Abrasão", "Desfiamento", "Costuras", "Olhais", "Calor / queima", "Ataque químico", "Contaminação", "Deformação", "Proteções / capas", "Núcleo exposto (tubular)"],
+  function itensDe(cat) {
+    var T = /têxtil|amarração/i.test(cat), M = /manilha|linga|laço|acessório/i.test(cat),
+      ST = ["Cortes", "Rasgos", "Perfurações", "Abrasão", "Desfiamento", "Costuras", "Olhais", "Calor / queima", "Ataque químico", "Contaminação", "Deformação", "Proteções / capas", "Núcleo exposto (tubular)"],
       SM = ["Deformação", "Trincas", "Desgaste", "Corrosão", "Pino / rosca", "Trava / lingueta", "Alongamento", "Identificação gravada", "Ganchos / elos"];
-    var gT = (T || !M) ? ST.map(function (n) { return "T · " + n; }) : [], gM = (M || !T) ? SM.map(function (n) { return "M · " + n; }) : [];
-    if (T && !M) gM = []; if (M && !T) gT = [];
-    var prim = !p.ult, hoje = D.hoje, prof = localStorage.getItem(LS_PROF) || "";
-    var lin = function (n) { return '<div class="ci-it" data-k="' + esc(n) + '"><span>' + esc(n.replace(/^[TM] · /, "")) + '</span><div class="fr-toggle">' + [["OK", ""], ["NC", "nc"], ["N/A", ""]].map(function (v) { return '<button type="button" class="' + v[1] + '" data-v="' + v[0] + '">' + v[0] + "</button>"; }).join("") + "</div></div>"; };
-    var corpo = '<div id="err"></div>' +
-      (pre ? '<div class="fr-note">' + I("info") + "<div>Verificação antes de usar: olhe a cinta inteira. Se achar qualquer anormalidade, marque NC, escolha “Separar” e descreva. A peça fica bloqueada até o responsável avaliar.</div></div>" :
-        '<div><span class="fr-l">Tipo de inspeção</span>' + toggle("tp", [["Periódica documentada", "Periódica"], ["Extraordinária", "Extraordinária"], ["Levantamento + inspeção inicial", "1ª / levantamento"]], prim ? "Levantamento + inspeção inicial" : "Periódica documentada") + "</div>") +
-      '<div class="fr-fgrid"><div><label class="fr-l" for="dta">Data</label><input id="dta" type="date" max="' + hoje + '" value="' + hoje + '"></div>' + (pre ? "" : '<div><label class="fr-l" for="loc">Local / veículo</label><select id="loc"><option value="">(manter)</option>' + localOpts(p.local) + "</select></div>") + "</div>" +
-      '<div class="fr-rd"><div class="rh">Etiqueta do fabricante' + (prim && !pre ? " · copie da etiqueta" : "") + '</div><div class="ci-in"><div class="fr-fgrid"><div class="full"><span class="fr-l">Identificação legível?</span>' + toggle("idn", [["S", "Sim"], ["N", "Não"], ["Ilegível", "Ilegível"]], p.ident === "S" || p.ident === "N" || p.ident === "Ilegível" ? p.ident : "") + "</div>" +
-      (pre ? "" : '<div><label class="fr-l" for="fab">Fabricante</label><input id="fab" value="' + esc(pend(p.fab) ? "" : p.fab) + '" maxlength="80"></div><div><label class="fr-l" for="cap">Capacidade</label><input id="cap" value="' + esc(pend(p.cap) ? "" : p.cap) + '" placeholder="ex.: 6 t" maxlength="40"></div><div><label class="fr-l" for="cmp">Comprimento (m)</label><input id="cmp" inputmode="decimal" value="' + esc(pend(p.cmp) ? "" : p.cmp) + '" maxlength="20"></div><div><label class="fr-l" for="ser">Nº série / lote</label><input id="ser" value="' + esc(pend(p.ser) ? "" : p.ser) + '" maxlength="60"></div>') + "</div></div></div>" +
-      '<div class="fr-rd"><div class="rh"><span>Checklist (OK / NC / N/A)</span><button type="button" class="link" id="todos">Marcar tudo OK</button></div>' +
-      (gT.length ? '<div class="ci-grp"><span>Têxtil / amarração</span></div><div class="ci-in">' + gT.map(lin).join("") + "</div>" : "") + (gM.length ? '<div class="ci-grp"><span>Metálico</span></div><div class="ci-in">' + gM.map(lin).join("") + "</div>" : "") + "</div>" +
-      '<div><span class="fr-l">Resultado (decisão do profissional)</span>' + (pre ? toggle("res", [["APROVADO", "Está OK para usar"], ["QUARENTENA", "Separar (anormalidade)"]], "") : toggle("res", [["APROVADO", "Aprovado"], ["QUARENTENA", "Quarentena"], ["REPROVADO", "Reprovado"], ["NÃO LOCALIZADO", "Não localizado"]], "")) + "</div>" +
-      (pre ? "" : '<div><label class="fr-l" for="prx">Próxima inspeção (data definida pelo profissional)</label><input id="prx" type="date" min="' + hoje + '"></div>') +
-      '<div><label class="fr-l" for="prof">' + (pre ? "Quem verificou" : "Profissional responsável") + '</label><input id="prof" value="' + esc(pre ? nome().replace(/^\d+\s+/, "") : prof) + '" maxlength="80" autocomplete="off"></div>' +
-      (pre ? "" : '<div class="fr-fgrid"><div><label class="fr-l" for="qua">Qualificação / registro</label><input id="qua" maxlength="120"></div><div><label class="fr-l" for="lau">Laudo / certificado</label><input id="lau" maxlength="120"></div></div>') +
-      '<div><label class="fr-l" for="obs">' + (pre ? "Anormalidade encontrada (se houver)" : "Observações") + '</label><textarea id="obs" rows="3" maxlength="400"></textarea></div>' +
-      '<div><span class="fr-l">Foto (opcional)</span><div id="th"></div><label class="btn ghost lg block" style="cursor:pointer">' + I("cam") + 'Tirar foto<input type="file" accept="image/*" capture="environment" id="arq" hidden></label></div>' +
-      '<div class="fr-note">' + I("info") + "<div>O app nunca aprova sozinho: o resultado e a próxima data são sempre do profissional.</div></div>";
-    app.innerHTML = '<div class="fr-m cheia">' + top(pre ? "Verificação pré-uso" : "Inspeção", p.tag + " · " + p.produto, volta) + '<div class="fr-mbody">' + corpo + '</div><div class="fr-mfoot"><button class="btn ghost lg" type="button" data-go="' + volta + '">Voltar</button><button class="btn lg" type="button" id="ok">Registrar</button></div></div>';
-    ligarGo(); ligarToggle("tp"); ligarToggle("idn"); ligarToggle("res");
-    var ch = {}; app.querySelectorAll(".ci-it").forEach(function (li) { li.querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { ch[li.getAttribute("data-k")] = b.getAttribute("data-v"); li.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); x.classList.toggle("ok", x === b && b.getAttribute("data-v") === "OK"); }); }); }); });
-    document.getElementById("todos").addEventListener("click", function () { app.querySelectorAll(".ci-it").forEach(function (li) { if (!ch[li.getAttribute("data-k")]) li.querySelector('button[data-v="OK"]').click(); }); });
-    var fotoD = null;
-    document.getElementById("arq").addEventListener("change", function () { var f = this.files && this.files[0]; if (!f) return; prepararFoto(f).then(function (d) { fotoD = d; document.getElementById("th").innerHTML = '<div class="fr-thumbs"><div class="th"><img src="' + d + '" alt="Foto"></div></div>'; }).catch(function (e) { document.getElementById("err").innerHTML = msg(e.message); }); });
-    document.getElementById("ok").addEventListener("click", function () {
-      var b = this, er = document.getElementById("err"); er.innerHTML = "";
-      if (!nome()) { er.innerHTML = msg("Escolha o seu nome na tela inicial antes de enviar."); return; }
-      var res = tog("res"); if (!res) { er.innerHTML = msg("Escolha o resultado. Ele é sempre decisão do profissional."); return; }
-      var corpoE = { acao: "inspecao", tag: p.tag, tipo: pre ? "Pré-uso (operador)" : tog("tp"), data: val("dta") || hoje, ident: tog("idn"), resultado: res, profissional: val("prof"), proxima: pre ? "" : val("prx"), checks: ch, obs: val("obs"), colaborador: nome(),
-        fabricante: val("fab"), capacidade: val("cap"), comprimento: val("cmp"), serie: val("ser"), local: pre ? "" : val("loc"), qualificacao: val("qua"), laudo: val("lau") };
-      if (!corpoE.ident) { er.innerHTML = msg("Informe se a identificação do fabricante está legível."); return; }
-      if (!pre) try { localStorage.setItem(LS_PROF, corpoE.profissional); } catch (e) {}
-      b.disabled = true;
-      mandar(corpoE, (pre ? "Pré-uso · " : "Inspeção · ") + p.tag).then(function (j) {
+    var t = ST.map(function (n) { return "T · " + n; }), m = SM.map(function (n) { return "M · " + n; });
+    return T && !M ? t : M && !T ? m : t.concat(m);
+  }
+  function formInsp(tag) {
+    var p = peca(tag), volta = "#/p/" + encodeURIComponent(tag); if (!p) return ir("#/");
+    var itens = itensDe(p.cat), prim = !p.ult, hoje = D.hoje, ch = {}, fotoD = null, est = { etq: "", def: "", res: "" };
+    if (p.ident === "S") est.etq = "S"; else if (p.ident === "N") est.etq = "N";
+    var duas = function (id, ops) { return '<div class="ci-duas ' + (ops.length > 2 ? "tres" : "") + '" id="' + id + '">' + ops.map(function (o) { return '<button type="button" data-v="' + o[0] + '" class="' + (o[2] || "") + (est[id] === o[0] ? " on" : "") + '">' + o[1] + "</button>"; }).join("") + "</div>"; };
+    var passo = function (n, t, c) { return '<section class="ci-passo"><h3><i>' + n + "</i>" + t + "</h3>" + c + "</section>"; };
+    var campo = function (id, rot, v, extra) { return '<div><label class="fr-l" for="' + id + '">' + rot + '</label><input id="' + id + '" value="' + esc(pend(v) ? "" : v) + '" maxlength="60" ' + (extra || "") + "></div>"; };
+    var opts = function (atual) { var v = {}; return (D.locais && D.locais.length ? D.locais : D.filtros.locais).concat(D.locais_fixos).filter(function (x) { if (!x || v[x]) return false; v[x] = 1; return true; }).map(function (x) { return "<option" + (x === atual ? " selected" : "") + ">" + esc(x) + "</option>"; }).join(""); };
+    pagina(prim ? "Primeira inspeção" : "Inspeção", p.produto + " · " + p.tag, volta,
+      '<div id="err"></div>' +
+      passo(1, p.foto ? "Foto (já tem; tire outra se quiser)" : "Foto da cinta", '<div id="th"></div><label class="btn ghost lg block" style="cursor:pointer">' + I("cam") + 'Tirar foto<input type="file" accept="image/*" capture="environment" id="arq" hidden></label>') +
+      passo(2, "A etiqueta do fabricante dá para ler?", duas("etq", [["S", "Sim"], ["N", "Não"]]) + '<div class="fr-fgrid" id="etqc" style="margin-top:10px">' + campo("fab", "Fabricante", p.fab) + campo("cap", "Capacidade", p.cap, 'placeholder="ex.: 6 t"') + campo("cmp", "Comprimento (m)", p.cmp, 'inputmode="decimal"') + campo("ser", "Nº série / lote", p.ser) + "</div>") +
+      passo(3, "Olhe a cinta inteira", duas("def", [["nao", I("check") + "Sem defeito", "ok"], ["sim", I("alert") + "Tem defeito", "nc"]]) +
+        '<p class="fr-muted" id="dic" style="margin:8px 0 0;font-size:13px"></p><div class="ci-chips" id="itens" style="margin-top:8px"></div>') +
+      passo(4, "Sua decisão", duas("res", [["APROVADO", "Aprovada", "ok"], ["QUARENTENA", "Separar", "w"], ["REPROVADO", "Reprovada", "nc"]]) +
+        '<button type="button" class="link" id="nloc" style="margin-top:8px">Não achei a cinta</button>' +
+        '<div id="prxb" style="margin-top:12px"><label class="fr-l" for="prx">Próxima inspeção (você define a data)</label><input id="prx" type="date" min="' + hoje + '"></div>') +
+      passo(5, "Quem inspecionou", '<input id="prof" aria-label="Profissional responsável" value="' + esc(ler(LS_PROF)) + '" placeholder="Nome do responsável" maxlength="80">') +
+      '<details class="ci-det"><summary>Mais detalhes (local, laudo, observação)</summary><div><label class="fr-l" for="loc">Onde a cinta está</label><select id="loc">' + opts(pend(p.local) ? D.locais_fixos[0] : p.local) + '</select></div><div class="fr-fgrid"><div><label class="fr-l" for="dta">Data</label><input id="dta" type="date" max="' + hoje + '" value="' + hoje + '"></div><div><label class="fr-l" for="qua">Registro / qualificação</label><input id="qua" maxlength="120"></div></div><div><label class="fr-l" for="lau">Laudo / certificado</label><input id="lau" maxlength="120"></div></details>' +
+      '<div><label class="fr-l" for="obs">Observação</label><textarea id="obs" rows="2" maxlength="400"></textarea></div>',
+      '<button class="btn lg" type="button" id="ok">Salvar inspeção</button>');
+    ligarFoto(function (d) { fotoD = d; });
+    function chips() {
+      el("dic").textContent = est.def === "sim" ? "Toque no que tem defeito (toque de novo para “não se aplica”). O resto fica como OK." : est.def === "nao" ? "Você declara que conferiu: " + itens.map(function (k) { return k.slice(4).toLowerCase(); }).join(", ") + "." : "";
+      el("itens").innerHTML = est.def !== "sim" ? "" : itens.map(function (k) { var v = ch[k]; return '<button type="button" data-k="' + esc(k) + '" class="' + (v === "NC" ? "nc" : v === "N/A" ? "na" : "") + '">' + esc(k.slice(4)) + (v === "N/A" ? " (não se aplica)" : "") + "</button>"; }).join("");
+      el("itens").querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { var k = b.getAttribute("data-k"); ch[k] = !ch[k] ? "NC" : ch[k] === "NC" ? "N/A" : ""; chips(); }); });
+    }
+    function vis() { el("etqc").hidden = est.etq !== "S"; el("prxb").hidden = est.res !== "APROVADO"; }
+    ["etq", "def", "res"].forEach(function (id) { el(id).querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { est[id] = b.getAttribute("data-v"); el(id).querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); el("nloc").classList.remove("on"); vis(); if (id === "def") chips(); }); }); });
+    el("nloc").addEventListener("click", function () { est.res = "NÃO LOCALIZADO"; el("res").querySelectorAll("button").forEach(function (x) { x.classList.remove("on"); }); this.classList.add("on"); vis(); });
+    vis(); chips();
+    el("ok").addEventListener("click", function () {
+      var b = this, achou = est.res !== "NÃO LOCALIZADO", prof = val("prof");
+      el("err").innerHTML = "";
+      if (semNomeAviso()) return;
+      if (achou && !est.etq) return erro("Passo 2: a etiqueta dá para ler?");
+      if (achou && !est.def) return erro("Passo 3: diga se tem defeito.");
+      if (achou && est.def === "sim" && !itens.some(function (k) { return ch[k] === "NC"; })) return erro("Passo 3: toque no defeito que você viu.");
+      if (!est.res) return erro("Passo 4: escolha a sua decisão.");
+      if (est.res === "APROVADO" && est.etq === "N") return erro("Sem etiqueta do fabricante a cinta não pode ser aprovada. Escolha Separar ou Reprovada.");
+      if (est.res === "APROVADO" && !val("prx")) return erro("Passo 4: informe a data da próxima inspeção.");
+      if (!prof) return erro("Passo 5: informe quem inspecionou.");
+      var checks = {};
+      if (achou) itens.forEach(function (k) { checks[k] = ch[k] || "OK"; });
+      salvar(LS_PROF, prof); b.disabled = true; b.textContent = "Salvando…";
+      mandar({ acao: "inspecao", tag: p.tag, tipo: prim ? "Levantamento + inspeção inicial" : "Periódica documentada", data: val("dta") || hoje, ident: est.etq || "Ilegível", resultado: est.res, profissional: prof, proxima: est.res === "APROVADO" ? val("prx") : "", checks: checks, obs: val("obs"),
+        fabricante: val("fab"), capacidade: val("cap"), comprimento: val("cmp"), serie: val("ser"), local: val("loc"), qualificacao: val("qua"), laudo: val("lau") }, "Inspeção · " + p.tag).then(function (j) {
         if (j.peca) aplicar(j.peca);
-        var pf = fotoD && !j.guardado ? mandar({ acao: "foto", tag: p.tag, dados: fotoD, colaborador: nome() }, "Foto · " + p.tag).then(function () { var q = peca(p.tag); if (q) q.foto = true; }).catch(function () {}) : (fotoD ? mandar({ acao: "foto", tag: p.tag, dados: fotoD, colaborador: nome() }, "Foto · " + p.tag).catch(function () {}) : Promise.resolve());
-        return pf.then(function () { fim(volta, j.guardado ? GUARDADO : "<h2>" + (pre ? "Verificação registrada" : "Inspeção registrada") + '</h2><p class="fr-muted" style="margin:0">' + esc(j.situacao) + "<br>" + esc(j.acao || "") + "<br>Etapa: " + esc(j.etapa || "") + "</p>" + (j.avisos || []).map(function (a) { return '<div class="fr-note w" style="text-align:left;margin-top:10px">' + I("alert") + "<div>" + esc(a) + "</div></div>"; }).join("")); });
-      }).catch(function (e) { b.disabled = false; er.innerHTML = msg(e.message); });
+        return fotoDepois(p, fotoD).then(function () {
+          fim(j.guardado ? "Guardado no celular" : est.res === "APROVADO" ? "Aprovada" : "Registrada e bloqueada", j.guardado ? "Sem internet: vai sozinho quando o sinal voltar." : p.produto + " · " + p.tag, null, botoesDepois(p.tag));
+        });
+      }).catch(function (e) { b.disabled = false; b.textContent = "Salvar inspeção"; erro(e.message); });
     });
   }
-  function fim(volta, html) {
-    app.innerHTML = '<div class="fr-m cheia"><div class="fr-mbody"><div class="fr-done"><div class="ok">' + I("check") + "</div>" + html + '</div></div><div class="fr-mfoot" style="flex-direction:column"><a class="btn lg block" href="' + volta + '">Voltar à peça</a><a class="btn ghost lg block" href="#/">Painel</a></div></div>';
-  }
-  function localOpts(atual) {
-    var L = (D.locais && D.locais.length ? D.locais : D.filtros.locais).concat(D.locais_fixos || []), vistos = {};
-    return L.filter(function (x) { if (!x || vistos[x]) return false; vistos[x] = 1; return true; }).map(function (x) { return "<option" + (x === atual ? " selected" : "") + ">" + esc(x) + "</option>"; }).join("");
-  }
-  function veiculos() { var v = {}; (D.locais || []).concat(D.filtros.locais).forEach(function (x) { if (/ • /.test(x)) v[x] = 1; }); return Object.keys(v).sort(); }
 
-  // ---------- movimentação ----------
-  function formMov(tag, tipoIni) {
-    var p = peca(tag), volta = "#/p/" + encodeURIComponent(tag); if (!p) { ir("#/"); return; }
-    var tipos = D.tipos_mov.filter(function (t) { return t !== "Ajuste"; }), tipo = tipoIni && tipos.indexOf(tipoIni) >= 0 ? tipoIni : (p.etapa && etapaN(p) >= 2 && etapaN(p) <= 3 ? "Devolução" : "Retirada");
-    app.innerHTML = '<div class="fr-m cheia">' + top("Movimentar", p.tag + " · " + p.local, volta) + '<div class="fr-mbody"><div id="err"></div>' +
-      (p.bloq ? '<div class="ci-msg w">' + esc("Esta peça não pode sair agora: " + p.bloq.replace(/^⛔ BLOQUEIO: /, "")) + "</div>" : "") +
-      '<div><span class="fr-l">Tipo</span>' + toggle("tm", tipos.map(function (t) { return [t, t.replace("Envio p/ inspeção externa", "Inspeção externa").replace("Baixa / descarte", "Baixa")]; }), tipo) + '</div><div id="cm"></div></div><div class="fr-mfoot"><button class="btn ghost lg" type="button" data-go="' + volta + '">Voltar</button><button class="btn lg" type="button" id="ok">Registrar</button></div></div>';
-    ligarGo();
-    function campos() {
-      var t = tog("tm"), sai = t === "Retirada" || t === "Transferência", dev = t === "Devolução", h = "";
-      if (sai) h += '<div><label class="fr-l" for="pa">Veículo / equipamento que vai usar</label><select id="pa"><option value="">Escolha…</option>' + veiculos().map(function (x) { return "<option>" + esc(x) + "</option>"; }).join("") + '</select></div><div><label class="fr-l" for="ob">Ou obra (nº)</label><input id="ob" inputmode="numeric" maxlength="10"></div><div><label class="fr-l" for="rs">Quem está retirando (munqueiro)</label><input id="rs" list="dcol" maxlength="80" value="' + esc(nome().replace(/^\d+\s+/, "")) + '"><datalist id="dcol">' + COLAB.map(function (c) { return "<option>" + esc(c) + "</option>"; }).join("") + "</datalist></div>";
-      else if (dev) h += '<div><label class="fr-l" for="pa">Devolvida para</label><select id="pa">' + localOpts(D.locais_fixos[0]) + '</select></div><div><label class="fr-l" for="rs">Quem devolveu</label><input id="rs" list="dcol" maxlength="80" value="' + esc(nome().replace(/^\d+\s+/, "")) + '"><datalist id="dcol">' + COLAB.map(function (c) { return "<option>" + esc(c) + "</option>"; }).join("") + "</datalist></div>";
-      h += '<div><label class="fr-l" for="obs">' + (t === "Baixa / descarte" ? "Motivo da baixa (obrigatório)" : t === "Extravio" ? "Onde e quando foi vista pela última vez (obrigatório)" : "Observação") + '</label><textarea id="obs" rows="3" maxlength="400"></textarea></div>';
-      document.getElementById("cm").innerHTML = h;
-      var pa = document.getElementById("pa"); if (pa && sai) { var m = p.local && / • /.test(p.local) && t === "Transferência" ? "" : ""; }
-    }
-    ligarToggle("tm", campos); campos();
-    document.getElementById("ok").addEventListener("click", function () { enviar(false); });
-    function enviar(confirmar, trocarTipo) {
-      var b = document.getElementById("ok"), er = document.getElementById("err"); er.innerHTML = "";
-      if (!nome()) { er.innerHTML = msg("Escolha o seu nome na tela inicial antes de enviar."); return; }
-      var t = trocarTipo || tog("tm"), c = { acao: "movimento", tag: p.tag, tipo: t, para: val("pa"), obra: val("ob"), responsavel: val("rs"), obs: val("obs"), confirmar: !!confirmar, colaborador: nome() };
-      if (t === "Retirada" && !c.para && !c.obra) { er.innerHTML = msg("Escolha o veículo/equipamento ou informe a obra."); return; }
-      if (c.obra && !c.para) c.para = "Obra " + c.obra;
+  // ---------- outras movimentações (quarentena, baixa, perda, inspeção fora) ----------
+  function formMov(tag) {
+    var p = peca(tag), volta = "#/p/" + encodeURIComponent(tag); if (!p) return ir("#/");
+    var tipos = [["Quarentena", "Separar (quarentena)"], ["Envio p/ inspeção externa", "Mandar inspecionar fora"], ["Baixa / descarte", "Dar baixa / descartar"], ["Extravio", "Foi perdida"]];
+    if (emUso(p)) tipos.unshift(["Transferência", "Passou para outro caminhão"]);
+    var tipo = "";
+    pagina("Outra movimentação", p.produto + " · " + p.tag, volta,
+      '<div id="err"></div><div class="ci-chips col" id="tm">' + tipos.map(function (t) { return '<button type="button" data-v="' + esc(t[0]) + '">' + t[1] + "</button>"; }).join("") + '</div><div id="cm"></div>',
+      '<button class="btn lg" type="button" id="ok">Registrar</button>');
+    el("tm").querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () {
+      tipo = b.getAttribute("data-v"); el("tm").querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); });
+      el("cm").innerHTML = (tipo === "Transferência" ? '<div><label class="fr-l" for="pa">Para qual caminhão?</label><select id="pa"><option value="">Escolha…</option>' + veiculos().filter(function (x) { return x !== p.local; }).map(function (x) { return "<option>" + esc(x) + "</option>"; }).join("") + "</select></div>" : "") +
+        '<div><label class="fr-l" for="obs">' + (tipo === "Baixa / descarte" ? "Motivo da baixa" : tipo === "Extravio" ? "Onde e quando foi vista pela última vez" : "Observação") + '</label><textarea id="obs" rows="3" maxlength="400"></textarea></div>';
+    }); });
+    el("ok").addEventListener("click", function () {
+      var b = this; el("err").innerHTML = "";
+      if (semNomeAviso()) return;
+      if (!tipo) return erro("Toque no que aconteceu.");
+      if (tipo === "Transferência" && !val("pa")) return erro("Escolha o caminhão.");
       b.disabled = true;
-      mandar(c, t + " · " + p.tag).then(function (j) {
+      mandar({ acao: "movimento", tag: p.tag, tipo: tipo, para: val("pa"), responsavel: semNum(nome()), obs: val("obs"), confirmar: true }, tipo + " · " + p.tag).then(function (j) {
         if (j.peca) aplicar(j.peca);
-        fim(volta, j.guardado ? GUARDADO : "<h2>" + esc(t) + " registrada</h2><p class=\"fr-muted\" style=\"margin:0\">" + esc(j.situacao) + "<br>Local: " + esc(j.local) + "<br>Etapa: " + esc(j.etapa) + "</p>");
-      }).catch(function (e) {
-        b.disabled = false; var j = e.j || {};
-        if (j.erro === "bloqueio") er.innerHTML = '<div class="ci-msg">' + I("alert") + " <b>Bloqueado:</b> " + esc(j.msg) + " A cinta não pode sair.</div>";
-        else if (j.pede_confirmacao) { er.innerHTML = '<div class="ci-msg w">' + esc(j.msg) + '</div><button class="btn lg block" type="button" id="tr" style="margin-top:8px">Registrar como Transferência</button>'; document.getElementById("tr").addEventListener("click", function () { enviar(true, "Transferência"); }); }
-        else er.innerHTML = msg(e.message);
-      });
-    }
-  }
-
-  // ---------- retirada / devolução em lote ----------
-  function lote(modo, veic) {
-    var ret = modo === "retirada", volta = "#/fluxo", vs = veiculos(), hoje = D.hoje;
-    var dispon = function () { return ret ? D.pecas.filter(function (p) { return etapaN(p) === 1 && !p.bloq; }) : D.pecas.filter(function (p) { return (etapaN(p) === 2 || etapaN(p) === 3) && (!veic || p.local === veic); }); };
-    app.innerHTML = '<div class="fr-m cheia">' + top(ret ? "Retirar cintas" : "Devolver cintas", ret ? "Etapa 2 · retirada pelo munqueiro" : "Etapa 4 · devolução ao ponto de controle", volta) + '<div class="fr-mbody"><div id="err"></div>' +
-      '<div class="fr-fgrid"><div class="full"><label class="fr-l" for="vc">' + (ret ? "Equipamento / veículo que vai usar" : "Veículo de onde estão voltando") + '</label><select id="vc"><option value="">' + (ret ? "Escolha…" : "Todos") + "</option>" + vs.map(function (x) { return "<option" + (x === veic ? " selected" : "") + ">" + esc(x) + "</option>"; }).join("") + '</select></div>' +
-      '<div class="full"><label class="fr-l" for="rs">' + (ret ? "Quem está retirando (munqueiro)" : "Quem está devolvendo") + '</label><input id="rs" list="dcol" maxlength="80" value="' + esc(nome().replace(/^\d+\s+/, "")) + '"><datalist id="dcol">' + COLAB.map(function (c) { return "<option>" + esc(c) + "</option>"; }).join("") + "</datalist></div>" +
-      '<div><label class="fr-l" for="dd">Data</label><input id="dd" type="date" max="' + hoje + '" value="' + hoje + '"></div>' + (ret ? "" : '<div><label class="fr-l" for="pa">Devolvida para</label><select id="pa">' + localOpts(D.locais_fixos[0]) + "</select></div>") + "</div>" +
-      '<label class="fr-busca" style="flex:none">' + I("search") + '<input id="q" type="search" placeholder="Buscar TAG ou peça"></label><div class="ci-sec" id="sel"></div><div class="ci-lista" id="lst"></div></div>' +
-      '<div class="fr-mfoot"><button class="btn ghost lg" type="button" data-go="' + volta + '">Voltar</button><button class="btn lg" type="button" id="ok">' + (ret ? "Retirar" : "Devolver") + "</button></div></div>";
-    ligarGo();
-    var marc = {};
-    function lista() {
-      var q = H.norm(val("q")), v = val("vc"), L = dispon().filter(function (p) { return (!v || ret || p.local === v) && (!q || H.norm(p.tag + " " + p.produto).indexOf(q) >= 0); }).slice(0, 120);
-      document.getElementById("lst").innerHTML = L.length ? L.map(function (p) { return '<label class="ci-p ' + (GCLS[p.grupo] || "") + '"><input type="checkbox" class="chk" data-t="' + esc(p.tag) + '"' + (marc[p.tag] ? " checked" : "") + '><div class="tx"><b>' + esc(p.tag) + "</b><div>" + esc(p.produto) + '</div><div class="m">' + esc(p.local) + " · " + esc(p.etapa) + "</div></div></label>"; }).join("") : '<div class="fr-muted">' + (ret ? "Nenhuma cinta liberada no estoque central." : "Nenhuma cinta em campo" + (v ? " neste veículo." : ".")) + "</div>";
-      document.getElementById("lst").querySelectorAll("input").forEach(function (c) { c.addEventListener("change", function () { marc[c.getAttribute("data-t")] = c.checked; cont(); }); });
-      cont();
-    }
-    function cont() { var n = Object.keys(marc).filter(function (k) { return marc[k]; }).length; document.getElementById("sel").textContent = n + " cinta(s) marcada(s)"; document.getElementById("ok").textContent = (ret ? "Retirar " : "Devolver ") + (n || ""); }
-    document.getElementById("q").addEventListener("input", lista); document.getElementById("vc").addEventListener("change", function () { if (!ret) lista(); });
-    lista();
-    document.getElementById("ok").addEventListener("click", function () {
-      var b = this, er = document.getElementById("err"); er.innerHTML = "";
-      var tags = Object.keys(marc).filter(function (k) { return marc[k]; });
-      if (!nome()) { er.innerHTML = msg("Escolha o seu nome na tela inicial antes de enviar."); return; }
-      if (!tags.length) { er.innerHTML = msg("Marque as cintas."); return; }
-      if (ret && !val("vc")) { er.innerHTML = msg("Escolha o equipamento / veículo."); return; }
-      if (!val("rs")) { er.innerHTML = msg(ret ? "Informe quem está retirando." : "Informe quem está devolvendo."); return; }
-      b.disabled = true; var feitos = [], falhas = [], guard = 0;
-      tags.reduce(function (pr, t) {
-        return pr.then(function () {
-          return mandar({ acao: "movimento", tag: t, tipo: ret ? "Retirada" : "Devolução", data: val("dd") || hoje, para: ret ? val("vc") : val("pa"), responsavel: val("rs"), colaborador: nome(), confirmar: false }, (ret ? "Retirada · " : "Devolução · ") + t)
-            .then(function (j) { if (j.guardado) guard++; else if (j.peca) aplicar(j.peca); feitos.push(t); })
-            .catch(function (e) { falhas.push(t + ": " + e.message); });
-        });
-      }, Promise.resolve()).then(function () {
-        app.innerHTML = '<div class="fr-m cheia"><div class="fr-mbody"><div class="fr-done"><div class="ok">' + I(falhas.length ? "alert" : "check") + "</div><h2>" + feitos.length + " de " + tags.length + (ret ? " retirada(s)" : " devolvida(s)") + "</h2>" +
-          (guard ? '<p class="fr-muted">' + guard + " guardada(s) no celular; vão quando voltar o sinal.</p>" : "") + (falhas.length ? '<div class="ci-msg" style="text-align:left">' + falhas.map(esc).join("<br>") + "</div>" : "") +
-          (ret && !falhas.length ? '<p class="fr-muted" style="margin-top:8px">Antes de usar, faça a verificação pré-uso (toque na cinta).</p>' : "") + '</div></div><div class="fr-mfoot" style="flex-direction:column"><a class="btn lg block" href="#/fluxo">Fluxo de controle</a><a class="btn ghost lg block" href="#/">Painel</a></div></div>';
-      });
+        fim("Registrado", j.guardado ? "Guardado no celular; vai quando voltar o sinal." : p.produto + " · " + p.tag);
+      }).catch(function (e) { b.disabled = false; erro(e.message); });
     });
   }
 })();
 </script>
 <script src="/ds/campo.js?v=1" defer></script>
-<script src="/icons/abertura.js?v=6" data-app="cintas"></script>
+<script src="/icons/abertura.js?v=8" data-app="cintas"></script>
 </body>
 </html>

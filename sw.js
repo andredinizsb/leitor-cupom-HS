@@ -3,7 +3,7 @@
 // 2) envia a fila do aparelho quando o sinal volta (Android); 3) mostra os avisos de vencimento da frota (lib/avisos.js).
 // O escritório (/gestao) e os envios (POST) nunca passam por aqui.
 importScripts("/ds/fila.js");
-var CACHE = "hs-campo-v2", ESPERA_MS = 5000;
+var CACHE = "hs-campo-v3", ESPERA_MS = 5000;
 var PAGINAS = ["/inicio/", "/rdo/", "/checklist/", "/frota/", "/cintas/", "/autorizacao/", "/despesas/"];
 var DADOS = ["/api/opcoes", "/api/obras", "/api/campo/frota?lista=1", "/api/campo/cintas?lista=1", "/obras.json", "/autorizacao/frota.json"];
 // imagens que os scripts montam na hora (abertura, confirmação)
