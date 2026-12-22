@@ -60,7 +60,8 @@ body{margin:0}
 .ci-zoom.grande img{max-width:none;max-height:none;width:220%}
 .ci-lote{border:1px solid var(--border);border-radius:var(--r-lg);padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--surface)}
 .ci-lote b{font-size:14px;line-height:1.3}
-.ci-lote .tres{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.ci-lote .tres{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ci-lote .pecas button{min-width:92px}.ci-lote .pecas button:not(.on){text-decoration:line-through;color:var(--text-muted)}
 .ci-duas button:disabled{opacity:.35;cursor:default}
 .ci-duas button.ok.on{background:var(--success-subtle);border-color:var(--success);color:var(--success-text);box-shadow:0 0 0 1px var(--success)}
 .ci-duas button.w.on{background:var(--warning-subtle);border-color:var(--warning);color:var(--warning-text);box-shadow:0 0 0 1px var(--warning)}
@@ -551,7 +552,7 @@ body{margin:0}
       '<div id="err"></div>' +
       passo(1, "Onde o material está e quando", '<div class="fr-fgrid"><div class="full"><label class="fr-l" for="loc">Onde está</label>' + localSel("loc", pend(p.local) ? D.locais_fixos[0] : p.local, D.locais_fixos) + '</div><div class="full"><label class="fr-l" for="dta">Data da inspeção</label><input id="dta" type="date" max="' + hoje + '" value="' + hoje + '"></div></div>') +
       passo(2, p.foto ? "Foto (já tem; tire outra se quiser)" : "Foto do material", botoesFoto("fts")) +
-      passo(3, m.pergunta, (ir2 && pend(p.fab) ? '<div class="fr-note" style="margin-bottom:10px">' + I("info") + "<div>Já preenchi com os dados da peça igual (" + esc(ir2.tag) + "). Confira.</div></div>" : "") + duas("etq", [["S", "Sim"], ["N", "Não / não tem"]]) + '<div class="fr-fgrid" id="etqc" style="margin-top:10px">' + campo("fab", "Fabricante", vfab) + campo("cap", "Capacidade", vcap, 'placeholder="ex.: 6 t"') + (m.comprimento ? campo("cmp", "Comprimento (m)", vcmp, 'inputmode="decimal"') : "") + campo("ser", m.serie, vser) + "</div>" +
+      passo(3, m.pergunta, (ir2 && pend(p.fab) ? '<div class="fr-note" style="margin-bottom:10px">' + I("info") + "<div>Já preenchi com os dados da peça igual (" + esc(ir2.tag) + "). Confira.</div></div>" : "") + duas("etq", [["S", "Sim"], ["N", "Não / não tem"]]) + '<div class="fr-fgrid" id="etqc" style="margin-top:10px">' + campo("fab", "Fabricante", vfab) + campo("cap", "Capacidade", vcap, 'placeholder="ex.: 6 t"') + (m.comprimento ? campo("cmp", "Comprimento (m)", vcmp, 'inputmode="decimal"') : "") + (m.serie ? campo("ser", m.serie, vser) : "") + "</div>" +
         '<div style="margin-top:12px"><label class="fr-l" for="lau">Certificado / laudo do material (número)</label><input id="lau" maxlength="120" value="' + esc(vlau) + '"></div>') +
       passo(4, "Olhe o material inteiro", '<div class="fr-note d" id="semetq" hidden style="margin-bottom:10px">' + I("alert") + "<div>" + esc(m.sem) + " o material <b>já conta como defeito</b>: não pode ser usado nem aprovado.</div></div>" + (m.materiais ? '<div style="margin-bottom:10px"><span class="fr-l">De que é feita a linga?</span><div class="ci-chips" id="mat">' + m.materiais.map(function (x) { return '<button type="button">' + esc(x[0]) + "</button>"; }).join("") + "</div></div>" : "") + duas("def", [["nao", I("check") + "Sem defeito", "ok"], ["sim", I("alert") + "Tem defeito", "nc"]]) +
         '<p class="fr-muted" id="dic" style="margin:8px 0 0;font-size:13px"></p><div class="ci-chips" id="itens" style="margin-top:8px"></div>') +
@@ -562,6 +563,8 @@ body{margin:0}
       '<div><label class="fr-l" for="obs">Observação</label><textarea id="obs" rows="2" maxlength="400"></textarea></div>',
       '<button class="btn lg" type="button" id="ok">Salvar inspeção</button>');
     ligarFoto(function (d) { fotoD = d; });
+    var jaTem = !p.foto && FOTO_PROD[p.nf + "|" + p.produto];
+    if (jaTem) { fotoD = jaTem; var pv = el("fts") && el("fts").querySelector(".ci-prev"); if (pv) pv.innerHTML = '<img src="' + jaTem + '" alt="Foto da peça igual">'; }
     function chips() {
       el("dic").textContent = m.materiais && !mat ? "Escolha primeiro de que é feita a linga." : est.def === "sim" ? "Toque no que tem defeito (toque de novo para “não se aplica”). O resto fica como OK." : est.def === "nao" ? "Você declara que conferiu: " + itens.map(function (i) { return i[1].toLowerCase(); }).join(", ") + "." : "";
       el("itens").innerHTML = est.def !== "sim" ? "" : itens.map(function (i) { var k = i[0], v = ch[k]; return '<button type="button" data-k="' + esc(k) + '" class="' + (v === "NC" ? "nc" : v === "N/A" ? "na" : "") + '">' + esc(i[1]) + (v === "N/A" ? " (não se aplica)" : "") + "</button>"; }).join("");
@@ -601,8 +604,9 @@ body{margin:0}
       if (achou) { itens.forEach(function (i) { checks[i[0]] = ch[i[0]] || "OK"; }); if (metalico(p.cat)) checks[GRAVADO] = est.etq === "N" ? "NC" : "OK"; }
       salvar(LS_PROF, prof); b.disabled = true; b.textContent = "Salvando…";
       mandar({ acao: "inspecao", tag: p.tag, tipo: prim ? "Levantamento + inspeção inicial" : "Periódica documentada", data: val("dta") || hoje, ident: est.etq || "Ilegível", resultado: est.res, profissional: prof, proxima: est.res === "APROVADO" ? val("prx") : "", checks: checks, obs: [est.etq === "N" && achou ? m.sem + "." : "", mat ? "Material da linga: " + mat.toLowerCase() + "." : "", val("obs")].filter(Boolean).join(" "),
-        fabricante: val("fab"), capacidade: val("cap"), comprimento: val("cmp"), serie: val("ser"), local: localVal("loc"), laudo: val("lau") }, "Inspeção · " + p.tag).then(function (j) {
+        fabricante: val("fab"), capacidade: val("cap"), comprimento: val("cmp"), serie: m.serie ? val("ser") : "Não se aplica", local: localVal("loc"), laudo: val("lau") }, "Inspeção · " + p.tag).then(function (j) {
         if (j.peca) aplicar(j.peca);
+        if (fotoD) FOTO_PROD[p.nf + "|" + p.produto] = fotoD;
         return fotoDepois(p, fotoD).then(function () {
           fim(j.guardado ? "Guardado no celular" : est.res === "APROVADO" ? "Aprovada" : "Registrado e bloqueado", j.guardado ? "Sem internet: vai sozinho quando o sinal voltar." : p.produto + " · " + p.tag, null, botoesDepois(p.tag));
         });
@@ -610,9 +614,12 @@ body{margin:0}
     });
   }
 
+  var FOTO_PROD = {};   // última foto tirada de cada produto, para as outras peças iguais
+
   // ---------- várias peças iguais (mesma nota e tipo) ----------
-  // Os dados repetidos são digitados uma vez; cada peça tem a sua capacidade, comprimento, série, foto e o "conferi".
+  // Peças do mesmo produto viram um cartão só: uma foto, uma capacidade e um "conferi"; o que é igual em tudo é digitado uma vez.
   function lote(tag) {
+    var chave = function (p) { return p.nf + "|" + p.produto; };
     var ref = peca(tag); if (!ref) return ir("#/inspecionar");
     var m = MOD(ref.cat), L = (nunca(ref) ? [ref] : []).concat(iguais(ref)).sort(function (a, b) { return a.tag < b.tag ? -1 : 1; });
     if (!L.length) return pagina("Várias iguais", "", "#/inspecionar", vazio("Não falta nenhuma peça igual a esta."));
@@ -620,47 +627,56 @@ body{margin:0}
     var campo = function (id, rot, v, extra) { return '<div><label class="fr-l" for="' + id + '">' + rot + '</label><input id="' + id + '" value="' + esc(v) + '" maxlength="120" ' + (extra || "") + "></div>"; };
     var passo = function (n, t, c) { return '<section class="ci-passo"><h3><i>' + n + "</i>" + t + "</h3>" + c + "</section>"; };
     var olhar = function () { var it = m.materiais ? (m.materiais.filter(function (x) { return x[0] === mat; })[0] || [0, []])[1] : m.itens; return it.length ? "Em cada uma, confira: " + it.map(function (i) { return i[1].toLowerCase(); }).join(", ") + "." : "Escolha de que é feita a linga."; };
-    var cartoes = L.map(function (p, n) {
-      var nt = daNota(p);
-      return '<div class="ci-lote"><b>' + esc(p.produto) + '<br><span class="fr-muted fr-small">' + esc(p.tag + (p.peca_linha ? " · " + p.peca_linha : "")) + "</span></b>" +
-        '<div class="tres">' + campo("cap" + n, "Capacidade", nt.cap, 'placeholder="6 t"') + (m.comprimento ? campo("cmp" + n, "Metros", nt.cmp, 'inputmode="decimal"') : "") + campo("ser" + n, "Série", de("ser")) + "</div>" +
-        botoesFoto("ft" + n) + '<label class="ci-decl"><input type="checkbox" id="ck' + n + '"><span><b>Conferi esta: sem defeito</b><br>e dá para ler a ' + (metalico(p.cat) ? "gravação / plaqueta" : "etiqueta") + ".</span></label></div>";
+    var G = [], por = {};
+    L.forEach(function (p) { if (!por[chave(p)]) G.push(por[chave(p)] = { p: p, pecas: [], fora: {} }); por[chave(p)].pecas.push(p); });
+    var qtd = function (g) { return g.pecas.length === 1 ? "1 peça" : g.pecas.length + " peças"; };
+    var cartoes = G.map(function (g, n) {
+      var nt = daNota(g.p), um = g.pecas.length === 1;
+      return '<div class="ci-lote"><b>' + esc(g.p.produto) + '<br><span class="fr-muted fr-small">' + qtd(g) + (um ? " · " + esc(g.p.tag) : "") + "</span></b>" +
+        '<div class="tres">' + campo("cap" + n, "Capacidade", nt.cap, 'placeholder="6 t"') + (m.comprimento ? campo("cmp" + n, "Comprimento (m)", nt.cmp, 'inputmode="decimal"') : "") + "</div>" +
+        '<div><span class="fr-l">' + (um ? "Foto" : "Uma foto vale para as " + g.pecas.length) + "</span>" + botoesFoto("ft" + n) + "</div>" +
+        (um ? "" : '<div><span class="fr-l">Alguma com problema? Toque para tirar</span><div class="ci-chips pecas" id="pc' + n + '">' + g.pecas.map(function (p, i) { return '<button type="button" class="on" aria-pressed="true">' + esc(p.tag.split("-").slice(-2).join("-")) + "</button>"; }).join("") + "</div></div>") +
+        '<label class="ci-decl"><input type="checkbox" id="ck' + n + '"><span><b>' + (um ? "Conferi: sem defeito" : "Conferi uma por uma: sem defeito") + "</b><br>e dá para ler a " + (metalico(g.p.cat) ? "gravação / plaqueta" : "etiqueta") + ".</span></label></div>";
     }).join("");
     pagina("Várias iguais", (comNota(ref) ? "Nota " + ref.nf + " · " : "") + m.nome, LISTA_H === "#/lote/" + tag ? "#/inspecionar" : LISTA_H,
       (ir2 ? '<div class="fr-note">' + I("info") + "<div>Já preenchi com os dados da peça " + esc(ir2.tag) + ". Confira na etiqueta.</div></div>" : "") +
       passo(1, "Onde estão e quando", '<div class="fr-fgrid"><div class="full"><label class="fr-l" for="loc">Onde estão</label>' + localSel("loc", D.locais_fixos[0], D.locais_fixos) + '</div><div class="full">' + campo("dta", "Data da inspeção", hoje, 'type="date" max="' + hoje + '"') + "</div></div>") +
-      passo(2, "O que é igual em todas", '<div class="fr-fgrid">' + campo("fab", "Fabricante", de("fab")) + campo("ser", m.serie, de("ser")) + '<div class="full">' + campo("lau", "Certificado / laudo (número)", (ir2 && ir2.lau) || "") + "</div></div>" +
+      passo(2, "O que é igual em todas", '<div class="fr-fgrid">' + campo("fab", "Fabricante", de("fab")) + (m.serie ? campo("ser", m.serie, de("ser")) : "") + '<div class="full">' + campo("lau", "Certificado / laudo (número)", (ir2 && ir2.lau) || "") + "</div></div>" +
         (m.materiais ? '<div style="margin-top:10px"><span class="fr-l">De que são feitas?</span><div class="ci-chips" id="mat">' + m.materiais.map(function (x) { return '<button type="button">' + esc(x[0]) + "</button>"; }).join("") + "</div></div>" : "")) +
-      passo(3, "Peça por peça", '<p class="fr-muted" id="olhar" style="margin:0 0 10px;font-size:13px">' + esc(olhar()) + '</p><div class="fr-note w" style="margin-bottom:10px">' + I("alert") + '<div>Alguma com defeito ou sem identificação? <b>Não marque</b>: inspecione essa sozinha.</div></div><div style="display:flex;flex-direction:column;gap:12px">' + cartoes + "</div>") +
+      passo(3, G.length === 1 ? "A peça" : "Um quadro para cada tipo de peça", '<p class="fr-muted" id="olhar" style="margin:0 0 10px;font-size:13px">' + esc(olhar()) + '</p><div class="fr-note w" style="margin-bottom:10px">' + I("alert") + '<div>Peça com defeito ou sem identificação não entra aqui: tire da marcação e inspecione sozinha.</div></div><div style="display:flex;flex-direction:column;gap:12px">' + cartoes + "</div>") +
       passo(4, "Próxima inspeção (você define a data)", '<input id="prx" type="date" aria-label="Próxima inspeção" min="' + hoje + '">') +
       passo(5, "Quem inspecionou", '<input id="prof" aria-label="Profissional responsável" value="' + esc(ler(LS_PROF)) + '" placeholder="Nome do responsável" maxlength="80">') + '<div id="err"></div>',
-      '<button class="btn lg" type="button" id="ok">Aprovar as marcadas</button>');
-    L.forEach(function (p, n) {
-      ligarFotos("ft" + n, function (d) { fotos[p.tag] = d; });
+      '<button class="btn lg" type="button" id="ok">Aprovar</button>');
+    G.forEach(function (g, n) {
+      ligarFotos("ft" + n, function (d) { fotos[chave(g.p)] = d; FOTO_PROD[chave(g.p)] = d; });
+      if (FOTO_PROD[chave(g.p)]) { fotos[chave(g.p)] = FOTO_PROD[chave(g.p)]; el("ft" + n).querySelector(".ci-prev").innerHTML = '<img src="' + FOTO_PROD[chave(g.p)] + '" alt="Foto já tirada">'; }
       el("ck" + n).addEventListener("change", contar);
-      el("ser" + n).addEventListener("input", function () { this.setAttribute("data-meu", "1"); });
+      if (el("pc" + n)) el("pc" + n).querySelectorAll("button").forEach(function (b, i) { b.addEventListener("click", function () { g.fora[i] = !g.fora[i]; b.classList.toggle("on", !g.fora[i]); b.setAttribute("aria-pressed", String(!g.fora[i])); contar(); }); });
     });
-    el("ser").addEventListener("input", function () { var v = this.value; L.forEach(function (p, n) { var c = el("ser" + n); if (!c.getAttribute("data-meu")) c.value = v; }); });
     if (m.materiais) el("mat").querySelectorAll("button").forEach(function (b, n) { b.addEventListener("click", function () { mat = m.materiais[n][0]; el("mat").querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); el("olhar").textContent = olhar(); }); });
     ligaLocal("loc");
-    function marcadas() { return L.map(function (p, n) { return { p: p, n: n }; }).filter(function (x) { return el("ck" + x.n) && el("ck" + x.n).checked; }); }
-    function contar() { var k = marcadas().length; el("ok").textContent = k ? "Aprovar as " + k + " marcadas" : "Aprovar as marcadas"; }
+    function marcadas() {
+      var r = [];
+      G.forEach(function (g, n) { if (el("ck" + n) && el("ck" + n).checked) g.pecas.forEach(function (p, i) { if (!g.fora[i]) r.push({ p: p, n: n }); }); });
+      return r;
+    }
+    function contar() { var k = marcadas().length; el("ok").textContent = k ? "Aprovar " + k + (k === 1 ? " peça" : " peças") : "Aprovar"; }
     el("ok").addEventListener("click", function () {
       var b = this, sel = marcadas(), prof = val("prof"), prx = val("prx"), data = val("dta") || hoje;
       el("err").innerHTML = "";
       if (semNomeAviso()) return;
-      if (!sel.length) return erro("Marque “Conferi esta” nas peças que você olhou e estão boas.");
+      if (!sel.length) return erro("Marque o quadro “Conferi” nas peças que você olhou e estão boas.");
       if (!val("fab")) return erro("Passo 2: informe o fabricante.");
       if (m.materiais && !mat) return erro("Passo 2: diga de que são feitas.");
       var semCap = sel.filter(function (x) { return !val("cap" + x.n); })[0];
-      if (semCap) return erro("Passo 3: falta a capacidade da peça " + semCap.p.tag + ".");
+      if (semCap) return erro("Passo 3: falta a capacidade de " + semCap.p.produto + ".");
       if (!prx || prx <= data) return erro("Passo 4: informe a data da próxima inspeção.");
       if (!prof) return erro("Passo 5: informe quem inspecionou.");
       if (val("loc") === "__outro" && !val("loc2")) return erro("Passo 1: escolha a frota.");
       salvar(LS_PROF, prof); b.disabled = true;
       var itens = m.materiais ? m.materiais.filter(function (x) { return x[0] === mat; })[0][1] : m.itens, falhas = [], feitas = 0, guardou = false;
       var dados = { data: data, fabricante: val("fab"), laudo: val("lau"), local: localVal("loc") };
-      var envios = sel.map(function (x) { return { p: x.p, cap: val("cap" + x.n), cmp: val("cmp" + x.n), ser: val("ser" + x.n) }; });
+      var envios = sel.map(function (x) { return { p: x.p, cap: val("cap" + x.n), cmp: val("cmp" + x.n), ser: m.serie ? val("ser") : "Não se aplica" }; });
       envios.reduce(function (fila, e, i) {
         return fila.then(function () {
           b.textContent = "Salvando " + (i + 1) + " de " + envios.length + "…";
@@ -668,7 +684,7 @@ body{margin:0}
           return mandar({ acao: "inspecao", tag: e.p.tag, tipo: "Levantamento + inspeção inicial", data: dados.data, ident: "S", resultado: "APROVADO", profissional: prof, proxima: prx, checks: checks,
             obs: mat ? "Material da linga: " + mat.toLowerCase() + "." : "", fabricante: dados.fabricante, capacidade: e.cap, comprimento: e.cmp, serie: e.ser, local: dados.local, laudo: dados.laudo }, "Inspeção · " + e.p.tag).then(function (j) {
             feitas++; if (j.guardado) guardou = true; if (j.peca) aplicar(j.peca);
-            return fotoDepois(e.p, fotos[e.p.tag]);
+            return fotoDepois(e.p, fotos[chave(e.p)]);
           }).catch(function (er) { falhas.push(e.p.tag + ": " + er.message); });
         });
       }, Promise.resolve()).then(function () {
