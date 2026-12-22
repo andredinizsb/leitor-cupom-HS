@@ -126,7 +126,7 @@
   // utilidade do veículo: "Caminhão Munck" -> "Munck"; "Carro", "Caminhonete", "Equipamento" ficam como estão
   HSF.uso = function (v) { var c = String(v.categoria || v.tipo || "").trim(); return c.replace(/^caminh[aã]o\s+/i, "").trim() || c; };
   // 22/12/2026 (André): "011 • FUB1B28 • VW Saveiro"; em caminhão a utilidade entra no lugar do modelo: "061 • EPT5B36 • Munck"
-  HSF.rotulo = function (v) { var n = [v.marca, v.modelo].filter(Boolean).join(" ") || v.descricao || "", c = String(v.categoria || v.tipo || ""), u = /^caminh[aã]o\s+/i.test(c) ? HSF.uso(v) : "", p = String(v.placa || "").toUpperCase(); if (/^EMP0+$/.test(p)) p = ""; return [v.frota, p, u || n].filter(Boolean).join(" • "); };
+  HSF.rotulo = function (v) { var n = [v.marca, v.modelo].filter(Boolean).join(" ") || v.descricao || "", c = String(v.categoria || v.tipo || ""), u = /^caminh[aã]o\s+/i.test(c) ? (/munck/i.test(c) ? "Munck" : c.trim()) : "", p = String(v.placa || "").toUpperCase(); if (/^EMP0+$/.test(p)) p = ""; return [v.frota, p, u || n].filter(Boolean).join(" • "); };
   HSF.nome = function (v) { return [v.marca, v.modelo].filter(Boolean).join(" ") || v.descricao || "Veículo " + v.frota; };
   HSF.obras = {};
   HSF.obraTxt = function (n) { if (!n) return "—"; var o = HSF.obras[n]; return o ? n + " · " + o : String(n); };

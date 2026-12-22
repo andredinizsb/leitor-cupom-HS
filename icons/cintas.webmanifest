@@ -1,8 +1,8 @@
 {
   "id": "/cintas/",
-  "name": "HS Gestão de Cintas",
-  "short_name": "Cintas HS",
-  "description": "Cintas e acessórios de içamento: consultar, inspecionar, movimentar e fotografar (Campo).",
+  "name": "HS Materiais de Içamento",
+  "short_name": "Içamento HS",
+  "description": "Materiais de içamento (cintas, manilhas, lingas e acessórios): consultar, inspecionar, movimentar e fotografar (Campo).",
   "lang": "pt-BR",
   "start_url": "/cintas/",
   "scope": "/cintas/",

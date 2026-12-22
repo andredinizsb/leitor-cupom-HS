@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Cintas e içamento · Gestão HS</title>
+<title>Materiais de içamento · Gestão HS</title>
 <link rel="icon" href="/icons/cintas.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0E1217">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,7 +26,7 @@ button.fr-kpi{text-align:left;font:inherit;cursor:pointer}button.fr-kpi.on{box-s
 <script src="/ds/shell.js?v=1"></script>
 <script src="/ds/frota.js?v=4"></script>
 <main class="fr-main">
-  <header class="hs-ph"><div class="tt"><div class="hs-crumbs"><a href="/gestao/painel/">Gestão</a> / Cintas e içamento</div><h1>Cintas e içamento</h1>
+  <header class="hs-ph"><div class="tt"><div class="hs-crumbs"><a href="/gestao/painel/">Gestão</a> / Materiais de içamento</div><h1>Materiais de içamento</h1>
     <p id="sub">Cintas, manilhas, lingas e acessórios</p></div>
     <div class="acoes"><a class="btn ghost" href="/cintas/">Abrir app de campo</a><button class="btn ghost" type="button" id="btCsv">Excel (CSV)</button><a class="btn ghost" href="/api/gestao/cintas?relatorio=1" target="_blank" rel="noopener">Ver relatório</a><button class="btn" type="button" id="btPdf">Guardar PDF no servidor</button></div></header>
   <div id="aviso"></div>
@@ -84,11 +84,11 @@ button.fr-kpi{text-align:left;font:inherit;cursor:pointer}button.fr-kpi.on{box-s
       GRUPOS.map(function (g) { var L = B.filter(g[3]); return '<button type="button" class="fr-kpi ' + g[2] + (F.sit === g[0] ? " on" : "") + '" data-g="' + g[0] + '"><span class="t">' + g[1] + "</span><b>" + L.length + "</b><small>" + esc(H.brl(valor(L))) + "</small></button>"; }).join("");
     el("kpis").querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { var g = b.getAttribute("data-g"); F.sit = F.sit === g ? "" : g; F.mais = 50; desenhar(); }); });
     el("prog").innerHTML = "<h3>Levantamento físico</h3><b style=\"font-size:22px\">" + pct + '%</b> <span class="fr-muted">' + insp + " de " + B.length + " inspecionadas pelo menos uma vez</span>" + '<div class="ci-prog"><i style="width:' + pct + '%"></i></div><span class="fr-muted">Perdido ou reprovado: ' + esc(H.brl(valor(perdidas))) + "</span>";
-    el("quadros").innerHTML = barras("Onde estão as cintas em uso", conta(B.filter(grupoDe("uso")[3]), function (p) { return p.local; }), "Nenhuma cinta em uso.") + barras("Por tipo", conta(B, function (p) { return p.cat; }), "—") +
+    el("quadros").innerHTML = barras("Onde estão os materiais em uso", conta(B.filter(grupoDe("uso")[3]), function (p) { return p.local; }), "Nenhum material em uso.") + barras("Por tipo", conta(B, function (p) { return p.cat; }), "—") +
       barras("Por fornecedor", conta(B, function (p) { return p.fornecedor; }), "—") + barras("Falta inspecionar, por nota", conta(B.filter(grupoDe("falta")[3]), function (p) { return (p.nf && p.nf !== "Sem NF" ? "NF " + p.nf : "Sem NF") + " · " + p.fornecedor; }), "Nada pendente.");
     var L = filtrada().slice().sort(function (a, b) { return (a.prox || "9999").localeCompare(b.prox || "9999") || a.tag.localeCompare(b.tag); });
     el("cont").textContent = L.length + " peça(s)";
-    el("tab").innerHTML = L.length ? '<div class="fr-tw"><table class="fr-t"><thead><tr><th>Foto</th><th>Cinta</th><th>Situação</th><th>Onde está</th><th>Nota</th><th>Última inspeção</th><th>Próxima</th><th class="r">Valor</th></tr></thead><tbody>' + L.slice(0, F.mais).map(function (p) {
+    el("tab").innerHTML = L.length ? '<div class="fr-tw"><table class="fr-t"><thead><tr><th>Foto</th><th>Material</th><th>Situação</th><th>Onde está</th><th>Nota</th><th>Última inspeção</th><th>Próxima</th><th class="r">Valor</th></tr></thead><tbody>' + L.slice(0, F.mais).map(function (p) {
       var s = situacao(p);
       return "<tr><td>" + (p.foto ? '<img class="ci-mini" loading="lazy" alt="" src="/api/campo/cintas?foto=' + encodeURIComponent(p.tag) + '">' : "—") + '</td><td><a href="/cintas/#/p/' + encodeURIComponent(p.tag) + '"><b>' + esc(p.tag) + "</b></a><br>" + esc(p.produto) + "</td><td>" + H.badge(s[0], s[1]) + (p.lib !== "SIM" && p.grupo === "Bloqueadas" ? '<br><small class="fr-muted">' + esc(p.sit.toLowerCase()) + "</small>" : "") + "</td><td>" + esc(/^Pendente/.test(p.local) ? "—" : p.local) + "</td><td>" + esc(p.nf) + "<br><small class=\"fr-muted\">" + esc(dt(p.data_nf)) + "</small></td><td>" + esc(dt(p.ult)) + "</td><td>" + esc(dt(p.prox)) + '</td><td class="r fr-num">' + esc(H.brl(p.valor)) + "</td></tr>";
     }).join("") + "</tbody></table></div>" + (L.length > F.mais ? '<button class="btn ghost" type="button" id="mais" style="margin-top:10px">Mostrar mais (' + (L.length - F.mais) + ")</button>" : "") : '<p class="fr-muted">Nenhuma peça com esses filtros.</p>';
@@ -96,7 +96,7 @@ button.fr-kpi{text-align:left;font:inherit;cursor:pointer}button.fr-kpi.on{box-s
   }
   function montar() {
     el("sub").textContent = "Cintas, manilhas, lingas e acessórios · planilha sincronizada em " + (D.planilha_em ? new Date(D.planilha_em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—") + (D.pendentes_planilha ? " · " + D.pendentes_planilha + " registro(s) do celular ainda vão entrar na planilha" : "");
-    app.innerHTML = '<div class="fr-kpis" id="kpis"></div><div class="ci-filtros"><input id="q" type="search" placeholder="Buscar cinta, etiqueta ou nota">' + select("local", "Todos os locais", unicos("local"), F.local) + select("cat", "Todos os tipos", unicos("cat"), F.cat) + select("forn", "Todos os fornecedores", unicos("fornecedor"), F.forn) + "</div>" +
+    app.innerHTML = '<div class="fr-kpis" id="kpis"></div><div class="ci-filtros"><input id="q" type="search" placeholder="Buscar material, etiqueta ou nota">' + select("local", "Todos os locais", unicos("local"), F.local) + select("cat", "Todos os tipos", unicos("cat"), F.cat) + select("forn", "Todos os fornecedores", unicos("fornecedor"), F.forn) + "</div>" +
       '<div class="fr-card pad" id="prog"></div><div class="fr-g2" id="quadros" style="margin-top:16px"></div><div class="fr-card pad" style="margin-top:16px"><h3>Lista <span class="fr-muted" id="cont" style="font-weight:400"></span></h3><div id="tab"></div></div>';
     el("q").addEventListener("input", function () { F.q = this.value; F.mais = 50; desenhar(); });
     ["local", "cat", "forn"].forEach(function (k) { el(k).addEventListener("change", function () { F[k] = this.value; F.mais = 50; desenhar(); }); });
@@ -110,9 +110,9 @@ button.fr-kpi{text-align:left;font:inherit;cursor:pointer}button.fr-kpi.on{box-s
   el("btCsv").addEventListener("click", function () {
     if (!D) return;
     var c = function (v) { var s = String(v == null ? "" : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-    var linhas = [["TAG", "Cinta", "Tipo", "Situação", "Situação na planilha", "Onde está", "NF", "Data NF", "Fornecedor", "Valor", "Fabricante", "Capacidade", "Última inspeção", "Próxima"]]
+    var linhas = [["TAG", "Material", "Tipo", "Situação", "Situação na planilha", "Onde está", "NF", "Data NF", "Fornecedor", "Valor", "Fabricante", "Capacidade", "Última inspeção", "Próxima"]]
       .concat(filtrada().map(function (p) { return [p.tag, p.produto, p.cat, situacao(p)[0], p.sit, p.local, p.nf, dt(p.data_nf), p.fornecedor, String(p.valor || 0).replace(".", ","), p.fab, p.cap, dt(p.ult), dt(p.prox)]; }));
-    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + linhas.map(function (l) { return l.map(c).join(";"); }).join("\r\n")], { type: "text/csv;charset=utf-8" })); a.download = "cintas " + D.hoje + ".csv"; a.click();
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + linhas.map(function (l) { return l.map(c).join(";"); }).join("\r\n")], { type: "text/csv;charset=utf-8" })); a.download = "materiais de icamento " + D.hoje + ".csv"; a.click();
   });
   H.api("/api/gestao/cintas").then(function (j) { D = j; montar(); }).catch(function (e) { app.innerHTML = H.erroHtml(e); });
 })();

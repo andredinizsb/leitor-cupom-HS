@@ -266,12 +266,12 @@ body{margin:0}
           '<div class="rr"><span>Última inspeção</span><b>' + esc(p.ult_insp ? H.data(p.ult_insp) + (p.ult_tipo ? " · " + p.ult_tipo : "") + (p.profissional ? " · " + p.profissional : "") : "Nunca inspecionada") + "</b></div>" +
           '<div class="rr"><span>Conformidades</span><b>' + esc(ck) + "</b></div>" +
           '<div class="rr"><span>Etiqueta</span><b>' + esc("Fab.: " + p.fabricante + " · Cap.: " + p.capacidade) + '</b></div><div class="rr"><span>Normas</span><b><small class="fr-muted">' + esc(p.norma) + '</small></b></div>' +
-          '<div class="rr"><span></span><b><a href="/cintas/#/p/' + encodeURIComponent(p.tag) + '">Abrir no app de cintas</a></b></div></div>'; }).join("");
+          '<div class="rr"><span></span><b><a href="/cintas/#/p/' + encodeURIComponent(p.tag) + '">Abrir no app de içamento</a></b></div></div>'; }).join("");
       app.innerHTML = '<div class="fr-m cheia">' + top("Materiais de Elevação de Carga", H.rotulo(v), volta) + '<div class="fr-mbody">' +
         '<div class="fr-rd"><div class="rh">Neste caminhão</div><div class="rr"><span>Peças</span><b>' + L.length + '</b></div><div class="rr"><span>Liberadas para uso</span><b>' + lib + '</b></div><div class="rr"><span>Não liberadas</span><b>' + (L.length - lib) + '</b></div><div class="rr"><span>Itens NC na última inspeção</span><b>' + nc + "</b></div></div>" +
-        (L.length ? cards : '<div class="fr-muted">Nenhuma cinta ou acessório está registrado neste caminhão. Quem retira registra a peça em “Gestão de Cintas”.</div>') +
+        (L.length ? cards : '<div class="fr-muted">Nenhum material está registrado neste caminhão. Quem retira registra a peça em “Materiais de Içamento”.</div>') +
         '<div class="fr-note">' + I("info") + "<div><b>O que as normas pedem:</b> " + esc(j.normas) + " O resultado da inspeção é sempre do profissional; o app não aprova sozinho.</div></div>" +
-        '<a class="btn ghost lg block" href="/cintas/">' + I("shield") + "Abrir Gestão de Cintas</a></div></div>"; ligarGo();
+        '<a class="btn ghost lg block" href="/cintas/">' + I("shield") + "Abrir Materiais de Içamento</a></div></div>"; ligarGo();
     }).catch(function (e) { app.innerHTML = '<div class="fr-m cheia">' + top("Materiais de Elevação de Carga", H.rotulo(v), volta) + '<div class="fr-mbody">' + H.erroHtml(e) + "</div></div>"; ligarGo(); });
   }
   // preventiva com a última manutenção de cada item (data, km e local); depois as outras manutenções e os documentos

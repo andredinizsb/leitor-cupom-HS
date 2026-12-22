@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Gestão de Cintas · HS</title>
+<title>Materiais de Içamento · HS</title>
 <link rel="icon" href="/icons/cintas.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/cintas-apple.png">
 <link rel="manifest" href="/icons/cintas.webmanifest">
 <meta name="theme-color" content="#0E1217">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Cintas HS">
+<meta name="apple-mobile-web-app-title" content="Içamento HS">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/ds/hs.css?v=1">
@@ -69,7 +69,7 @@ body{margin:0}
 </style>
 </head>
 <body>
-<header class="hs-topbar"><img src="/icons/cintas.svg" alt=""><span class="nm">Cintas</span><span class="sp"></span><a class="apps" href="/inicio/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/></svg><span>Todos os apps</span></a></header>
+<header class="hs-topbar"><img src="/icons/cintas.svg" alt=""><span class="nm">Içamento</span><span class="sp"></span><a class="apps" href="/inicio/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/></svg><span>Todos os apps</span></a></header>
 <main class="fr-app" id="app"><div class="fr-mbody"><div class="hs-skel" style="height:200px"></div></div></main>
 <script src="/ds/fila.js?v=1"></script>
 <script src="/ds/frota.js?v=4"></script>
@@ -173,7 +173,7 @@ body{margin:0}
   function rota() {
     var h = (location.hash || "#/").slice(2).split("/").map(decodeURIComponent);
     window.scrollTo(0, 0);
-    if (!D) { app.innerHTML = top("Cintas", "carregando…", "@inicio") + '<div class="fr-mbody"><div class="hs-skel" style="height:220px"></div></div>'; ligarGo(); }
+    if (!D) { app.innerHTML = top("Içamento", "carregando…", "@inicio") + '<div class="fr-mbody"><div class="hs-skel" style="height:220px"></div></div>'; ligarGo(); }
     carregar().then(function () {
       if (h[0] === "p" && h[1]) {
         if (h[2] === "insp") return h[3] === "pre" ? formProblema(h[1]) : formInsp(h[1]);
@@ -187,7 +187,7 @@ body{margin:0}
       if (h[0] === "inspecionar") return fila();
       if (h[0] === "buscar") return buscar();
       home();
-    }).catch(function (e) { app.innerHTML = top("Cintas", "", "@inicio") + '<div class="fr-mbody">' + H.erroHtml(e) + '<button class="btn lg block" type="button" id="tn">Tentar de novo</button></div>'; ligarGo(); el("tn").addEventListener("click", function () { D = null; rota(); }); });
+    }).catch(function (e) { app.innerHTML = top("Içamento", "", "@inicio") + '<div class="fr-mbody">' + H.erroHtml(e) + '<button class="btn lg block" type="button" id="tn">Tentar de novo</button></div>'; ligarGo(); el("tn").addEventListener("click", function () { D = null; rota(); }); });
   }
 
   // ---------- início: o que você vai fazer? ----------
@@ -196,12 +196,12 @@ body{margin:0}
     var botao = function (href, ic, t, s, n, cls) { return '<a class="ci-acao ' + (cls || "") + '" href="' + href + '"><span class="ic">' + I(ic) + '</span><span class="tx"><b>' + t + "</b><span>" + esc(s) + "</span></span>" + (n ? '<span class="n">' + n + "</span>" : "") + "</a>"; };
     var porV = {}; uso.forEach(function (p) { (porV[p.local] = porV[p.local] || []).push(p); });
     var meu = ler(LS_VEIC), chaves = Object.keys(porV).sort(function (a, b) { return (b === meu) - (a === meu) || a.localeCompare(b); });
-    pagina(nome() ? "Olá, " + primeiro() : "Cintas", "Cintas e acessórios de içamento", "@inicio",
+    pagina(nome() ? "Olá, " + primeiro() : "Içamento", "Cintas, manilhas, lingas e acessórios", "@inicio",
       (!pinNome() ? '<div><label class="fr-l" for="colab">' + (nome() ? "Você é" : "Primeiro, quem é você?") + '</label><select id="colab"><option value="">Escolha o seu nome…</option>' + COLAB.map(function (c) { return "<option" + (c === nome() ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select></div>" : "") +
-      botao("#/pegar", "up", "Pegar cinta", ok.length ? ok.length + " pronta(s) para usar" : "Nenhuma pronta ainda", "", ok.length ? "p" : "") +
-      botao("#/devolver", "back", "Devolver cinta", uso.length ? uso.length + " em uso agora" : "Nenhuma em uso", "", "") +
-      botao("#/buscar", "search", "Procurar uma cinta", "Ver situação ou avisar um problema", "", "") +
-      botao("#/inspecionar", "clip", "Inspecionar", (conf.length ? conf.length + " voltou · " : "") + falta.length + " nunca inspecionada(s)", conf.length || "", ok.length ? "" : "p") +
+      botao("#/pegar", "up", "Pegar material", ok.length ? ok.length + " pronto(s) para usar" : "Nenhum pronto ainda", "", ok.length ? "p" : "") +
+      botao("#/devolver", "back", "Devolver material", uso.length ? uso.length + " em uso agora" : "Nenhum em uso", "", "") +
+      botao("#/buscar", "search", "Procurar um material", "Ver situação ou avisar um problema", "", "") +
+      botao("#/inspecionar", "clip", "Inspecionar", (conf.length ? conf.length + " voltou · " : "") + falta.length + " nunca inspecionado(s)", conf.length || "", ok.length ? "" : "p") +
       chaves.map(function (v) { return '<div class="ci-sec">Com o ' + esc(v) + '</div><div class="ci-lista">' + porV[v].map(function (p) { return cartao(p); }).join("") + "</div>"; }).join("") +
       (D.pendentes_planilha ? '<p class="fr-muted" style="text-align:center;margin:0">' + D.pendentes_planilha + " registro(s) esperando entrar na planilha.</p>" : ""));
     var c = el("colab"); if (c) c.addEventListener("change", function () { salvar(LS_NOME, c.value); home(); });
@@ -212,14 +212,14 @@ body{margin:0}
     var vs = veiculos(), veic = vs.indexOf(ler(LS_VEIC)) >= 0 ? ler(LS_VEIC) : "", marc = {}, q = "";
     if (tagIni && peca(tagIni)) marc[tagIni] = true;
     var disp = D.pecas.filter(livre), falta = D.pecas.filter(nunca).length;
-    if (!disp.length) return pagina("Pegar cinta", "", "#/", '<div class="fr-note w">' + I("info") + "<div>Ainda não há cinta pronta para sair. Só sai cinta <b>inspecionada e aprovada</b>. Faltam " + falta + ' para inspecionar.</div></div><a class="btn lg block" href="#/inspecionar">Inspecionar agora</a>');
-    pagina("Pegar cinta", "Só aparecem as que podem ser usadas", "#/",
+    if (!disp.length) return pagina("Pegar material", "", "#/", '<div class="fr-note w">' + I("info") + "<div>Ainda não há material pronto para sair. Só sai material <b>inspecionado e aprovado</b>. Faltam " + falta + ' para inspecionar.</div></div><a class="btn lg block" href="#/inspecionar">Inspecionar agora</a>');
+    pagina("Pegar material", "Só aparecem os que podem ser usados", "#/",
       '<div id="err"></div><div><span class="fr-l">1. Para qual caminhão?</span><div class="ci-chips" id="vs">' + vs.map(function (v) { return '<button type="button" data-v="' + esc(v) + '" class="' + (v === veic ? "on" : "") + '"' + (ehIcar(v) || v === veic ? "" : " hidden") + ">" + esc(v) + "</button>"; }).join("") + '<button type="button" id="outros">Outro veículo…</button></div></div>' +
-      '<div><span class="fr-l">2. Quais cintas? Toque para marcar</span>' + (disp.length > 6 ? campoBusca("Buscar", "") : "") + '</div><div class="ci-lista" id="lst"></div>' +
-      '<label class="ci-decl"><input type="checkbox" id="olhei"><span><b>3. Olhei as cintas marcadas</b><br>Sem corte, rasgo, deformação ou etiqueta faltando.</span></label>',
+      '<div><span class="fr-l">2. Quais materiais? Toque para marcar</span>' + (disp.length > 6 ? campoBusca("Buscar", "") : "") + '</div><div class="ci-lista" id="lst"></div>' +
+      '<label class="ci-decl"><input type="checkbox" id="olhei"><span><b>3. Olhei os materiais marcados</b><br>Sem corte, rasgo, deformação ou etiqueta faltando.</span></label>',
       '<button class="btn lg" type="button" id="ok">Pegar</button>');
     function marcadas() { return Object.keys(marc).filter(function (k) { return marc[k]; }); }
-    function cont() { var n = marcadas().length; el("ok").textContent = n ? "Pegar " + n + " cinta(s)" : "Pegar"; }
+    function cont() { var n = marcadas().length; el("ok").textContent = n ? "Pegar " + n + " item(ns)" : "Pegar"; }
     function lista() {
       var L = disp.filter(function (p) { return marc[p.tag] || acha(p, H.norm(q)); });
       el("lst").innerHTML = L.length ? L.slice(0, 80).map(function (p) { return marcavel(p, marc[p.tag]); }).join("") : vazio("Nada encontrado.");
@@ -235,8 +235,8 @@ body{margin:0}
       el("err").innerHTML = "";
       if (semNomeAviso()) return;
       if (!veic) return erro("Toque no caminhão que vai usar.");
-      if (!tags.length) return erro("Marque pelo menos uma cinta.");
-      if (!el("olhei").checked) return erro("Olhe as cintas e marque o quadro 3. Se alguma tiver problema, desmarque-a e avise em “Procurar uma cinta”.");
+      if (!tags.length) return erro("Marque pelo menos um material.");
+      if (!el("olhei").checked) return erro("Olhe os materiais e marque o quadro 3. Se algum tiver problema, desmarque-o e avise em “Procurar um material”.");
       b.disabled = true; b.textContent = "Registrando…"; salvar(LS_VEIC, veic);
       emFila(tags, function (t) {
         var p = peca(t);
@@ -244,7 +244,7 @@ body{margin:0}
           if (j.peca) aplicar(j.peca);
           return mandar({ acao: "inspecao", tag: t, tipo: "Pré-uso (operador)", data: D.hoje, ident: p.ident, resultado: "APROVADO", profissional: semNum(nome()), checks: {}, obs: "" }, "Olhada antes de usar · " + t).then(function (k) { if (k.peca) aplicar(k.peca); return j.guardado || k.guardado; });
         });
-      }).then(function (r) { resultado(r, tags.length, "cinta(s) com o " + veic, "Quando terminar o serviço, toque em “Devolver cinta”."); });
+      }).then(function (r) { resultado(r, tags.length, "item(ns) com o " + veic, "Quando terminar o serviço, toque em “Devolver material”."); });
     });
   }
   // envia uma por vez, na ordem; junta o que deu certo, o que ficou guardado e o que foi recusado
@@ -267,10 +267,10 @@ body{margin:0}
   function devolver(tagIni) {
     var uso = D.pecas.filter(emUso), marc = {}, ruim = {};
     if (tagIni && peca(tagIni)) marc[tagIni] = true;
-    if (!uso.length) return pagina("Devolver cinta", "", "#/", vazio("Nenhuma cinta está em uso agora."));
+    if (!uso.length) return pagina("Devolver material", "", "#/", vazio("Nenhum material está em uso agora."));
     var porV = {}; uso.forEach(function (p) { (porV[p.local] = porV[p.local] || []).push(p); });
     var meu = ler(LS_VEIC), chaves = Object.keys(porV).sort(function (a, b) { return (b === meu) - (a === meu) || a.localeCompare(b); });
-    pagina("Devolver cinta", "Toque nas que estão voltando", "#/",
+    pagina("Devolver material", "Toque nos que estão voltando", "#/",
       '<div id="err"></div>' + chaves.map(function (v) { return '<div><div class="ci-sec" style="margin-bottom:6px">Com o ' + esc(v) + ' · <button type="button" class="link" data-todas="' + esc(v) + '">marcar todas</button></div><div class="ci-lista">' + porV[v].map(function (p) { return marcavel(p, marc[p.tag]); }).join("") + "</div></div>"; }).join("") +
       '<div id="como" hidden><span class="fr-l">Voltaram em ordem?</span><div class="ci-duas" id="est"><button type="button" data-v="ok">' + I("check") + "Sim, todas boas</button><button type=\"button\" data-v=\"ruim\">" + I("alert") + 'Alguma com problema</button></div><div id="prob"></div></div>',
       '<button class="btn lg" type="button" id="ok">Devolver</button>');
@@ -281,7 +281,7 @@ body{margin:0}
         '<label class="fr-l" for="obs" style="margin-top:12px">O que aconteceu?</label><textarea id="obs" rows="3" maxlength="400" placeholder="ex.: rasgo perto do olhal"></textarea>';
       el("prob").querySelectorAll("input").forEach(function (c) { c.addEventListener("change", function () { ruim[c.getAttribute("data-r")] = c.checked; }); });
     }
-    function cont() { var n = marcadas().length; el("como").hidden = !n; el("ok").textContent = n ? "Devolver " + n + " cinta(s)" : "Devolver"; if (estado === "ruim") { var o = val("obs"); problemas(); if (el("obs")) el("obs").value = o; } }
+    function cont() { var n = marcadas().length; el("como").hidden = !n; el("ok").textContent = n ? "Devolver " + n + " item(ns)" : "Devolver"; if (estado === "ruim") { var o = val("obs"); problemas(); if (el("obs")) el("obs").value = o; } }
     var caixas = app.querySelectorAll("input[data-t]");
     caixas.forEach(function (c) { c.addEventListener("change", function () { marc[c.getAttribute("data-t")] = c.checked; cont(); }); });
     app.querySelectorAll("[data-todas]").forEach(function (b) { b.addEventListener("click", function () { var v = b.getAttribute("data-todas"); caixas.forEach(function (c) { var t = c.getAttribute("data-t"); if (peca(t).local === v) { c.checked = true; marc[t] = true; } }); cont(); }); });
@@ -291,10 +291,10 @@ body{margin:0}
       var tags = marcadas(), b = this, obs = val("obs");
       el("err").innerHTML = "";
       if (semNomeAviso()) return;
-      if (!tags.length) return erro("Marque as cintas que estão voltando.");
+      if (!tags.length) return erro("Marque os materiais que estão voltando.");
       if (!estado) return erro("Diga se voltaram em ordem.");
       if (estado === "ruim") {
-        if (!tags.some(function (t) { return ruim[t]; })) return erro("Marque qual cinta está com problema.");
+        if (!tags.some(function (t) { return ruim[t]; })) return erro("Marque qual material está com problema.");
         if (!obs) return erro("Escreva o que aconteceu.");
       }
       b.disabled = true; b.textContent = "Registrando…";
@@ -305,19 +305,19 @@ body{margin:0}
           if (!mau) return j.guardado;
           return mandar(problema(p, obs), "Problema · " + t).then(function (k) { if (k.peca) aplicar(k.peca); return j.guardado || k.guardado; });
         });
-      }).then(function (r) { resultado(r, tags.length, "cinta(s) devolvida(s)", estado === "ruim" ? "A cinta com problema ficou bloqueada. Deixe-a separada das outras." : "Deixe no local de conferência do estoque."); });
+      }).then(function (r) { resultado(r, tags.length, "item(ns) devolvido(s)", estado === "ruim" ? "O material com problema ficou bloqueado. Deixe-o separado dos outros." : "Deixe no local de conferência do estoque."); });
     });
   }
-  // "achei um problema" = verificação pré-uso que separa a peça (fica bloqueada até o responsável avaliar)
+  // "achei um problema" = verificação pré-uso que separa o material (fica bloqueado até o responsável avaliar)
   function problema(p, obs) { return { acao: "inspecao", tag: p.tag, tipo: "Pré-uso (operador)", data: D.hoje, ident: D_IDENT(p.ident), resultado: "QUARENTENA", profissional: semNum(nome()), checks: {}, obs: obs }; }
   function D_IDENT(v) { return v === "S" || v === "N" ? v : "Ilegível"; }
 
   // ---------- procurar ----------
   function buscar() {
-    pagina("Procurar cinta", "Nome, número da etiqueta HS ou nota", "#/", campoBusca("ex.: 16754, sling 6 t, manilha", QUER.q) + '<div class="ci-lista" id="lst"></div>');
+    pagina("Procurar material", "Nome, número da etiqueta HS ou nota", "#/", campoBusca("ex.: 16754, sling 6 t, manilha", QUER.q) + '<div class="ci-lista" id="lst"></div>');
     function lista() {
       var q = H.norm(QUER.q), L = D.pecas.filter(function (p) { return acha(p, q); }).sort(function (a, b) { return (nunca(a) - nunca(b)) || a.produto.localeCompare(b.produto, "pt-BR") || (a.tag < b.tag ? -1 : 1); });
-      el("lst").innerHTML = L.length ? L.slice(0, QUER.mais).map(function (p) { return cartao(p); }).join("") + (L.length > QUER.mais ? '<button class="btn ghost lg block" type="button" id="mais">Mostrar mais (' + (L.length - QUER.mais) + ")</button>" : "") : vazio("Nenhuma cinta encontrada.");
+      el("lst").innerHTML = L.length ? L.slice(0, QUER.mais).map(function (p) { return cartao(p); }).join("") + (L.length > QUER.mais ? '<button class="btn ghost lg block" type="button" id="mais">Mostrar mais (' + (L.length - QUER.mais) + ")</button>" : "") : vazio("Nenhum material encontrado.");
       if (el("mais")) el("mais").addEventListener("click", function () { QUER.mais += 40; lista(); });
     }
     el("q").addEventListener("input", function () { QUER.q = this.value; QUER.mais = 30; lista(); });
@@ -328,7 +328,7 @@ body{margin:0}
   function paraInspecionar() {
     var conf = D.pecas.filter(voltou), ruins = D.pecas.filter(function (p) { return !voltou(p) && !nunca(p) && !fora(p) && p.lib !== "SIM"; }),
       venc = D.pecas.filter(function (p) { return !voltou(p) && p.grupo === "A vencer"; }), falta = D.pecas.filter(nunca);
-    return [["Voltaram: conferir", conf], ["Bloqueadas: avaliar", ruins], ["Vencendo", venc], ["Nunca inspecionadas", falta]];
+    return [["Voltaram: conferir", conf], ["Bloqueadas: avaliar", ruins], ["Vencendo", venc], ["Nunca inspecionados", falta]];
   }
   function fila() {
     var q = "", mais = 30;
@@ -356,28 +356,28 @@ body{margin:0}
   function proxima(tag) { var L = []; paraInspecionar().forEach(function (g) { L = L.concat(g[1]); }); return L.filter(function (p) { return p.tag !== tag; })[0] || null; }
   function botoesDepois(tag) {
     var n = proxima(tag);
-    return (n ? '<a class="btn lg block" href="#/p/' + encodeURIComponent(n.tag) + (voltou(n) && n.lib === "SIM" ? "/conferir" : "/insp") + '">Próxima cinta</a>' : "") + '<a class="btn ghost lg block" href="#/inspecionar">Ver a lista</a><a class="btn ghost lg block" href="#/">Início</a>';
+    return (n ? '<a class="btn lg block" href="#/p/' + encodeURIComponent(n.tag) + (voltou(n) && n.lib === "SIM" ? "/conferir" : "/insp") + '">Próximo material</a>' : "") + '<a class="btn ghost lg block" href="#/inspecionar">Ver a lista</a><a class="btn ghost lg block" href="#/">Início</a>';
   }
 
   // ---------- uma cinta ----------
   function detalhe(tag) {
-    var p = peca(tag); if (!p) return pagina("Cinta", "", "#/", msg("Cinta não encontrada."));
+    var p = peca(tag); if (!p) return pagina("Material", "", "#/", msg("Material não encontrado."));
     var base = "#/p/" + encodeURIComponent(tag);
     function pintar(x) {
       var r = function (k, v) { return '<div class="rr"><span>' + esc(k) + "</span><b>" + esc(v == null || v === "" ? "—" : v) + "</b></div>"; };
       var bt = function (href, t, cls) { return '<a class="btn lg block ' + (cls || "") + '" href="' + href + '">' + t + "</a>"; };
       var frase, acoes = "";
-      if (fora(p)) frase = "Esta cinta não deve mais ser usada.";
-      else if (nunca(p)) { frase = "Ainda não foi inspecionada. Não pode sair."; acoes = bt(base + "/insp", "Inspecionar agora"); }
+      if (fora(p)) frase = "Este material não deve mais ser usado.";
+      else if (nunca(p)) { frase = "Ainda não foi inspecionado. Não pode sair."; acoes = bt(base + "/insp", "Inspecionar agora"); }
       else if (p.lib !== "SIM") { frase = motivo(p) + ". Não use."; acoes = bt(base + "/insp", "Inspecionar"); }
       else if (emUso(p)) { frase = "Está com o " + p.local + "."; acoes = bt("#/devolver/" + encodeURIComponent(tag), "Devolver") + bt(base + "/problema", "Achei um problema", "ghost"); }
       else if (voltou(p)) { frase = "Voltou do serviço. O responsável precisa conferir."; acoes = bt(base + "/conferir", "Conferir"); }
-      else { frase = "Está no estoque, pronta para usar."; acoes = bt("#/pegar/" + encodeURIComponent(tag), "Pegar esta cinta") + bt(base + "/problema", "Achei um problema", "ghost"); }
+      else { frase = "Está no estoque, pronto para usar."; acoes = bt("#/pegar/" + encodeURIComponent(tag), "Pegar este material") + bt(base + "/problema", "Achei um problema", "ghost"); }
       var aberto = el("mais") && el("mais").open;
       pagina(p.produto, p.tag, "#/",
         (p.foto ? '<div class="ci-big" id="gf">' + foto(p) + "</div>" : '<div id="gf"></div>') +
         '<div class="ci-caixa c-' + st(p)[1] + '">' + selo(p) + "<p>" + esc(frase) + "</p></div>" + acoes +
-        '<label class="btn ghost lg block" style="cursor:pointer">' + I("cam") + (p.foto ? "Trocar a foto" : "Tirar foto da cinta") + '<input type="file" accept="image/*" capture="environment" id="arq" hidden></label><div id="ef"></div>' +
+        '<label class="btn ghost lg block" style="cursor:pointer">' + I("cam") + (p.foto ? "Trocar a foto" : "Tirar foto do material") + '<input type="file" accept="image/*" capture="environment" id="arq" hidden></label><div id="ef"></div>' +
         '<div class="fr-rd">' + r("Capacidade", p.cap) + r("Comprimento (m)", p.cmp) + r("Local", p.local) + r("Última inspeção", p.ult ? dt(p.ult) : "Nunca") + r("Próxima", p.prox ? dt(p.prox) : "—") + "</div>" +
         '<details class="ci-det" id="mais"' + (aberto ? " open" : "") + '><summary>Nota fiscal, histórico e outras opções</summary>' +
         '<div class="fr-rd">' + r("Nota fiscal", p.nf && p.nf !== "Sem NF" ? p.nf + " · " + dt(p.data_nf) : "Sem nota") + r("Fornecedor", p.fornecedor) + r("Tipo", p.cat) + r("Valor", H.brl(p.valor)) + r("Fabricante", p.fab) + r("Série / lote", p.ser) + r("Certificado / laudo", p.lau) + r("Situação na planilha", p.sit) + "</div>" +
@@ -427,7 +427,7 @@ body{margin:0}
     var p = peca(tag), volta = "#/p/" + encodeURIComponent(tag), fotoD = null; if (!p) return ir("#/");
     if (nunca(p)) return ir(volta + "/insp");
     pagina("Achei um problema", p.produto + " · " + p.tag, volta,
-      '<div id="err"></div><div class="fr-note w">' + I("alert") + "<div>A cinta fica <b>bloqueada</b> até o responsável avaliar. Separe-a das outras.</div></div>" +
+      '<div id="err"></div><div class="fr-note w">' + I("alert") + "<div>O material fica <b>bloqueado</b> até o responsável avaliar. Separe-o dos outros.</div></div>" +
       '<div><label class="fr-l" for="obs">O que você viu?</label><textarea id="obs" rows="4" maxlength="400" placeholder="ex.: corte na borda, etiqueta arrancada"></textarea></div>' + blocoFoto("Foto do problema (ajuda muito)"),
       '<button class="btn lg" type="button" id="ok">Bloquear e avisar</button>');
     ligarFoto(function (d) { fotoD = d; });
@@ -438,7 +438,7 @@ body{margin:0}
       b.disabled = true;
       mandar(problema(p, obs), "Problema · " + p.tag).then(function (j) {
         if (j.peca) aplicar(j.peca);
-        return fotoDepois(p, fotoD).then(function () { fim("Cinta bloqueada", j.guardado ? "Sem internet: ficou guardado no celular e vai sozinho." : "Separe-a. O responsável vai avaliar."); });
+        return fotoDepois(p, fotoD).then(function () { fim("Material bloqueado", j.guardado ? "Sem internet: ficou guardado no celular e vai sozinho." : "Separe-o. O responsável vai avaliar."); });
       }).catch(function (e) { b.disabled = false; erro(e.message); });
     });
   }
@@ -448,7 +448,7 @@ body{margin:0}
     var p = peca(tag), volta = "#/p/" + encodeURIComponent(tag); if (!p) return ir("#/");
     if (p.lib !== "SIM" || !p.prox || p.prox <= D.hoje) return ir(volta + "/insp");
     pagina("Conferir a volta", p.produto + " · " + p.tag, "#/inspecionar",
-      '<div id="err"></div><div class="ci-caixa c-w">' + selo(p) + "<p>Olhe a cinta inteira. A próxima inspeção completa continua em <b>" + esc(dt(p.prox)) + "</b>.</p></div>" +
+      '<div id="err"></div><div class="ci-caixa c-w">' + selo(p) + "<p>Olhe o material inteiro. A próxima inspeção completa continua em <b>" + esc(dt(p.prox)) + "</b>.</p></div>" +
       '<div><label class="fr-l" for="prof">Quem está conferindo</label><input id="prof" maxlength="80" value="' + esc(ler(LS_PROF) || semNum(nome())) + '"></div>' +
       '<a class="btn ghost lg block" href="' + volta + '/insp">Achei um problema</a>',
       '<button class="btn lg" type="button" id="ok">Está boa: volta ao estoque</button>');
@@ -459,7 +459,7 @@ body{margin:0}
       b.disabled = true; salvar(LS_PROF, prof);
       mandar({ acao: "inspecao", tag: p.tag, tipo: "Extraordinária", data: D.hoje, ident: p.ident, resultado: "APROVADO", proxima: p.prox, profissional: prof, checks: {}, obs: "Conferência na devolução" }, "Conferência · " + p.tag).then(function (j) {
         if (j.peca) aplicar(j.peca);
-        fim("Conferida", j.guardado ? "Guardado no celular; vai quando voltar o sinal." : "Voltou para o estoque e pode ser usada de novo.", null, botoesDepois(p.tag));
+        fim("Conferida", j.guardado ? "Guardado no celular; vai quando voltar o sinal." : "Voltou para o estoque e pode ser usado de novo.", null, botoesDepois(p.tag));
       }).catch(function (e) { b.disabled = false; erro(e.message); });
     });
   }
@@ -481,14 +481,14 @@ body{margin:0}
     var campo = function (id, rot, v, extra) { return '<div><label class="fr-l" for="' + id + '">' + rot + '</label><input id="' + id + '" value="' + esc(pend(v) ? "" : v) + '" maxlength="60" ' + (extra || "") + "></div>"; };
     pagina(prim ? "Primeira inspeção" : "Inspeção", p.produto + " · " + p.tag, volta,
       '<div id="err"></div>' +
-      passo(1, "Onde a cinta está e quando", '<div class="fr-fgrid"><div class="full"><label class="fr-l" for="loc">Onde está</label>' + localSel("loc", pend(p.local) ? D.locais_fixos[0] : p.local, D.locais_fixos) + '</div><div class="full"><label class="fr-l" for="dta">Data da inspeção</label><input id="dta" type="date" max="' + hoje + '" value="' + hoje + '"></div></div>') +
-      passo(2, p.foto ? "Foto (já tem; tire outra se quiser)" : "Foto da cinta", '<div id="th"></div><label class="btn ghost lg block" style="cursor:pointer">' + I("cam") + 'Tirar foto<input type="file" accept="image/*" capture="environment" id="arq" hidden></label>') +
+      passo(1, "Onde o material está e quando", '<div class="fr-fgrid"><div class="full"><label class="fr-l" for="loc">Onde está</label>' + localSel("loc", pend(p.local) ? D.locais_fixos[0] : p.local, D.locais_fixos) + '</div><div class="full"><label class="fr-l" for="dta">Data da inspeção</label><input id="dta" type="date" max="' + hoje + '" value="' + hoje + '"></div></div>') +
+      passo(2, p.foto ? "Foto (já tem; tire outra se quiser)" : "Foto do material", '<div id="th"></div><label class="btn ghost lg block" style="cursor:pointer">' + I("cam") + 'Tirar foto<input type="file" accept="image/*" capture="environment" id="arq" hidden></label>') +
       passo(3, "A etiqueta do fabricante dá para ler?", duas("etq", [["S", "Sim"], ["N", "Não / não tem"]]) + '<div class="fr-fgrid" id="etqc" style="margin-top:10px">' + campo("fab", "Fabricante", p.fab) + campo("cap", "Capacidade", p.cap, 'placeholder="ex.: 6 t"') + campo("cmp", "Comprimento (m)", p.cmp, 'inputmode="decimal"') + campo("ser", "Nº série / lote", p.ser) + "</div>" +
         '<div style="margin-top:12px"><label class="fr-l" for="lau">Certificado / laudo do material (número)</label><input id="lau" maxlength="120" value="' + esc(p.lau || "") + '"></div>') +
-      passo(4, "Olhe a cinta inteira", '<div class="fr-note d" id="semetq" hidden style="margin-bottom:10px">' + I("alert") + "<div>Sem etiqueta legível a cinta <b>já conta como defeito</b>: não pode ser usada nem aprovada.</div></div>" + duas("def", [["nao", I("check") + "Sem defeito", "ok"], ["sim", I("alert") + "Tem defeito", "nc"]]) +
+      passo(4, "Olhe o material inteiro", '<div class="fr-note d" id="semetq" hidden style="margin-bottom:10px">' + I("alert") + "<div>Sem etiqueta legível o material <b>já conta como defeito</b>: não pode ser usado nem aprovado.</div></div>" + duas("def", [["nao", I("check") + "Sem defeito", "ok"], ["sim", I("alert") + "Tem defeito", "nc"]]) +
         '<p class="fr-muted" id="dic" style="margin:8px 0 0;font-size:13px"></p><div class="ci-chips" id="itens" style="margin-top:8px"></div>') +
       passo(5, "Sua decisão", duas("res", [["APROVADO", "Aprovada", "ok"], ["QUARENTENA", "Separar", "w"], ["REPROVADO", "Reprovada", "nc"]]) +
-        '<button type="button" class="link" id="nloc" style="margin-top:8px">Não achei a cinta</button>' +
+        '<button type="button" class="link" id="nloc" style="margin-top:8px">Não achei o material</button>' +
         '<div id="prxb" style="margin-top:12px"><label class="fr-l" for="prx">Próxima inspeção (você define a data)</label><input id="prx" type="date" min="' + hoje + '"></div>') +
       passo(6, "Quem inspecionou", '<input id="prof" aria-label="Profissional responsável" value="' + esc(ler(LS_PROF)) + '" placeholder="Nome do responsável" maxlength="80">') +
       '<div><label class="fr-l" for="obs">Observação</label><textarea id="obs" rows="2" maxlength="400"></textarea></div>',
@@ -523,9 +523,9 @@ body{margin:0}
       if (achou && !est.def) return erro("Passo 4: diga se tem defeito.");
       if (achou && est.def === "sim" && est.etq !== "N" && !itens.some(function (k) { return ch[k] === "NC"; })) return erro("Passo 4: toque no defeito que você viu.");
       if (!est.res) return erro("Passo 5: escolha a sua decisão.");
-      if (est.res === "APROVADO" && est.etq === "N") return erro("Sem etiqueta do fabricante a cinta não pode ser aprovada. Escolha Separar ou Reprovada.");
+      if (est.res === "APROVADO" && est.etq === "N") return erro("Sem etiqueta do fabricante o material não pode ser aprovado. Escolha Separar ou Reprovada.");
       if (est.res === "APROVADO" && !val("prx")) return erro("Passo 5: informe a data da próxima inspeção.");
-      if (achou && el("loc").value === "__outro" && !val("loc2")) return erro("Passo 1: escolha a frota onde a cinta está.");
+      if (achou && el("loc").value === "__outro" && !val("loc2")) return erro("Passo 1: escolha a frota onde o material está.");
       if (!prof) return erro("Passo 6: informe quem inspecionou.");
       var checks = {};
       if (achou) itens.forEach(function (k) { checks[k] = ch[k] || "OK"; });
@@ -534,7 +534,7 @@ body{margin:0}
         fabricante: val("fab"), capacidade: val("cap"), comprimento: val("cmp"), serie: val("ser"), local: localVal("loc"), laudo: val("lau") }, "Inspeção · " + p.tag).then(function (j) {
         if (j.peca) aplicar(j.peca);
         return fotoDepois(p, fotoD).then(function () {
-          fim(j.guardado ? "Guardado no celular" : est.res === "APROVADO" ? "Aprovada" : "Registrada e bloqueada", j.guardado ? "Sem internet: vai sozinho quando o sinal voltar." : p.produto + " · " + p.tag, null, botoesDepois(p.tag));
+          fim(j.guardado ? "Guardado no celular" : est.res === "APROVADO" ? "Aprovada" : "Registrado e bloqueado", j.guardado ? "Sem internet: vai sozinho quando o sinal voltar." : p.produto + " · " + p.tag, null, botoesDepois(p.tag));
         });
       }).catch(function (e) { b.disabled = false; b.textContent = "Salvar inspeção"; erro(e.message); });
     });
@@ -570,6 +570,6 @@ body{margin:0}
 })();
 </script>
 <script src="/ds/campo.js?v=1" defer></script>
-<script src="/icons/abertura.js?v=8" data-app="cintas"></script>
+<script src="/icons/abertura.js?v=9" data-app="cintas"></script>
 </body>
 </html>

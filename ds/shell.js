@@ -40,7 +40,7 @@
   var MENU = [
     ["Visão geral", [["painel", "Painel", "/gestao/painel/"]]],
     ["Compras", [["compras", "Requisições", "/gestao/compras/"], ["pedidos", "Pedidos de compra", "/gestao/compras/pedidos/"], ["autorizacoes", "Autorizações (canhotos)", "/gestao/"]]],
-    ["Operação", [["rdo", "RDOs", "/gestao/rdo/"], ["checklist", "Checklists", "/gestao/checklist/"], ["cintas", "Cintas e içamento", "/gestao/cintas/"]]],
+    ["Operação", [["rdo", "RDOs", "/gestao/rdo/"], ["checklist", "Checklists", "/gestao/checklist/"], ["cintas", "Materiais de içamento", "/gestao/cintas/"]]],
     // Frota (virada da parte 5, 10/12): Painel, Inventário, OS, Indicadores, Documentos, Lançamentos (lista antiga)
     ["Frota", [["frota-painel", "Painel da frota", "/gestao/frota/painel/"], ["frota-inv", "Inventário", "/gestao/frota/inventario/"], ["frota-os", "Ordens de serviço", "/gestao/frota/os/"],
       ["frota-ind", "Indicadores", "/gestao/frota/indicadores/"], ["documentos", "Documentos", "/gestao/frota/documentos/"], ["frota", "Lançamentos", "/gestao/frota/lancamentos/"]]],
