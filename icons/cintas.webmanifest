@@ -1,7 +1,7 @@
 {
   "id": "/cintas/",
-  "name": "HS Materiais de Içamento",
-  "short_name": "Içamento HS",
+  "name": "Retirada de materiais de içamento",
+  "short_name": "Retirada Içamento",
   "description": "Materiais de içamento (cintas, manilhas, lingas e acessórios): consultar, inspecionar, movimentar e fotografar (Campo).",
   "lang": "pt-BR",
   "start_url": "/cintas/",
