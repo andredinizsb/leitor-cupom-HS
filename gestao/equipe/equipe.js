@@ -12,6 +12,10 @@
   function br(i) { return i ? i.split("-").reverse().join("/") : ""; }
   function difd(d) { return Math.round((Date.parse(d + "T12:00:00Z") - Date.parse(D.hoje + "T12:00:00Z")) / 864e5); }
   function sit(x) { return !x ? "sem" : x.na ? "na" : !x.vencimento ? "sem" : x.vencimento < D.hoje ? "vencido" : difd(x.vencimento) <= AVISO ? "vencendo" : "ok"; }
+  // integração: a lista do cliente traz o dia em que foi feita; vale 1 ano (o servidor faz a mesma conta)
+  function ehInt(d) { return norm(d.nome) === "integracao"; }
+  function umAno(i) { var v = +i.slice(0, 4) + 1 + i.slice(4), d = new Date(v + "T12:00:00Z"); return d.toISOString().slice(0, 10) === v ? v : v.slice(0, 4) + "-02-28"; }
+  EQ.umAno = umAno;
   function prazo(n) { return n < 0 ? "vencido há " + -n + (n === -1 ? " dia" : " dias") : n === 0 ? "vence hoje" : n === 1 ? "vence amanhã" : n < 60 ? "em " + n + " dias" : "em " + Math.round(n / 30.4) + " meses"; }
   function ini(n) { var p = String(n).split(/\s+/); return ((p[0] || "")[0] + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase(); }
   function av(p, g) { return '<span class="eq-av g-' + CORES[p.id % 5] + (g ? " g" : "") + '" aria-hidden="true">' + esc(ini(p.nome)) + "</span>"; }
@@ -166,18 +170,19 @@
 
   /* ---------- mudar uma data ---------- */
   function editar(p, d, depois) {
-    var P = X.p[p], Q = X.d[d], C = X.c[Q.cliente_id], x = dado(p, d), s = sit(x), t = norm(Q.tipo), ig = [];
+    var P = X.p[p], Q = X.d[d], C = X.c[Q.cliente_id], x = dado(p, d), s = sit(x), t = norm(Q.tipo), ig = [], it = ehInt(Q), fe = (X.v[C.id][p] || {}).integracao || "";
     if (t) X.pc[p].forEach(function (c) { if (c !== C.id) X.dc[c].forEach(function (o) { if (norm(o.tipo) === t) ig.push(o); }); });
     var antes = !x ? "" : x.na ? "NA" : x.vencimento || "", dl = dialogo({ titulo: Q.nome, texto: esc(P.nome) + " · " + tag(C), botao: "Salvar",
       corpo: '<div class="eq-form"><div class="fr-note">' + H.I("cal") + "<div>Hoje consta: <b>" + (s === "na" ? "não se aplica" : s === "sem" ? "não informado" : br(x.vencimento) + "</b> (" + prazo(difd(x.vencimento)) + ")<b>") + "</b>" + (x && x.em ? '<br><span class="fr-muted">Atualizado em ' + esc(H.dataHora(x.em)) + (x.por ? " por " + esc(x.por) : "") + "</span>" : "") + (x && x.obs ? "<br>" + esc(x.obs) : "") + "</div></div>" +
-        '<label class="op"><input type="radio" name="t" value="data"' + (s !== "na" ? " checked" : "") + '> Vence em</label><input type="date" name="venc" min="2000-01-01" max="2100-12-31" aria-label="Novo vencimento" value="' + (x && x.vencimento || "") + '"><label class="op"><input type="radio" name="t" value="na"' + (s === "na" ? " checked" : "") + '> Não se aplica a este colaborador</label><label class="op"><input type="radio" name="t" value="sem"> Não informado (limpar)</label>' +
+        '<label class="op"><input type="radio" name="t" value="data"' + (s !== "na" ? " checked" : "") + '> ' + (it ? "Integração feita em" : "Vence em") + '</label><input type="date" name="venc" min="2000-01-01" max="' + (it ? D.hoje : "2100-12-31") + '" aria-label="' + (it ? "Dia da integração" : "Novo vencimento") + '" value="' + (it ? fe : x && x.vencimento || "") + '">' + (it ? '<div class="fr-muted fr-small" id="edV"></div>' : "") + '<label class="op"><input type="radio" name="t" value="na"' + (s === "na" ? " checked" : "") + '> Não se aplica a este colaborador</label><label class="op"><input type="radio" name="t" value="sem"> Não informado (limpar)</label>' +
         (ig.length ? '<div><span class="fr-l">Usar a mesma data também em</span>' + ig.map(function (o) { var y = dado(p, o.id); return '<label class="op"><input type="checkbox" class="tb" value="' + o.id + '"> ' + esc(X.c[o.cliente_id].nome) + " · " + esc(o.nome) + ' <span class="fr-muted">(' + (!y ? "não informado" : y.na ? "N/A" : br(y.vencimento)) + ")</span></label>"; }).join("") + "</div>" : "") +
         '<label class="campo">Observação (opcional)<input name="obs" maxlength="200" value=""></label></div>',
       salvar: function (f, fechar) {
-        var m = f.elements.t.value, v = f.elements.venc.value; if (m === "data" && !v) throw new Error("Escolha a nova data de vencimento.");
-        return post({ acao: "data", pessoa: p, doc: d, vencimento: m === "data" ? v : "", na: m === "na", antes: antes, obs: f.elements.obs.value, tambem: m === "sem" ? [] : Array.prototype.map.call(f.querySelectorAll(".tb:checked"), function (c) { return +c.value; }) }).then(function () { fechar(); if (depois) depois(); });
+        var m = f.elements.t.value, v = f.elements.venc.value; if (m === "data" && !v) throw new Error(it ? "Escolha o dia em que a integração foi feita." : "Escolha a nova data de vencimento.");
+        return post({ acao: "data", pessoa: p, doc: d, vencimento: m === "data" && !it ? v : "", feita: m === "data" && it ? v : "", na: m === "na", antes: antes, obs: f.elements.obs.value, tambem: m === "sem" ? [] : Array.prototype.map.call(f.querySelectorAll(".tb:checked"), function (c) { return +c.value; }) }).then(function () { fechar(); if (depois) depois(); });
       } });
-    var vi = dl.querySelector('[name="venc"]'); vi.addEventListener("input", function () { dl.querySelector('[value="data"]').checked = true; }); vi.focus();
+    var vi = dl.querySelector('[name="venc"]'); vi.addEventListener("input", function () { dl.querySelector('[value="data"]').checked = true; mostra(); }); vi.focus();
+    function mostra() { if (it) dl.querySelector("#edV").textContent = vi.value ? "Vence em " + br(umAno(vi.value)) + " (1 ano depois)." : "O vencimento é calculado: 1 ano depois."; } mostra();
   }
 
   /* ---------- ficha: todos os clientes lado a lado ---------- */
@@ -186,7 +191,7 @@
     function pintar() {
       var P = X.p[p]; if (!P) { dl.remove(); return; }
       var cs = D.clientes.filter(function (c) { return X.v[c.id][p]; }), rows = {}, ord = [];
-      cs.forEach(function (c) { X.dc[c.id].forEach(function (d) { var k = d.tipo ? norm(d.tipo) : c.id + "#" + d.id; if (rows[k] && rows[k].d[c.id]) k += "#" + d.id; if (!rows[k]) { rows[k] = { n: d.tipo || d.nome, d: {} }; ord.push(k); } rows[k].d[c.id] = d; }); });
+      cs.forEach(function (c) { X.dc[c.id].forEach(function (d) { var k = ehInt(d) ? "integracao" : d.tipo ? norm(d.tipo) : c.id + "#" + d.id; if (rows[k] && rows[k].d[c.id]) k += "#" + d.id; if (!rows[k]) { rows[k] = { n: d.tipo || d.nome, d: {} }; ord.push(k); } rows[k].d[c.id] = d; }); });
       ord.sort(function (a, b) { return rows[a].n.localeCompare(rows[b].n, "pt-BR", { numeric: true }); });
       ord = ord.filter(function (k) { return cs.some(function (c) { var d = rows[k].d[c.id]; return d && sit(dado(p, d.id)) !== "na"; }); }).concat(ord.filter(function (k) { return !cs.some(function (c) { var d = rows[k].d[c.id]; return d && sit(dado(p, d.id)) !== "na"; }); }));
       dl.querySelector("h3").innerHTML = '<span style="display:flex;gap:14px;align-items:center">' + av(P, 1) + '<span style="min-width:0">' + esc(P.nome) + '<span class="fr-muted" style="display:block;font-size:14px;font-weight:400">' + esc([P.funcao, P.empresa === "MC" ? "MC Manutenções" : P.empresa === "HS" ? "HS Eletricidade" : ""].filter(Boolean).join(" · ")) + "</span></span></span>";
