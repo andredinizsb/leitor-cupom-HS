@@ -80,7 +80,8 @@
 
   // cartões de atenção: [chave, ícone, rótulo, link]
   var T = [["req", "compras", "Requisições novas", "/gestao/compras/"], ["aut", "autorizacoes", "Autorizações pendentes", "/gestao/"], ["rdo", "rdo", "RDOs aguardando assinatura", "/gestao/rdo/"],
-    ["pend", "frota", "Pendências da oficina", "/gestao/frota/#pend"], ["docs", "documentos", "Documentos da frota", "/gestao/frota/documentos/"], ["chk", "checklist", "Checklists com problema", "/gestao/checklist/"]];
+    ["pend", "frota", "Pendências da oficina", "/gestao/frota/#pend"], ["docs", "documentos", "Documentos da frota", "/gestao/frota/documentos/"], ["chk", "checklist", "Checklists com problema", "/gestao/checklist/"],
+    ["equipe", "equipe", "Documentos da equipe", "/gestao/equipe/"]];
   function tiles() {
     $("att").innerHTML = T.map(function (t) { return '<a class="at-c" id="at-' + t[0] + '" href="' + t[3] + '"><span class="ic">' + I(t[1]) + '</span><b><span class="hs-skel" style="width:48px;height:28px"></span></b><span class="rot">' + t[2] + '</span><span class="det"></span></a>'; }).join("");
   }
@@ -128,6 +129,10 @@
       (j.documentos || []).forEach(function (d) { if (d.vencimento && d.vencimento < h) v++; else if (d.vencimento && d.vencimento <= lim) p++; });
       tile("docs", v + p, v ? v + " vencido(s)" + (p ? " · " + p + " vencem em 30 dias" : "") : (p ? p + " vencem em 30 dias" : ""), v ? "crit" : null);
     }).catch(function () { falhou("docs"); });
+    api("/api/gestao/equipe?contagem=1").then(function (j) {
+      var c = j.contagem, v = c.vencido, p = c.vencendo;
+      tile("equipe", v + p, v ? v + " vencido(s)" + (p ? " · " + p + " vencem em 30 dias" : "") : (p ? p + " vencem em 30 dias" : ""), v ? "crit" : null);
+    }).catch(function () { falhou("equipe"); });
     api("/api/gestao/checklist?de=" + dia(new Date(Date.now() - 7 * 864e5)) + "&ate=" + dia(hoje)).then(function (j) {
       var L = j.checklists || [], pb = L.filter(function (c) { return c.itens_problema && c.itens_problema.length; }).length;
       tile("chk", pb, L.length + " checklist(s) nos últimos 7 dias");
