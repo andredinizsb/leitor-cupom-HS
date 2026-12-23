@@ -3,6 +3,18 @@
 // POST { acao: data | cliente | documento | pessoa | vincular | desvincular | arquivar | ordem | emails | importar, ... } (lib/docs-equipe.js)
 import { resp, origemOk, semBanco, ERRO_BANCO } from "../../../lib/aut.js";
 import * as E from "../../../lib/docs-equipe.js";
+import { enviarEmail } from "../../../lib/smtp.js";
+
+// endereço NOVO na lista do e-mail diário recebe o resumo de hoje na hora, direto daqui (os que já estavam na lista não recebem de novo)
+async function boasVindas(env, novos) {
+  const m = E.emailResumo(await E.tudo(env.DB)), r = { enviados: [], falharam: [] };
+  const html = '<p style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#14171C;max-width:680px">Seu e-mail foi incluído no resumo diário dos documentos da equipe HS. Este é o de hoje; os próximos chegam de segunda a sexta, de manhã.</p>' + m.html;
+  for (let i = 0; i < novos.length; i += 4) await Promise.all(novos.slice(i, i + 4).map(async function (e) {
+    const x = await enviarEmail(env, { para: e, assunto: m.assunto, html: html });
+    (x.ok ? r.enviados : r.falharam).push(e);
+  }));
+  return r;
+}
 
 export async function onRequestGet({ request, env, data }) {
   if (semBanco(env)) return resp(ERRO_BANCO, 503);
@@ -17,6 +29,8 @@ export async function onRequestPost({ request, env, data }) {
   if (!origemOk(request)) return resp({ ok: false, erro: "origem_nao_permitida" }, 403);
   if (semBanco(env)) return resp(ERRO_BANCO, 503);
   let d; try { d = await request.json(); } catch (e) { return resp({ ok: false, erro: "json_invalido" }, 400); }
+  const antes = d && d.acao === "emails" ? (await E.tudo(env.DB)).emails : null;
   const r = await E.acao(env.DB, d || {}, (data && data.quem) || "gestao"), st = r._st || 200; delete r._st;
+  if (antes && r.ok) { const novos = r.emails.filter(function (e) { return !antes.includes(e); }); if (novos.length) Object.assign(r, await boasVindas(env, novos)); }
   return resp(r, st);
 }

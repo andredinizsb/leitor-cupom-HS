@@ -263,9 +263,14 @@
     H.csv("documentos da equipe " + D.hoje + ".csv", ["Cliente", "Obra", "Colaborador", "Função", "Empresa", "Documento", "Vencimento", "Situação", "Dias"], L);
   });
   el("btMail").addEventListener("click", function () {
-    if (!D) return; dialogo({ titulo: "E-mail diário", texto: "De segunda a sexta, depois das 7h, o computador do escritório manda o resumo para o e-mail da HS já usado nos avisos da frota. Aqui você inclui mais pessoas <b>da equipe HS</b>. Nunca coloque e-mail de cliente.",
+    if (!D) return; dialogo({ titulo: "E-mail diário", texto: "De segunda a sexta, depois das 7h, o computador do escritório manda o resumo para o e-mail da HS já usado nos avisos da frota. Aqui você inclui mais pessoas <b>da equipe HS</b>. Quem for incluído recebe o resumo de hoje assim que você salvar. Nunca coloque e-mail de cliente.",
       corpo: '<div class="eq-form"><label class="campo">Mandar também para (um por linha)<textarea name="em" rows="3" style="padding:9px 12px" placeholder="nome@hseletricidade.com.br">' + esc((D.emails || []).join("\n")) + '</textarea></label><div><span class="fr-l">Prévia do e-mail de hoje</span><iframe title="Prévia do e-mail" src="' + URLA + '?email=1" style="width:100%;height:46vh;border:1px solid var(--border);border-radius:var(--r-md);background:#fff"></iframe></div></div>',
-      salvar: function (f, fechar) { return post({ acao: "emails", emails: f.elements.em.value }).then(fechar); } });
+      salvar: function (f, fechar) { return post({ acao: "emails", emails: f.elements.em.value }).then(function (r) {
+        fechar(); var t = [];
+        if (r.enviados && r.enviados.length) t.push("Resumo de hoje enviado para " + esc(r.enviados.join(", ")) + ".");
+        if (r.falharam && r.falharam.length) t.push("O endereço foi salvo, mas o envio de agora falhou para " + esc(r.falharam.join(", ")) + ". O resumo diário tenta de novo no próximo dia útil.");
+        if (t.length) dialogo({ titulo: "E-mail diário", texto: t.join("<br>") });
+      }); } });
   });
   var h = /v=(\w+)(?:&c=(\d+))?/.exec(location.hash); if (h) { F.v = h[1]; F.c = +h[2] || 0; }
   EQ.pronto = carregar().catch(function (e) { app.innerHTML = H.erroHtml(e); throw e; }); EQ.pronto.catch(function () {});
