@@ -5,5 +5,9 @@
   Cache-Control: no-cache
 /ds/*
   Cache-Control: no-cache
+/entrar/*
+  Cache-Control: no-store
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
 /sw.js
   Cache-Control: no-cache

@@ -67,7 +67,7 @@
   side.className = "hs-side"; side.id = "hsSide"; side.setAttribute("aria-label", "Menu da gestão");
   side.innerHTML = '<a class="hs-marca" href="/gestao/painel/"><img src="/icons/gestao.svg" alt=""><span><b>HS Gestão</b><small>Escritório · Suprimentos</small></span></a>' +
     '<nav class="hs-nav">' + nav + "</nav>" +
-    '<div class="hs-pe"><div class="hs-user"><span class="av" id="hsAv" aria-hidden="true">HS</span><span style="min-width:0"><span class="quem" id="quem"></span><small>Login HS (Cloudflare Access)</small></span></div>' +
+    '<div class="hs-pe"><div class="hs-user"><span class="av" id="hsAv" aria-hidden="true">HS</span><span style="min-width:0"><span class="quem" id="quem"></span><small id="hsLogin">Login HS</small></span></div>' +
     '<div class="hs-tema" role="group" aria-label="Tema"><button type="button" data-t="">' + icone("auto") + 'Sistema</button><button type="button" data-t="light">' + icone("sol") + 'Claro</button><button type="button" data-t="dark">' + icone("lua") + "Escuro</button></div></div>";
   var top = document.createElement("div");
   top.className = "hs-top";
@@ -119,9 +119,18 @@
   var stl = document.createElement("style");
   stl.textContent = ".hs-so-consulta :is(" + BOTOES + "){display:none!important}.hs-aviso-perfil{margin:0 0 12px}";
   document.head.appendChild(stl);
+  // login vencido: volta para a tela de entrada, guardando a página
+  function vencido(j) { if (j && j.erro === "sessao") location.href = "/entrar/?volta=" + encodeURIComponent(location.pathname + location.search); }
   function aplicar(a) {
     if (document.readyState === "loading") return document.addEventListener("DOMContentLoaded", function () { aplicar(a); });
     if (!a || !a.eu) return;
+    if (a.modo === "app") {
+      var bs = document.createElement("button"); bs.type = "button"; bs.className = "link"; bs.textContent = "Sair"; bs.style.fontSize = "13px";
+      bs.addEventListener("click", function () {
+        fetch("/api/entrar", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"acao":"sair"}' }).then(function (r) { if (!r.ok) throw 0; try { sessionStorage.clear(); } catch (e) {} location.href = "/entrar/"; }).catch(function () { alert("Não consegui sair. Confira a internet e tente de novo."); });
+      });
+      var lg = side.querySelector("#hsLogin"); lg.textContent = ""; lg.appendChild(bs);
+    }
     var p = a.eu.perfis || [], precisa = PERFIL[mod];
     if (a.eu.admin && !side.querySelector('[data-cont="acessos"]')) {
       var g = document.createElement("div"); g.className = "grp"; g.textContent = "Administração";
@@ -140,14 +149,15 @@
   try { ac = JSON.parse(sessionStorage.getItem(KP) || "null"); } catch (e) {}
   if (ac && Date.now() - ac.t < 12e4) aplicar(ac.a);
   else fetch("/api/gestao/acessos").then(function (r) { return r.json(); }).then(function (j) {
-    if (!j || !j.ok) return;
-    var a = { eu: j.eu }; aplicar(a);
+    vencido(j); if (!j || !j.ok) return;
+    var a = { eu: j.eu, modo: j.login_modo }; aplicar(a);
     try { sessionStorage.setItem(KP, JSON.stringify({ t: Date.now(), a: a })); } catch (e) {}
   }).catch(function () {});
   // resposta "sem_perfil" de qualquer tela: mensagem clara na hora
   var f0 = window.fetch.bind(window);
   window.fetch = function (u, op) {
     return f0(u, op).then(function (r) {
+      if (r.status === 401) r.clone().json().then(vencido).catch(function () {});
       if (r.status === 403) r.clone().json().then(function (j) { if (j && j.erro === "sem_perfil") alert(j.msg); }).catch(function () {});
       return r;
     });

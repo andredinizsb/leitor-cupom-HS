@@ -23,21 +23,32 @@ section.bloco h2{font-size:17px;margin:0 0 4px}section.bloco>p{margin:0 0 12px;c
 </style>
 </head>
 <body data-mod="acessos">
-<script src="/ds/shell.js?v=6"></script>
+<script src="/ds/shell.js?v=7"></script>
 <main>
   <header class="hs-ph"><div class="tt"><div class="hs-crumbs"><a href="/gestao/painel/">Gestão</a> / Administração</div><h1>Acessos</h1>
-    <p>Quem pode alterar cada área da gestão e o PIN dos colaboradores nos apps de campo.</p></div></header>
+    <p>Quem entra na gestão, o que cada pessoa pode alterar e o PIN dos colaboradores nos apps de campo.</p></div></header>
   <div id="aviso"></div>
   <div id="conteudo" hidden>
+  <section class="bloco" id="bLogin">
+    <h2>Login por e-mail</h2>
+    <p id="lTexto"></p>
+    <button class="btn ghost" type="button" id="lTeste">Enviar e-mail de teste</button> <button class="btn" type="button" id="lModo"></button>
+  </section>
   <section class="bloco">
-    <h2>Perfis da gestão</h2>
-    <p>Pelo e-mail do login (Cloudflare Access). Consultar continua livre para todos que entram; o perfil libera <b>alterar</b>. E-mail cadastrado sem nenhum perfil = só consulta.</p>
+    <h2>Pessoas da gestão</h2>
+    <p>Salvar um e-mail aqui <b>libera a entrada</b> dessa pessoa. Todos que entram podem consultar tudo; o perfil libera <b>alterar</b>. Sem nenhum perfil = só consulta.</p>
+    <div id="lNovo"></div>
     <div class="form"><label>E-mail<input type="email" id="pEmail" placeholder="nome@empresa.com.br" autocomplete="off"></label><label>Nome (opcional)<input id="pNome"></label></div>
     <div class="chk" id="pPerfis"></div>
-    <button class="btn" type="button" id="pSalvar">Salvar perfis</button>
-    <div class="wrap" style="margin-top:12px"><table class="tabela"><thead><tr><th>E-mail</th><th>Perfis</th><th class="opc">Atualizado</th><th></th></tr></thead><tbody id="pLista"></tbody></table></div>
-    <div class="chk" style="margin-top:12px"><label><input type="checkbox" id="cRestrito"> <span><b>Somente quem está na lista</b> pode alterar. Desligado (transição): quem não está na lista continua com o acesso de hoje.</span></label></div>
+    <button class="btn" type="button" id="pSalvar">Salvar e liberar</button>
+    <div class="wrap" style="margin-top:12px"><table class="tabela"><thead><tr><th>E-mail</th><th>Entrada</th><th>Perfis</th><th class="opc">Atualizado</th><th></th></tr></thead><tbody id="pLista"></tbody></table></div>
+    <div class="chk" id="linRestrito" style="margin-top:12px"><label><input type="checkbox" id="cRestrito"> <span><b>Somente quem está na lista</b> pode alterar. Desligado (transição): quem não está na lista continua com o acesso de hoje.</span></label></div>
     <div class="m" id="fixos"></div>
+  </section>
+  <section class="bloco">
+    <h2>Entradas na gestão</h2>
+    <p>Quem entrou, tentou entrar ou teve o acesso alterado (últimos 100 registros).</p>
+    <div class="wrap"><table class="tabela"><thead><tr><th>Quando</th><th>O que houve</th><th>E-mail</th><th class="opc">Aparelho</th><th class="opc">Rede (IP)</th></tr></thead><tbody id="gLista"></tbody></table></div>
   </section>
   <section class="bloco">
     <h2>PIN dos apps de campo</h2>
@@ -66,6 +77,14 @@ section.bloco h2{font-size:17px;margin:0 0 4px}section.bloco>p{margin:0 0 12px;c
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function br(iso) { if (!iso) return ""; var d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }); }
   var SIT = { ok: ["PIN ok", "s-ok"], sem_pin: ["sem PIN", ""], pin_invalido: ["PIN errado (aceito)", "s-ruim"], bloqueado_pin: ["recusado: sem PIN", "s-ruim"], bloqueado_limite: ["recusado: limite", "s-ruim"] };
+  var ENT = { pediu_codigo: "pediu código", codigo_enviado: "código enviado", envio_falhou: "FALHA no envio do e-mail", errou: "código ou link errado", entrou: "entrou", saiu: "saiu", pediu_acesso: "pediu acesso", perfis: "perfis alterados",
+    liberar: "entrada liberada", bloquear: "bloqueado", derrubar: "desconectado", removido: "removido", gerou_link: "link de entrada criado", email_teste: "e-mail de teste", login_modo: "troca do login" };
+  function entrada(u) {
+    var e = esc(u.email), b = function (a, t) { return ' <button class="btn ghost pq" type="button" data-u="' + a + '" data-e="' + e + '">' + t + "</button>"; };
+    return u.situacao === "ativo" ? '<span class="badge s-ok">Liberada</span><div class="m">' + (u.ultimo_em ? "último: " + esc(br(u.ultimo_em)) : "ainda não entrou") + "</div>" + b("link", "Link") + b("derrubar", "Desconectar") + b("bloquear", "Bloquear") :
+      u.situacao === "pendente" ? '<span class="badge s-warn">Pediu acesso</span><div>' + b("liberar", "Liberar (só consulta)") + "</div>" :
+      u.situacao === "bloqueado" ? '<span class="badge s-danger">Bloqueada</span><div>' + b("liberar", "Desbloquear") + "</div>" : '<span class="badge s-neutral">Não liberada</span><div class="m">edite e salve para liberar</div>';
+  }
   function aviso(t, ok) { $("aviso").innerHTML = t ? '<div class="msg' + (ok ? " ok" : "") + '">' + esc(t) + "</div>" : ""; }
   function post(corpo) {
     return fetch("/api/gestao/acessos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) })
@@ -82,9 +101,17 @@ section.bloco h2{font-size:17px;margin:0 0 4px}section.bloco>p{margin:0 0 12px;c
       if (!$("pPerfis").children.length) $("pPerfis").innerHTML = Object.keys(P).map(function (k) { return '<label><input type="checkbox" value="' + k + '"> ' + esc(P[k]) + "</label>"; }).join("");
       $("pLista").innerHTML = (j.usuarios || []).map(function (u) {
         var ps = String(u.perfis || "").split(",").filter(Boolean);
-        return "<tr><td><b>" + esc(u.email) + "</b>" + (u.nome ? '<div class="m">' + esc(u.nome) + "</div>" : "") + "</td><td>" + (ps.length ? ps.map(function (p) { return '<span class="tag">' + esc(p) + "</span>"; }).join("") : '<span class="m">só consulta</span>') +
+        return "<tr><td><b>" + esc(u.email) + "</b>" + (u.nome ? '<div class="m">' + esc(u.nome) + "</div>" : "") + "</td><td>" + entrada(u) + "</td><td>" + (ps.length ? ps.map(function (p) { return '<span class="tag">' + esc(p) + "</span>"; }).join("") : '<span class="m">só consulta</span>') +
           '</td><td class="opc m">' + esc(br(u.atualizado_em)) + " " + esc(u.atualizado_por || "") + '</td><td><button class="btn ghost pq" type="button" data-ed="' + esc(u.email) + '">Editar</button> <button class="btn ghost pq" type="button" data-rm="' + esc(u.email) + '">Remover</button></td></tr>';
-      }).join("") || '<tr><td colspan="4" class="vazio">Ninguém na lista ainda: todos que entram pelo login têm o acesso de hoje.</td></tr>';
+      }).join("") || '<tr><td colspan="5" class="vazio">Ninguém na lista ainda.</td></tr>';
+      var app = j.login_modo === "app";
+      $("linRestrito").hidden = app;
+      $("lTexto").textContent = (app ? "Ligado: a gestão abre com e-mail e código." : "Em teste: a gestão ainda abre pelo Cloudflare. Teste a entrada em hsgestao.app/entrar antes de ligar.") + (j.email_ligado ? "" : " Falta configurar a conta de e-mail no painel do Cloudflare.");
+      $("lModo").textContent = app ? "Voltar para o login do Cloudflare" : "Ligar o login por e-mail"; $("lModo").className = app ? "btn red" : "btn"; $("lModo").hidden = j.modo_fixo;
+      $("lTeste").disabled = !j.email_ligado;
+      $("gLista").innerHTML = (j.entradas || []).map(function (e) {
+        return "<tr><td>" + esc(br(e.em)) + '</td><td class="' + (e.situacao === "entrou" ? "s-ok" : /errou|falhou|bloquear/.test(e.situacao) ? "s-ruim" : "") + '">' + esc(ENT[e.situacao] || e.situacao) + (e.obs ? '<div class="m">' + esc(e.obs) + "</div>" : "") + "</td><td>" + esc(e.email || "—") + '</td><td class="opc m">' + esc(e.aparelho) + '</td><td class="opc m">' + esc(e.ip) + "</td></tr>";
+      }).join("") || '<tr><td colspan="5" class="vazio">Nenhum registro ainda.</td></tr>';
       $("cRestrito").checked = j.config.gestao_restrito === "1";
       $("fixos").textContent = j.admins_fixos && j.admins_fixos.length ? "Administradores fixos (variável GESTAO_ADMINS no Cloudflare): " + j.admins_fixos.join(", ") : "";
       $("cModo").value = j.config.campo_pin; $("cLimite").value = j.config.campo_limite_hora;
@@ -106,12 +133,26 @@ section.bloco h2{font-size:17px;margin:0 0 4px}section.bloco>p{margin:0 0 12px;c
     var ps = Array.prototype.slice.call($("pPerfis").querySelectorAll("input:checked")).map(function (x) { return x.value; });
     post({ acao: "perfil", email: $("pEmail").value.trim(), nome: $("pNome").value.trim(), perfis: ps }).then(function (j) { if (j.ok) { $("pEmail").value = ""; $("pNome").value = ""; $("pPerfis").querySelectorAll("input").forEach(function (x) { x.checked = false; }); } });
   });
+  $("lTeste").addEventListener("click", function () { $("lTeste").disabled = true; post({ acao: "testar_email" }).then(function () { $("lTeste").disabled = false; }); });
+  $("lModo").addEventListener("click", function () {
+    var app = D.login_modo === "app";
+    if (confirm(app ? "Voltar a usar o login do Cloudflare? Só funciona se o Cloudflare Access ainda estiver ligado no painel. Se ele já foi desligado, ninguém entra." : "A partir de agora a gestão só abre com e-mail e código, para quem está liberado nesta lista. Confirmar?")) post({ acao: "login_modo", modo: app ? "access" : "app" });
+  });
   $("pLista").addEventListener("click", function (e) {
+    var bt = e.target.closest("[data-u]");
+    if (bt) {
+      var ac = bt.getAttribute("data-u"), em = bt.getAttribute("data-e");
+      if ((ac === "bloquear" || ac === "derrubar") && !confirm((ac === "bloquear" ? "Bloquear " : "Desconectar ") + em + "?")) return;
+      post({ acao: ac, email: em }).then(function (j) {
+        if (j.ok && j.link) { $("lNovo").innerHTML = '<div class="msg ok">Link de entrada de <b>' + esc(j.email) + '</b> (vale uma vez, por 24 horas). Mande só para essa pessoa:<br><input readonly style="width:100%;margin-top:8px;padding:8px" value="' + esc(j.link) + '"></div>'; $("lNovo").querySelector("input").select(); }
+      });
+      return;
+    }
     var ed = e.target.closest("[data-ed]"), rm = e.target.closest("[data-rm]");
     if (ed) { var u = D.usuarios.filter(function (x) { return x.email === ed.getAttribute("data-ed"); })[0]; if (!u) return;
       $("pEmail").value = u.email; $("pNome").value = u.nome || ""; var ps = String(u.perfis || "").split(",");
       $("pPerfis").querySelectorAll("input").forEach(function (x) { x.checked = ps.indexOf(x.value) >= 0; }); $("pEmail").focus(); }
-    if (rm && confirm("Tirar " + rm.getAttribute("data-rm") + " da lista?")) post({ acao: "remover", email: rm.getAttribute("data-rm") });
+    if (rm && confirm("Remover " + rm.getAttribute("data-rm") + "? Essa pessoa deixa de entrar.")) post({ acao: "remover", email: rm.getAttribute("data-rm") });
   });
   $("cRestrito").addEventListener("change", function () {
     var v = $("cRestrito").checked;

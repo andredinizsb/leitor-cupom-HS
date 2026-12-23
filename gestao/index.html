@@ -30,7 +30,7 @@
 </style>
 </head>
 <body data-mod="autorizacoes">
-<script src="/ds/shell.js?v=6"></script>
+<script src="/ds/shell.js?v=7"></script>
 <main>
   <header class="hs-ph"><div class="tt"><div class="hs-crumbs"><a href="/gestao/painel/">Gestão</a> / Compras</div><h1>Autorizações (canhotos)</h1>
     <p>Pedidos de abastecimento e material vindos do campo: aprove com assinatura, emita o canhoto e acompanhe o atendimento.</p></div>
@@ -91,7 +91,7 @@
       dados = j.autorizacoes; contagem = j.contagem || {}; $("quem").textContent = j.quem || "";
       desenhar();
     }).catch(function (e) {
-      aviso(e && e.message === "login" ? "Acesso negado. Entre com o login da HS (Cloudflare Access) e recarregue a página." : "Não consegui carregar a lista.");
+      aviso(e && e.message === "login" ? "Seu login venceu. Recarregue a página para entrar de novo." : "Não consegui carregar a lista.");
     });
   }
   function desenhar() {

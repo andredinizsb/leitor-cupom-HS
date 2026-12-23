@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Entrar · Gestão HS</title>
+<link rel="icon" href="/icons/gestao.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/gestao-apple.png">
+<meta name="theme-color" content="#0E1217">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ds/hs.css?v=1">
+<style>
+body{min-height:100vh;display:grid;place-items:center;padding:20px}
+.caixa{width:100%;max-width:400px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);padding:28px 24px}
+.topo{display:flex;align-items:center;gap:12px;margin-bottom:20px}.topo img{width:44px;height:44px}.topo b{display:block;font-size:17px}.topo small{color:var(--text-muted);font-size:13px}
+h1{font-size:20px;line-height:28px;margin:0 0 4px}.sub{margin:0 0 16px;color:var(--text-muted);font-size:14px}
+label{display:grid;gap:6px;font-size:14px;font-weight:600;margin:0 0 14px}
+input{width:100%;min-height:46px;padding:10px 12px}
+#codigo{font-size:26px!important;letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums}
+.btn{width:100%;min-height:46px}.pe{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;justify-content:space-between}
+</style>
+</head>
+<body>
+<main class="caixa">
+  <div class="topo"><img src="/icons/gestao.svg" alt=""><div><b>HS Gestão</b><small>Área de gestão</small></div></div>
+  <div id="aviso" role="status" aria-live="polite"></div>
+
+  <form id="fEmail" hidden><h1>Entrar</h1><p class="sub">Digite seu e-mail para receber um código de 6 números.</p>
+    <label>E-mail<input type="email" id="email" autocomplete="email" inputmode="email" required maxlength="120"></label>
+    <button class="btn" type="submit">Receber código</button>
+    <div class="pe"><button class="link" type="button" data-ir="fPedir">Pedir acesso</button><a href="/inicio/">Apps de campo</a></div></form>
+
+  <form id="fCodigo" hidden><h1>Digite o código</h1><p class="sub">Se <b id="para"></b> tiver acesso, o código chega em instantes. Olhe também o lixo eletrônico. Ele vale 10 minutos.</p>
+    <label>Código<input id="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label>
+    <button class="btn" type="submit">Entrar</button>
+    <div class="pe"><button class="link" type="button" id="denovo">Enviar outro código</button><button class="link" type="button" data-ir="fEmail">Trocar o e-mail</button></div></form>
+
+  <form id="fPedir" hidden><h1>Pedir acesso</h1><p class="sub">O administrador recebe o pedido e libera o que você pode usar.</p>
+    <label>Nome<input id="pNome" autocomplete="name" required maxlength="80"></label>
+    <label>E-mail<input type="email" id="pEmail" autocomplete="email" required maxlength="120"></label>
+    <button class="btn" type="submit">Enviar pedido</button>
+    <div class="pe"><button class="link" type="button" data-ir="fEmail">Voltar</button></div></form>
+
+  <form id="fLink" hidden><h1>Link de entrada</h1><p class="sub">Este link vale uma vez só. Use no aparelho em que você vai trabalhar.</p>
+    <button class="btn" type="submit">Entrar neste aparelho</button>
+    <div class="pe"><button class="link" type="button" data-ir="fEmail">Entrar com e-mail</button></div></form>
+
+  <section id="fDentro" hidden><h1>Você entrou</h1><p class="sub" id="dTexto"></p>
+    <a class="btn" id="dIr" href="/gestao/painel/">Abrir a gestão</a>
+    <div class="pe"><button class="link" type="button" id="sair">Sair</button><a href="/inicio/">Apps de campo</a></div></section>
+</main>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); }, desafio = "", token = "", TELAS = ["fEmail", "fCodigo", "fPedir", "fLink", "fDentro"];
+  try { var t = localStorage.getItem("hsTema"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+  // para onde voltar: só caminhos da própria gestão
+  var volta = new URLSearchParams(location.search).get("volta") || "";
+  if (!/^\/(gestao|api\/gestao)\/[^\\\s]*$/.test(volta) || volta.indexOf("//") >= 0 || volta.indexOf("..") >= 0) volta = "/gestao/painel/";
+  function aviso(m, tipo) { var a = $("aviso"); a.textContent = ""; if (!m) return; var d = document.createElement("div"); d.className = "msg " + (tipo || "err"); d.textContent = m; a.appendChild(d); }
+  function ir(n) { TELAS.forEach(function (x) { $(x).hidden = x !== n; }); var i = $(n).querySelector("input"); if (i) i.focus(); }
+  function api(corpo) {
+    return fetch("/api/entrar", corpo ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) } : { cache: "no-store" })
+      .then(function (r) { return r.json(); }).catch(function () { return { ok: false, msg: "Sem resposta. Confira a internet e tente de novo." }; });
+  }
+  function ligar(id, fn) { $(id).addEventListener("submit", function (e) { e.preventDefault(); var b = $(id).querySelector("[type=submit]"); if (b.disabled) return; b.disabled = true; aviso(""); fn().then(function () { b.disabled = false; }); }); }
+  function limpar() { try { Object.keys(sessionStorage).forEach(function (k) { if (/^hs(Acesso|Cont_)/.test(k)) sessionStorage.removeItem(k); }); } catch (e) {} }
+  function dentro(email, modo) {
+    $("dTexto").textContent = modo === "app" ? "Conectado como " + email + "." : "Deu certo, " + email + "! O login novo está em teste: por enquanto a gestão ainda abre pelo Cloudflare.";
+    $("dIr").href = volta; ir("fDentro");
+  }
+  function entrou(j) { limpar(); if (j.modo === "app") location.replace(volta); else dentro(j.email, j.modo); }
+  function pedirCodigo() {
+    return api({ acao: "codigo", email: $("email").value }).then(function (j) {
+      if (!j.ok) return aviso(j.msg || "Não deu certo. Tente de novo.");
+      desafio = j.desafio; $("para").textContent = $("email").value.trim(); $("codigo").value = ""; ir("fCodigo");
+    });
+  }
+  ligar("fEmail", pedirCodigo);
+  ligar("fCodigo", function () { return api({ acao: "entrar", desafio: desafio, codigo: $("codigo").value }).then(function (j) { if (j.ok) entrou(j); else { aviso(j.msg); $("codigo").select(); } }); });
+  ligar("fLink", function () { return api({ acao: "link", token: token }).then(function (j) { if (j.ok) entrou(j); else { ir("fEmail"); aviso(j.msg); } }); });
+  ligar("fPedir", function () { return api({ acao: "pedir", nome: $("pNome").value, email: $("pEmail").value }).then(function (j) { if (j.ok) ir("fEmail"); aviso(j.msg, j.ok ? "ok" : "err"); }); });
+  $("denovo").addEventListener("click", function () { aviso(""); pedirCodigo().then(function () { if (!$("aviso").textContent) aviso("Pedimos outro código. Use só o mais novo.", "info"); }); });
+  $("sair").addEventListener("click", function () { api({ acao: "sair" }).then(function () { limpar(); ir("fEmail"); aviso("Você saiu.", "ok"); }); });
+  document.querySelectorAll("[data-ir]").forEach(function (b) { b.addEventListener("click", function () { aviso(""); ir(b.getAttribute("data-ir")); }); });
+  var m = /^#link=([0-9a-f]{64})$/.exec(location.hash);
+  if (m) { token = m[1]; history.replaceState(null, "", "/entrar/"); ir("fLink"); }
+  else api().then(function (j) { if (j.eu) dentro(j.eu.email, j.modo); else ir("fEmail"); });
+})();
+</script>
+</body>
+</html>
